@@ -23,7 +23,7 @@
   $: glowAlpha = 0.35 + $level * 0.80;
 </script>
 
-<div class="magic-eye" title="Oeil Magique (Sensible à la puissance du signal reçu">
+<div class="magic-eye" title="Magic eye (responds to the strength of the received signal)">
   <div class="eye-mount">
     <div class="eye-cap eye-cap-left" />
     <div class="eye-tube">

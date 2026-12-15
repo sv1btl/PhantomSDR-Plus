@@ -127,7 +127,7 @@ V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and
 - Below about **−2 dB SNR** V2's audio is muted and the panel says "Searching for signal…" — unless the last 2 seconds look like real V2 (the decoder sees its signal most of the time and its frequency estimate stays steady); then it plays down to about **−6 dB**. On busy LSB phone frequencies heard on USB (40 m) V2 can lock onto ordinary voices and play garbled sound; those never look steady, so they stay muted. `RADE_V2_MIN_SNR` and `RADE_V2_WEAK_SNR` set the two levels.
 - Between overs the panel goes back to "Searching for signal…".
 
-**When FreeDV 3.0 is released**, run `./install_rade.sh` again — or `git pull` in `~/rade_c` and `cmake --build build` — and new RADE2 connections then use the new build. The same two commands bring in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off.
+**When FreeDV 3.0 is released**, run `./update_rade.sh` — or press **⬆ UPDATE RADE V2 DECODER** on the admin panel's Dashboard — and new RADE2 connections then use the new build. It fetches and builds FreeDV's latest rade_c, keeps the decoder that was working (and puts it back if the new one does not build), and rebuilds the web page; the server is not rebuilt and no receiver is restarted. `./update_rade.sh --revert` (or **↩ PREVIOUS RADE V2 DECODER**) goes back to the decoder the last update replaced. The same update brings in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off.
 
 ---
 
@@ -356,7 +356,7 @@ On an i5-12450H (12 threads) with spectrumserver using ~42% and rx888_stream ~11
 
 ## Updating RADE v1
 
-**To update RADE, run `./install_rade.sh` again.** It pulls the latest radae and rade_c, rebuilds them and restarts the sidecar; the receiver itself needs no restart.
+**To update RADE, run `./install_rade.sh` again.** It pulls the latest radae and rade_c, rebuilds them and restarts the sidecar; the receiver itself needs no restart. For the RADE V2 decoder alone, `./update_rade.sh` (or the admin panel's **⬆ UPDATE RADE V2 DECODER**) is enough: it asks nothing and needs no sudo.
 
 ---
 

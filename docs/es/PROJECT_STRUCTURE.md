@@ -48,7 +48,8 @@ PhantomSDR-Plus
 ├── subprojects
 ├── tci-bridge
 ├── thermal_guard.py           # Protección contra sobrecalentamiento de la CPU para el panel (también funciona sola)
-├── update.sh                  # actualizador: informe, luego «update now?»; --check, --from, --make-known
+├── update.sh                  # actualizador: informe, luego «update now?»; --check, --from, --restore, --make-known
+├── update_rade.sh             # actualizar el decodificador RADE V2 (rade_c) / --revert, sin sudo; los botones RADE del panel
 └── websdr_relay.py            # el relé en sí — véase docs/RECEIVE_DIVERSITY.md
 ```
 ---
@@ -99,6 +100,7 @@ Cada `start-*.sh` de los siguientes es un **lanzador autónomo + watchdog + regi
 | `setup-firewall.sh` | Guardia de avalanchas opcional en el núcleo: carga una tabla nftables con un tope de conexiones simultáneas y una tasa por dirección de origen en los puertos del receptor, un freno contra fuerza bruta en SSH y la compartición de archivos de Windows cerrada fuera de los rangos privados. Necesita root, no puede dejarle fuera (policy accept, las conexiones establecidas se aceptan primero) y `--apply` se revierte solo si no se confirma en 60 s — vea [Límites de conexión](CONNECTION_LIMITS.md) |
 | `setup-cpufreq-perms.sh` | Concede a un grupo `cpufreq` permiso de escritura sobre el límite de frecuencia de la CPU, para que la fase throttle del guardián funcione sin root. Instala una regla `tmpfiles.d` para que sobreviva a un reinicio; `--revoke` lo deshace |
 | `update.sh` | Actualiza la instalación desde el árbol publicado sin tocar su configuración, marcadores, lista de frecuencias ni sus cambios locales: informa, pregunta «Update these files now?» (ENTER = no), hace copia, aplica y recompila solo lo que cambió. `--check` para cron, `--from` desde ZIP, tarball o carpeta sin red — vea la [Guía de instalación](INSTALLATION.md) |
+| `update_rade.sh` | Actualiza el decodificador RADE V2 (`~/rade_c`) desde FreeDV y recompila la página web; no pregunta nada, no necesita sudo, conserva el decodificador que funcionaba y lo repone si el nuevo falla. `--revert` vuelve a él. Lo ejecutan los botones RADE del panel de administración — véase [RADE](RADE_README.md) |
 | `update-known.txt` | El SHA-256 de cada versión de cada archivo publicada alguna vez, incluido en cada versión, para que `update.sh` actualice sin preguntar un archivo que solo es antiguo. Se escribe con `bash update.sh --make-known` en el árbol fuente |
 | `recompile.sh` | Recompila el backend y/o el frontend y elige la variante servida en `/`. Con `--backend`, `--frontend` o `--both` no pregunta nada y conserva la variante actual — así lo llaman `install.sh` y `update.sh` |
 | `smeter_theme.sh` | Fijar la esfera por defecto del S-meter analógico (dark / amber / vintage) para todos los usuarios y ofrecer la reconstrucción del frontend — véase [Editar variantes](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/es/EDITING_VARIANTS.md) |

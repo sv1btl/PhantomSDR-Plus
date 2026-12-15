@@ -1812,6 +1812,13 @@ html[data-theme=light]{color-scheme:light;}
               <div id="hl-rade" style="font-size:.75rem;line-height:1.7;"></div>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">UPDATES <button class="btn btn-blue" style="padding:.15rem .55rem;font-size:.6rem;margin-left:.5rem;vertical-align:middle;" onclick="loadHealth(true)" title="Ask GitHub now instead of waiting for the daily check">↻ CHECK NOW</button></div>
               <div id="hl-upd" style="font-size:.75rem;line-height:1.7;"></div>
+              <div id="upd-actions" role="group" aria-label="Update buttons" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;"></div>
+              <div id="upd-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;"></div>
+              <div id="upd-note" style="font-size:.65rem;color:var(--amber);margin-top:.3rem;display:none;"></div>
+              <div id="upd-job" style="display:none;margin-top:.5rem;">
+                <div id="upd-job-head" style="font-size:.72rem;line-height:1.5;"></div>
+                <pre id="upd-job-log" tabindex="0" role="region" aria-label="Update log" style="font-size:.62rem;color:var(--text2);white-space:pre-wrap;max-height:16rem;overflow:auto;margin:.3rem 0 0;padding:.4rem;background:rgba(0,0,0,.25);border-radius:3px;"></pre>
+              </div>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">DISK &amp; LOG FOLDERS</div>
               <div id="hl-disk" style="font-size:.75rem;line-height:1.7;"></div>
             </div>
@@ -2962,20 +2969,197 @@ function _renderUpdates(u) {
   const ph = {
     source: dot('var(--text3)') + 'PhantomSDR-Plus — this is the source tree, not compared with GitHub',
     current: dot('var(--ok)') + 'PhantomSDR-Plus — up to date with GitHub',
-    behind: dot('var(--amber)') + 'PhantomSDR-Plus — <b style="color:var(--amber)">update on GitHub</b> (' + (p.ahead ? n(p) : '') + ') — run ./update.sh',
+    behind: dot('var(--amber)') + 'PhantomSDR-Plus — <b style="color:var(--amber)">update on GitHub</b> (' + (p.ahead ? n(p) : '') + ') — UPDATE below, or ./update.sh',
     unknown: dot('var(--text3)') + 'PhantomSDR-Plus — run ./update.sh once; after that the panel can tell when GitHub has something newer',
     error: dot('var(--text3)') + 'PhantomSDR-Plus — GitHub could not be reached',
   }[p.state] || dot('var(--text3)') + 'PhantomSDR-Plus — not checked yet';
   const rc = {
     absent: dot('var(--text3)') + 'RADE V2 decoder — not installed (no ~/rade_c)',
     current: dot('var(--ok)') + 'RADE V2 decoder — up to date with FreeDV',
-    behind: dot('var(--amber)') + 'RADE V2 decoder — <b style="color:var(--amber)">newer version from FreeDV</b> (' + (r.ahead ? n(r) : '') + ') — run ./install_rade.sh, then restart the receiver',
+    behind: dot('var(--amber)') + 'RADE V2 decoder — <b style="color:var(--amber)">newer version from FreeDV</b> (' + (r.ahead ? n(r) : '') + ') — UPDATE below, or ./update_rade.sh; the receivers keep running',
     error: dot('var(--text3)') + 'RADE V2 decoder — GitHub could not be reached',
   }[r.state] || dot('var(--text3)') + 'RADE V2 decoder — not checked yet';
   const when = u.checked ? 'checked ' + _fmtWhen(u.checked) + ', once a day' : '';
   document.getElementById('hl-upd').innerHTML = ph + '<br>' + rc +
     '<br><span style="color:var(--text3);font-size:.65rem;">' + (u.running ? 'checking GitHub…' : when) + '</span>';
   if (u.running) setTimeout(() => loadHealth(), 5000);
+  _updLast = u;
+  _renderUpdButtons();
+  if (!_updStarted) { _updStarted = true; updJobPoll(); }
+}
+
+// UPDATE buttons: update.sh (report / update) and update_rade.sh, run by the
+// panel in their own session. The job outlives the panel, which update.sh
+// stops and starts again; this polls its log and rides out that restart.
+let _updLast = {}, _updInfo = {}, _updPoll = null, _updStarted = false;
+let _updWasRunning = false, _radeOutdated = false, _updHeadText = '';
+const _UPD_NL = String.fromCharCode(10);
+const _UPD_NAME = {report: 'Report', phantom: 'PhantomSDR-Plus update', rade: 'RADE V2 decoder update',
+  revert_phantom: 'Return to the previous PhantomSDR-Plus version', revert_rade: 'Return to the previous RADE V2 decoder'};
+// Spoken names: no emoji, no capitals spelt out letter by letter.
+const _UPD_SPOKEN = {report: 'What would change', phantom: 'Update PhantomSDR-Plus',
+  rade: 'Update the RADE V2 decoder', revert_phantom: 'Back to the previous PhantomSDR-Plus version',
+  revert_rade: 'Back to the previous RADE V2 decoder'};
+let _updSaid = '', _updBtnSig = '';
+// Says it once through the hidden status line (screen readers); a repeat is skipped.
+function _updSay(text) {
+  if (!text || text === _updSaid) return;
+  _updSaid = text;
+  const el = document.getElementById('upd-live');
+  if (el) { el.textContent = ''; setTimeout(() => { el.textContent = text; }, 50); }
+}
+function _updBtn(label, kind, title, cls) {
+  const b = document.createElement('button');
+  b.className = 'btn ' + cls;
+  b.style.cssText = 'padding:.2rem .6rem;font-size:.6rem;';
+  b.textContent = label;
+  b.title = title;
+  b.dataset.kind = kind;
+  b.setAttribute('aria-label', _UPD_SPOKEN[kind] || label);
+  _updSetBusy(b, !!(_updInfo.job && _updInfo.job.running));
+  b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') updRun(kind); };
+  return b;
+}
+// Greyed out but still focusable while a job runs (aria-disabled, not
+// disabled), so a keyboard or screen-reader user keeps their place.
+function _updSetBusy(b, busy) {
+  b.setAttribute('aria-disabled', busy ? 'true' : 'false');
+  b.style.opacity = busy ? '.45' : '';
+  b.style.cursor = busy ? 'not-allowed' : '';
+}
+function _renderUpdButtons() {
+  const box = document.getElementById('upd-actions');
+  if (!box) return;
+  const p = (_updLast.phantom || {}).state, r = (_updLast.rade_c || {}).state;
+  const canPhantom = p === 'behind' || p === 'unknown';
+  const running = !!(_updInfo.job && _updInfo.job.running);
+  // Rebuilt only when the set of buttons changes: a rebuild on every poll
+  // would take the keyboard focus away from the button the user is on.
+  const rv0 = _updInfo.revert || {};
+  const sig = [canPhantom, r === 'behind' || (_radeOutdated && r !== 'absent'),
+    rv0.phantom ? rv0.phantom.name : '', rv0.rade ? rv0.rade.commit : ''].join('|');
+  if (sig === _updBtnSig && box.children.length) {
+    for (const b of box.children) _updSetBusy(b, running);
+    _renderUpdNote(canPhantom, rv0);
+    return;
+  }
+  _updBtnSig = sig;
+  const had = box.contains(document.activeElement) ? document.activeElement.dataset.kind : '';
+  box.replaceChildren(_updBtn('📋 WHAT WOULD CHANGE', 'report',
+    'Lists what an update from GitHub would change on this station. Writes nothing.', 'btn-blue'));
+  if (canPhantom) box.append(_updBtn('⬆ UPDATE PHANTOMSDR-PLUS', 'phantom',
+    'Updates from GitHub and rebuilds what changed. The receivers and this panel are stopped for a few minutes.', 'btn-green'));
+  if (r === 'behind' || (_radeOutdated && r !== 'absent')) box.append(_updBtn('⬆ UPDATE RADE V2 DECODER', 'rade',
+    'Updates FreeDV’s RADE V2 decoder and rebuilds the web page. The receivers keep running.', 'btn-green'));
+  const rv = _updInfo.revert || {};
+  if (rv.phantom) box.append(_updBtn('↩ PREVIOUS PHANTOMSDR-PLUS', 'revert_phantom',
+    'Goes back to the version before the last update' + (rv.phantom.when ? ' (' + _fmtWhen(rv.phantom.when) + ')' : '') +
+    ', from update-backups/' + rv.phantom.name + ', and rebuilds. The receivers and this panel are stopped for a few minutes.', 'btn-red'));
+  if (rv.rade) box.append(_updBtn('↩ PREVIOUS RADE V2 DECODER', 'revert_rade',
+    'Puts back the RADE V2 decoder the last update replaced (' + rv.rade.commit + ') and rebuilds the web page. The receivers keep running.', 'btn-red'));
+  if (had) { const f = box.querySelector('[data-kind="' + had + '"]') || box.firstChild; if (f) f.focus(); }
+  _renderUpdNote(canPhantom, rv);
+}
+function _renderUpdNote(canPhantom, rv) {
+  const note = document.getElementById('upd-note');
+  const miss = _updInfo.sudo_missing || [];
+  if ((canPhantom || rv.phantom) && miss.length) {
+    note.textContent = 'Before the first update from here, run once in a terminal:  ./setup_admin.sh --sudoers' +
+      '  (it lets the update stop and start ' + miss.join(', ') + ' without a password)';
+    note.style.display = '';
+  } else note.style.display = 'none';
+}
+async function updRun(kind) {
+  const ask = {
+    phantom: 'Update PhantomSDR-Plus from GitHub now?' + _UPD_NL + _UPD_NL +
+      'The receivers and this panel are stopped while the files are replaced and the server and the web page are rebuilt: usually a few minutes. Listeners are disconnected.' + _UPD_NL + _UPD_NL +
+      'Every file that is replaced is saved first in update-backups/. Files you edited yourself are kept.',
+    rade: 'Update the RADE V2 decoder from FreeDV now?' + _UPD_NL + _UPD_NL +
+      'It is rebuilt, then the web page. The receivers keep running; RADE2 listeners get the new decoder from their next connection. If the new one does not build, the old one stays.',
+    revert_phantom: 'Go back to the PhantomSDR-Plus version from before the last update?' + _UPD_NL + _UPD_NL +
+      'The files that update replaced are put back from update-backups/, then the server and the web page are rebuilt. The receivers and this panel are stopped meanwhile: usually a few minutes. Listeners are disconnected.' + _UPD_NL + _UPD_NL +
+      'UPDATE PHANTOMSDR-PLUS brings the new version back whenever you want.',
+    revert_rade: 'Go back to the RADE V2 decoder from before the last RADE update?' + _UPD_NL + _UPD_NL +
+      'The previous decoder is put back and the web page is rebuilt. The receivers keep running.'
+  }[kind];
+  if (ask && !confirm(ask)) return;
+  let d;
+  try {
+    d = await fetch('/admin/api/update/run', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({kind: kind})}).then(r => r.json());
+  } catch (e) { toast('The panel could not be reached', 'err'); return; }
+  if (!d.ok) { toast(d.msg, 'err'); return; }
+  toast(_UPD_NAME[kind] + ' started');
+  _updSay(_UPD_NAME[kind] + ' started. Progress is in the update log; the result will be announced.');
+  try { localStorage.removeItem('updHidden'); } catch (e) {}
+  updJobPoll();
+}
+function updHide() {
+  try { localStorage.setItem('updHidden', String((_updInfo.job || {}).started || '')); } catch (e) {}
+  document.getElementById('upd-job').style.display = 'none';
+  return false;
+}
+async function updJobPoll() {
+  clearTimeout(_updPoll);
+  let d = null;
+  try {
+    const r = await fetch('/admin/api/update/job', {cache: 'no-store'});
+    if (r.ok && (r.headers.get('content-type') || '').includes('json')) d = await r.json();
+  } catch (e) {}
+  if (!d) {
+    // update.sh stops this panel while it writes; keep asking until it is back.
+    if (_updWasRunning) {
+      const what = _UPD_NAME[(_updInfo.job || {}).kind || 'phantom'];
+      document.getElementById('upd-job-head').innerHTML = '<span style="color:var(--amber)"><span aria-hidden="true">⏳</span> ' +
+        what + ' — the panel is restarting as part of it. This page reconnects by itself…</span>';
+      _updSay('The panel is restarting as part of the ' + what.toLowerCase() + '. This page reconnects by itself.');
+      _updPoll = setTimeout(updJobPoll, 3000);
+    }
+    return;
+  }
+  _updInfo = d;
+  _updShowJob(d.job || {});
+  _renderUpdButtons();
+  if (d.job && d.job.running) {
+    _updWasRunning = true;
+    _updPoll = setTimeout(updJobPoll, 2000);
+  } else if (_updWasRunning) {
+    _updWasRunning = false;
+    _updSay(_updHeadText);
+    loadHealth(true);
+  }
+}
+function _updShowJob(j) {
+  const box = document.getElementById('upd-job');
+  let hidden = null;
+  try { hidden = localStorage.getItem('updHidden'); } catch (e) {}
+  if (!j.kind || (!j.running && hidden === String(j.started))) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const name = _UPD_NAME[j.kind] || j.kind;
+  const c = (col, t) => '<span style="color:' + col + '">' + t + '</span>';
+  let head;
+  if (j.running) head = c('var(--amber)', '⏳ ' + name + ' running, started ' + _fmtWhen(j.started) + '…');
+  else if (j.lost) head = c('var(--red)', '✘ ' + name + ' ended without a result (was the computer restarted?) — the log below is all there is.');
+  else {
+    const when = j.finished ? ' (' + _fmtWhen(j.finished) + ')' : '';
+    if (j.kind === 'report') head = j.rc === 0 ? c('var(--ok)', '✓ Report: this station is up to date with GitHub' + when)
+      : j.rc === 10 ? c('var(--amber)', '● Report: GitHub has an update — the list is below' + when)
+      : c('var(--red)', '✘ The report did not finish (exit ' + j.rc + ') — see the log' + when);
+    else if (j.rc === 0) head = c('var(--ok)', '✓ ' + name + ' finished' + when);
+    else if (j.kind === 'phantom' && j.rc === 3) head = c('var(--red)', '✘ Refused: this tree is the source of the published version' + when);
+    else head = c('var(--red)', '✘ ' + name + ' failed (exit ' + j.rc + ') — see the end of the log' + when);
+  }
+  head = head.replace(/>(⏳|✓|✘|●) /, '><span aria-hidden="true">$1</span> ');
+  const hd = document.getElementById('upd-job-head');
+  hd.innerHTML = head;
+  const plain = hd.cloneNode(true);
+  plain.querySelectorAll('[aria-hidden]').forEach(e => e.remove());
+  _updHeadText = plain.textContent.trim();
+  if (!j.running) hd.insertAdjacentHTML('beforeend', ' <a href="#" role="button" aria-label="Hide the update log" style="color:var(--text3);margin-left:.5rem;" onclick="return updHide()">hide</a>');
+  const pre = document.getElementById('upd-job-log');
+  const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+  pre.textContent = j.log || '';
+  if (atEnd || j.running) pre.scrollTop = pre.scrollHeight;
 }
 async function loadHealth(check) {
   let d;
@@ -2993,9 +3177,10 @@ async function loadHealth(check) {
     const c = {ready: 'var(--ok)', starting: 'var(--amber)', missing: 'var(--text3)'}[r.state] || 'var(--red)';
     const txt = r.state === 'ready' ? 'ready to decode, up ' + _fmtDur(r.uptime_s)
               : r.state === 'off' ? '<b style="color:var(--red)">NOT RUNNING</b>' : escHtml(r.detail);
-    const old = r.outdated ? ' · <b style="color:var(--amber)" title="This RADE V2 decoder is older than FreeDV’s fix for stations about 62 Hz off frequency (garbled sound, no tune up/down hint). ./install_rade.sh updates and rebuilds it; then restart the receiver.">decoder outdated — run ./install_rade.sh</b>' : '';
+    const old = r.outdated ? ' · <b style="color:var(--amber)" title="This RADE V2 decoder is older than FreeDV’s fix for stations about 62 Hz off frequency (garbled sound, no tune up/down hint). UPDATE RADE V2 DECODER under UPDATES (or ./update_rade.sh) updates and rebuilds it; the receivers keep running.">decoder outdated — update it under UPDATES</b>' : '';
     return '<span style="color:' + c + '">●</span> ' + escHtml(r.label) + ' — ' + txt + old;
   }).join('<br>');
+  _radeOutdated = (d.rade || []).some(x => x.outdated);
   _renderUpdates(d.updates || {});
   const dot = document.getElementById('hl-dot');
   dot.style.background = allUp ? 'var(--ok)' : 'var(--red)';
@@ -9789,6 +9974,240 @@ def _update_status(force=False):
                     _update_running["on"] = False
             threading.Thread(target=work, daemon=True).start()
     return dict(cur, running=_update_running["on"])
+
+
+# ── Updates from the panel (Dashboard → UPDATES buttons) ──────────────────────
+# Five jobs, one at a time: "report" (update.sh --check: what an update would
+# change, writes nothing), "phantom" (update.sh --apply --yes with the rebuild),
+# "rade" (update_rade.sh: FreeDV's rade_c and the web page), and the way back
+# from each update: "revert_phantom" (update.sh --restore LAST: the files and
+# record from before the last update, rebuilt) and "revert_rade"
+# (update_rade.sh --revert: the decoder the last RADE update replaced).
+#
+# A job runs in its own session, outside the panel: update.sh stops this very
+# panel before it writes and starts it again at the end, so the panel cannot
+# wait for it. The job writes its log and, as its last act, its exit status
+# into .update-state/; the Dashboard polls /admin/api/update/job, rides out
+# the panel's restart, and finds the result when the panel is back.
+PANEL_JOB_FILE = BASE_DIR / ".update-state" / "panel-job.json"
+PANEL_JOB_LOG = BASE_DIR / ".update-state" / "panel-job.log"
+PANEL_JOB_RC = BASE_DIR / ".update-state" / "panel-job.rc"
+PANEL_JOB_MAX_S = 2 * 3600          # a job older than this is not "running"
+_panel_job_lock = threading.Lock()
+_ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+# The units update.sh stops before writing (update.sh PHANTOM_UNITS).
+UPDATE_SH_UNITS = ("phantomsdr-admin.service", "phantomsdr-proxy.service",
+                   "sdr-stats.service", "phantomsdr-websdr-relay.service")
+
+
+def _panel_job_state(log_bytes=60000):
+    try:
+        job = json.loads(PANEL_JOB_FILE.read_text())
+    except Exception:
+        return {}
+    rc = None
+    try:
+        rc = int(PANEL_JOB_RC.read_text().strip())
+    except Exception:
+        pass
+    alive = False
+    pid = job.get("pid")
+    if rc is None and pid and time.time() - job.get("started", 0) < PANEL_JOB_MAX_S:
+        try:
+            os.kill(int(pid), 0)
+            alive = True
+        except OSError:
+            alive = False
+    log = ""
+    try:
+        with open(PANEL_JOB_LOG, "rb") as f:
+            f.seek(0, 2)
+            size = f.tell()
+            f.seek(max(0, size - log_bytes))
+            log = f.read().decode("utf-8", "replace")
+        if size > log_bytes:
+            log = "…\n" + log.split("\n", 1)[-1]
+        # \r redraws (progress counters) keep only their last state.
+        log = "\n".join(l.split("\r")[-1] for l in _ANSI_RE.sub("", log).split("\n"))
+    except OSError:
+        pass
+    finished = None
+    if rc is not None:
+        try:
+            finished = int(PANEL_JOB_RC.stat().st_mtime)
+        except OSError:
+            pass
+    return {"kind": job.get("kind"), "started": job.get("started"), "rc": rc,
+            "running": alive, "lost": rc is None and not alive,
+            "finished": finished, "log": log}
+
+
+def _revert_options():
+    """What the two BACK buttons would go back to, or None for each."""
+    out = {"phantom": None, "rade": None}
+    if not (BASE_DIR / ".update-source-of-truth").exists():
+        found = sorted(p.name for p in (BASE_DIR / "update-backups").glob("phantomsdr-backup-*")
+                       if p.name.endswith((".zip", ".tar.gz")))
+        stamp = found[-1][len("phantomsdr-backup-"):].split(".")[0] if found else ""
+        try:
+            done = (BASE_DIR / ".update-state" / "restored-from").read_text().strip()
+        except OSError:
+            done = ""
+        if found and stamp != done:
+            try:
+                when = int(datetime.strptime(stamp, "%Y%m%d-%H%M%S").timestamp())
+            except ValueError:
+                when = None
+            out["phantom"] = {"name": found[-1], "when": when}
+    rc = _rade_c_dir()
+    try:
+        prev = (rc / "build" / "previous" / "commit").read_text().strip()
+    except OSError:
+        prev = ""
+    if prev and prev != _git_head(rc):
+        out["rade"] = {"commit": prev[:8]}
+    return out
+
+
+def _sudo_nopasswd_cmds():
+    """The commands sudo runs for this user WITHOUT a password, from
+    `sudo -n -l` (None: every command; set(): none or unreadable). sudo -l
+    with a command only says whether it is allowed at all, password or not."""
+    sudo = shutil.which("sudo")
+    if not sudo:
+        return set()
+    try:
+        out = subprocess.run([sudo, "-n", "-l"], capture_output=True, text=True, timeout=5)
+    except Exception:
+        return set()
+    if out.returncode != 0 or "may run the following commands" not in out.stdout:
+        return set()
+    text = out.stdout.split("may run the following commands", 1)[1]
+    cmds = set()
+    # One entry per "(runas) TAGS: cmd, cmd, ..." (continued on indented lines).
+    for entry in re.split(r"\n\s*(?=\()", " ".join(l.strip() for l in text.splitlines()[1:]).replace(") (", ")\n(")):
+        if "NOPASSWD:" not in entry:
+            continue
+        for c in entry.split("NOPASSWD:", 1)[1].split(","):
+            c = re.sub(r"^[A-Z_]+:\s*", "", c.strip())
+            if c == "ALL":
+                return None
+            cmds.add(c)
+    return cmds
+
+
+def _update_sudo_missing():
+    """The running units update.sh would stop but cannot without a password:
+    the sysop then runs ./setup_admin.sh --sudoers once. [] when none."""
+    if os.geteuid() == 0:
+        return []
+    systemctl = shutil.which("systemctl")
+    if not systemctl:
+        return []
+    allowed = _sudo_nopasswd_cmds()
+    missing = []
+    for u in UPDATE_SH_UNITS:
+        try:
+            if subprocess.run([systemctl, "is-active", "--quiet", u], timeout=5).returncode != 0:
+                continue
+            # A unit serving another PhantomSDR-Plus directory is left alone
+            # by update.sh (unit_belongs_here), so it needs no rule here.
+            wd = subprocess.run([systemctl, "show", "-p", "WorkingDirectory", "--value", u],
+                                capture_output=True, text=True, timeout=5).stdout.strip()
+            if not wd:
+                ex = subprocess.run([systemctl, "show", "-p", "ExecStart", "--value", u],
+                                    capture_output=True, text=True, timeout=5).stdout
+                m = re.search(r"(/[^ ;]+[.]py)", ex)
+                wd = str(Path(m.group(1)).parent) if m else ""
+            if wd and Path(wd).resolve() != BASE_DIR:
+                continue
+        except Exception:
+            pass
+        if allowed is None:
+            continue
+        if not all("%s %s %s" % (systemctl, verb, u) in allowed for verb in ("stop", "start")):
+            missing.append(u)
+    return missing
+
+
+def _start_panel_job(kind):
+    """(ok, message). Starts the job detached; refuses a second one."""
+    with _panel_job_lock:
+        cur = _panel_job_state(log_bytes=0)
+        if cur.get("running"):
+            return False, "An update is already running."
+        env = dict(os.environ, TERM="dumb", PHANTOM_DIR=str(BASE_DIR),
+                   RADE_C_DIR=str(_rade_c_dir()))
+        if kind == "report":
+            cmd = ["bash", str(BASE_DIR / "update.sh"), "--check"]
+        elif kind == "phantom":
+            if (BASE_DIR / ".update-source-of-truth").exists():
+                return False, "This is the source tree: it is never updated from GitHub."
+            missing = _update_sudo_missing()
+            if missing:
+                return False, ("These services cannot be stopped without a password: " +
+                               ", ".join(missing) + ". Run once in a terminal: ./setup_admin.sh --sudoers")
+            cmd = ["bash", str(BASE_DIR / "update.sh"), "--apply", "--yes"]
+            env.update(PHANTOM_NONINTERACTIVE="1", PHANTOM_RECOMPILE="y", PHANTOM_DRM="n")
+        elif kind == "rade":
+            if not (BASE_DIR / "update_rade.sh").exists():
+                return False, "update_rade.sh is missing — update PhantomSDR-Plus first."
+            cmd = ["bash", str(BASE_DIR / "update_rade.sh")]
+        elif kind == "revert_phantom":
+            if not _revert_options()["phantom"]:
+                return False, "No update backup here to go back to."
+            missing = _update_sudo_missing()
+            if missing:
+                return False, ("These services cannot be stopped without a password: " +
+                               ", ".join(missing) + ". Run once in a terminal: ./setup_admin.sh --sudoers")
+            cmd = ["bash", str(BASE_DIR / "update.sh"), "--restore", "LAST"]
+            env.update(PHANTOM_NONINTERACTIVE="1", PHANTOM_RECOMPILE="y")
+        elif kind == "revert_rade":
+            if not _revert_options()["rade"]:
+                return False, "No previous RADE V2 decoder is kept here."
+            cmd = ["bash", str(BASE_DIR / "update_rade.sh"), "--revert"]
+        else:
+            return False, "Unknown job."
+        try:
+            PANEL_JOB_LOG.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                PANEL_JOB_RC.unlink()
+            except FileNotFoundError:
+                pass
+            logf = open(PANEL_JOB_LOG, "wb")
+            # The exit status is written by the shell around the job, so it
+            # lands even while the panel itself is stopped.
+            p = subprocess.Popen(
+                ["bash", "-c", '"$@"; echo $? > "$PANEL_JOB_RC_FILE"', "panel-job"] + cmd,
+                cwd=str(BASE_DIR), env=dict(env, PANEL_JOB_RC_FILE=str(PANEL_JOB_RC)),
+                stdin=subprocess.DEVNULL, stdout=logf, stderr=subprocess.STDOUT,
+                start_new_session=True, close_fds=True)
+            logf.close()
+        except Exception as e:
+            return False, "Could not start: %s" % e
+        tmp = PANEL_JOB_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"kind": kind, "pid": p.pid, "started": int(time.time())}))
+        tmp.replace(PANEL_JOB_FILE)
+        # Reap it if it ends while this panel is still running.
+        threading.Thread(target=p.wait, daemon=True).start()
+        return True, "Started."
+
+
+@app.route("/admin/api/update/job")
+@login_required
+def api_update_job():
+    return jsonify({"ok": True, "job": _panel_job_state(),
+                    "source": (BASE_DIR / ".update-source-of-truth").exists(),
+                    "sudo_missing": _update_sudo_missing(),
+                    "revert": _revert_options()})
+
+
+@app.route("/admin/api/update/run", methods=["POST"])
+@login_required
+def api_update_run():
+    kind = (request.get_json(silent=True) or {}).get("kind", "")
+    ok, msg = _start_panel_job(kind)
+    return jsonify({"ok": ok, "msg": msg})
 
 
 _rade_c_age_cache = {}

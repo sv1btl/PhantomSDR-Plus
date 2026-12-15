@@ -19,7 +19,7 @@ PhantomSDR-Plus ist ein Fork von PhantomSDR und stellt einen leistungsstarken So
 - **Für Mobilgeräte optimiert**: verbesserte mobile Oberfläche für unterwegs
 - **Bandplan-Visualisierung**: interaktiver Wasserfall mit Frequenzband-Overlays
 - **Anpassbare Farbpaletten**: mehrere Farbschemata für den Wasserfall
-- **Doppeltes S-Meter**: wahlweise analoge oder digitale Signalanzeige
+- **Doppeltes S-Meter**: wahlweise analoge oder digitale Signalanzeige — mit Spitzenwertanzeige **Peak** (zweite Nadel bzw. gehaltenes Segment)
 - **Decoder-Tasten mit einem Druck**: eine Decoder-Reihe im Hauptfeld direkt unter der Modus-Auswahl (FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI), dazu RADE-v2U, RADE-v1L und RADE-v1U neben der Modus-Auswahl selbst sowie in den Pop-ups für Modi und Bänder. Ein Druck startet den Decoder und öffnet sein Fenster, ein zweiter beendet ihn. Die bisherige Bandbreiten-Reihe ist entfallen.
 - **Kanalsuchlauf**: durchsucht das Band oder genau den sichtbaren Wasserfallausschnitt und hält beim ersten Kanal an, der eine wählbare Anzahl dB über dem Rauschflur des Bandes liegt; sobald der Kanal wieder still ist, läuft er von selbst weiter. Die Schrittweite folgt der Betriebsart, und die Stopps liegen auf dem Kanalraster (1 kHz SSB, 100 Hz CW, 5 kHz Kurzwellen-AM, 9/10 kHz Mittelwelle, 9 kHz Langwelle). Ein Modus *Leere überspringen* liest das Wasserfallspektrum und springt direkt zu den Signalen, und eine Sperrtaste nimmt einen dauerbelegten Kanal aus dem Suchlauf. Alles läuft lokal im Browser des Hörers, der Suchlauf verstellt den Empfänger für niemanden sonst (siehe [Benutzerhandbuch](USER_GUIDE.md))
 - **Empfangsdiversität**: koppelt den Empfänger mit einem zweiten an einem anderen Ort und gibt jeweils die Seite mit dem besseren Signal wieder, sodass ein Schwund an der einen Station von der anderen aufgefangen wird. Der Partner kann ein weiterer PhantomSDR-Plus, ein KiwiSDR, ein UberSDR oder ein WebSDR sein; die ersten drei brauchen nichts außer dem Browser des Hörers, und nur ein WebSDR benötigt ein kleines Relais auf Ihrem eigenen Server. Die Ausrichtung dauert etwa fünfzehn Sekunden, und ein Fernabgleich des SNR gleicht die beiden Stationen aneinander an. Jeder Hörer führt im eigenen Browser eine benannte Liste zweiter Empfänger in selbst gewählter Reihenfolge und kann sie in eine Datei exportieren und wieder einlesen (siehe [Empfangsdiversität](RECEIVE_DIVERSITY.md))
@@ -105,6 +105,8 @@ Der Installer stellt alle Fragen zuerst — Empfänger, was empfangen werden sol
 > curl -fLO https://raw.githubusercontent.com/sv1btl/PhantomSDR-Plus/main/update.sh
 > bash update.sh
 > ```
+>
+> Oder über das Admin-Panel: Dashboard → **UPDATES** (Bericht, Update, Schritt zurück).
 >
 > Einzelheiten im Kapitel *PhantomSDR-Plus aktualisieren*.
 

@@ -48,7 +48,8 @@ PhantomSDR-Plus
 ├── subprojects
 ├── tci-bridge
 ├── thermal_guard.py           # CPU over-temperature guard used by the admin panel (also runs standalone)
-├── update.sh                  # updater: report, then "update now?"; --check, --from, --make-known
+├── update.sh                  # updater: report, then "update now?"; --check, --from, --restore, --make-known
+├── update_rade.sh             # RADE V2 decoder (rade_c) update / --revert, no sudo; the panel's RADE buttons
 └── websdr_relay.py            # the relay itself — see docs/RECEIVE_DIVERSITY.md
 ```
 ---
@@ -98,7 +99,8 @@ Each `start-*.sh` below is a **self-contained launcher + watchdog + logger**: it
 | `setup-rtlsdr.sh` | Installs the RTL-SDR driver on any of the four supported distributions — the distribution's `rtl-sdr` package, or with `RTL_V4=y` the RTL-SDR Blog V4 driver built from source — blacklists the DVB-T driver and adds a udev rule; `add-receiver.sh` runs it |
 | `setup-firewall.sh` | Optional kernel-level flood guard: loads an nftables table with a per-source connection ceiling and rate on the receiver ports, an SSH brute-force brake, and Windows file sharing closed outside private ranges. Needs root, cannot lock you out (policy accept, established accepted first) and `--apply` rolls itself back unless confirmed within 60 s — see [Connection Limits](CONNECTION_LIMITS.md) |
 | `setup-cpufreq-perms.sh` | Grants a `cpufreq` group write access to the per-CPU frequency limit, so the thermal guard's throttle stage works without running the panel as root. Installs a `tmpfiles.d` rule so it survives a reboot; `--revoke` undoes it |
-| `update.sh` | Update the installation from the published tree, leaving your configuration, markers, frequency list and local edits alone: it reports, asks "Update these files now?" (ENTER = no), backs up, applies and rebuilds only what changed. `--check` for cron, `--from` a ZIP, tarball or folder without network — see [Installation Guide](INSTALLATION.md) |
+| `update.sh` | Update the installation from the published tree, leaving your configuration, markers, frequency list and local edits alone: it reports, asks "Update these files now?" (ENTER = no), backs up, applies and rebuilds only what changed. `--check` for cron, `--from` a ZIP, tarball or folder without network, `--restore LAST` back to the version before the last update — see [Installation Guide](INSTALLATION.md). The admin panel's UPDATES buttons run it |
+| `update_rade.sh` | Update the RADE V2 decoder (`~/rade_c`) from FreeDV and rebuild the web page; asks nothing, needs no sudo, keeps the working decoder and puts it back if the new one fails. `--revert` goes back to it. The admin panel's RADE buttons run it — see [RADE](RADE_README.md) |
 | `update-known.txt` | The SHA-256 of every version of every file ever published, shipped with each release, so `update.sh` updates a file that is merely old without asking. Written by `bash update.sh --make-known` in the source tree |
 | `recompile.sh` | Rebuild the backend and/or the frontend, and pick the variant served at `/`. With `--backend`, `--frontend` or `--both` it asks nothing and keeps the current variant — how `install.sh` and `update.sh` call it |
 | `smeter_theme.sh` | Set the default analog S-meter face (dark / amber / vintage) for all users, and offer the frontend rebuild — see [Editing Variants](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/EDITING_VARIANTS.md) |

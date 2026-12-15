@@ -130,6 +130,7 @@ Displays signal strength:
 - **S1-S9**: Standard signal strength scale
 - **+dB**: Signals above S9 (e.g., S9+20dB)
 - **Analog or Digital**: Depending on configuration
+- **Peak**: the peak of the last moment — a second needle or a held segment (see *Using the S-Meter*)
 
 ### 4. Mode Buttons
 
@@ -284,6 +285,8 @@ The S-meter shows signal strength:
 **Tip**: For best audio, tune to signals showing S7 or higher.
 
 **Changing the meter face**: on the analog (needle) meter, click the meter itself — or focus it and press Enter or Space — to cycle through three backgrounds: dark brushed metal, a light pale-grey face, and a warm vintage amber face. Your browser remembers the choice, so it is still there after a refresh or a restart. It is per browser and per address, so opening the receiver by hostname and by IP gives two separate settings, and a private window always starts from the site default. In the light theme (see *Light theme*) the meter shows its light face; each theme keeps its own face, so a click there changes only the light-theme face.
+
+**Peak hold**: the last window under the meter, **Peak** (after NF), shows the strongest level of the last moment in S-units — *S7*, or *9+20* above S9. On the analog meter a thin light-blue second needle marks that peak: it jumps to every new high, stays there for a second and then falls slowly back to the signal. On the digital meter the segment of the peak stays lit for a second — white up to S9, red above — before it drops to the present level. On the /mobile page Peak sits at the right end of the bar. It is on by default: click **Peak** (tap it on /mobile) to switch it off, and again to switch it back on; your browser remembers the choice. A click anywhere else on the analog meter still changes its face. With a screen reader, a *Peak hold on/off* button follows the meter, and **Alt + Shift + S** says the held peak after the signal and the SNR.
 
 **Above 30 MHz** the meter follows the VHF standard of IARU Region 1: S9 is −93 dBm there instead of −73 dBm on HF, still six dB per S-unit. The needle and the bar switch by themselves with the tuned frequency; the dBm and dBµV figures are always the measured level. Some stations also set their VHF/UHF receivers to rest at **0 on an empty channel**, like a VHF/UHF transceiver's meter: above 60 MHz the needle and the bar then come up only when a signal stands out of the noise. The dBm, dBµV, SNR and NF figures always show the real values.
 
@@ -678,7 +681,7 @@ These shortcuts work anywhere on the page, also while typing in a field:
 
 - **Alt + Shift + F**: say the frequency, mode and bandwidth
 - **Alt + Ctrl**: open the frequency number pad (press both keys together and let go)
-- **Alt + Shift + S**: say the signal strength (S-units and dBm) and the SNR
+- **Alt + Shift + S**: say the signal strength (S-units and dBm) and the SNR, and the held peak while peak hold is on
 - **Alt + Shift + R**: read the decoders' text aloud, on / off (FT8, FT4, FT2, JS8, WSPR, CW, NAVTEX, the FLDIGI window, HFDL, DSC, HF Selcall and ALE)
 - **Alt + Shift + C**: read new chat messages aloud, on / off
 - **Alt + Shift + H**: say these shortcuts

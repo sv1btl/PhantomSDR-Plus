@@ -25,8 +25,10 @@
 #                                  the fingerprint of every version of every
 #                                  file ever published, plus the files in each
 #                                  DIR (copies that were published as they are)
-#    ./update.sh --restore LAST    put back the files the last run overwrote
-#    ./update.sh --restore 20260923-164530   ... from that run
+#    ./update.sh --restore LAST    back to the version before the last update:
+#                                  its files and record put back, rebuilt, and
+#                                  what was running started again
+#    ./update.sh --restore 20260923-164530   ... before that update
 #    ./update.sh --verbose         list every file, not just the first 40
 #
 #  A tree that holds a file called .update-source-of-truth is the tree the
@@ -195,6 +197,14 @@ done
 if [ "$(id -u)" -eq 0 ]; then SUDO=""
 elif command -v sudo >/dev/null 2>&1; then SUDO="sudo"
 else SUDO=""; fi
+# Unattended (the admin panel's UPDATE button, cron) nobody can type a
+# password: sudo -n fails at once instead of waiting, and the hint below says
+# how to allow the stop/start without one.
+[ "${PHANTOM_NONINTERACTIVE:-}" = "1" ] && [ "$SUDO" = "sudo" ] && SUDO="sudo -n"
+sudo_hint() {
+    [ "$SUDO" = "sudo -n" ] || return 0
+    warn "No password-free rule for this: run once in a terminal  ./setup_admin.sh --sudoers"
+}
 
 # ------------------------------------------------------------------------------
 # The source-of-truth guard
@@ -482,6 +492,167 @@ SELF_COPY="${PHANTOM_UPDATE_SELF_COPY:-}"
 trap '[ -n "${SELF_COPY:-}" ] && rm -f "$SELF_COPY"' EXIT
 
 # ------------------------------------------------------------------------------
+# Stop what is running
+# ------------------------------------------------------------------------------
+# Writing into a live tree is how an update turns into an outage that looks like
+# a bad release: the binary is replaced while it is mapped, the panel serves a
+# frontend directory that has moved under it, and the watchdog cheerfully
+# restarts whatever half-written thing it finds.
+PHANTOM_UNITS=(phantomsdr-admin.service phantomsdr-proxy.service sdr-stats.service
+                phantomsdr-websdr-relay.service)
+STOPPED_UNITS=()
+# Every receiver of this instance that was running, one "path<TAB>instance"
+# per entry ("" = the main receiver). stop-websdr.sh stops them all, so all
+# of them must be started again - each with its own INSTANCE, or a second
+# receiver (INSTANCE=vhf ...) would come back as the main one, on its config.
+STOPPED_RECEIVERS=()
+
+# Is this path a file of the instance we are updating? More than one
+# PhantomSDR-Plus can run on one machine — a second clone, or a copy someone is
+# testing this very script in — and stopping the wrong one takes a receiver off
+# the air for an update it is not even receiving.
+owns_path() {
+    local p="$1" dir
+    [ -n "$p" ] || return 1
+    dir="$(cd "$(dirname "$p")" 2>/dev/null && pwd -P)" || return 1
+    [ "$dir" = "$PHANTOM_DIR_REAL" ]
+}
+
+# The launcher of THIS instance, if it is running. Every matching process is
+# examined, not just the first, because the first one found may well belong to
+# another tree. The path is taken from /proc rather than from `pgrep -a`, and a
+# relative one ("./start-rtl.sh", from someone who started it by hand) is
+# resolved against that process's own working directory — resolving it against
+# ours would silently make another instance look like this one.
+#
+# Only a shell running a launcher counts ("bash <path>/start-X.sh …", the
+# watchdog or a launcher still in the foreground). An argument that merely
+# names a launcher — "nano start-rtl.sh" in this very tree — is not one.
+running_receiver_scripts() {
+    local pid argv0 path cwd inst seen=" "
+    local re='^start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh$'
+    while read -r pid; do
+        [ -n "$pid" ] || continue
+        { IFS= read -r -d '' argv0 && IFS= read -r -d '' path; } \
+            < "/proc/$pid/cmdline" 2>/dev/null || continue
+        case "${argv0##*/}" in bash|sh|dash) ;; *) continue ;; esac
+        [[ "${path##*/}" =~ $re ]] || continue
+        case "$path" in
+            /*) ;;
+            *)  cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null)" || continue
+                [ -n "$cwd" ] || continue
+                path="$cwd/${path#./}" ;;
+        esac
+        owns_path "$path" || continue
+        # Which receiver: the tag every launcher exports to what it starts
+        # (PHANTOMSDR_INSTANCE, "main" for the one without INSTANCE), else the
+        # INSTANCE it was itself started with.
+        inst="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
+                | sed -n 's/^PHANTOMSDR_INSTANCE=//p' | head -1)"
+        [ -z "$inst" ] && inst="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
+                | sed -n 's/^INSTANCE=//p' | head -1)"
+        [ "$inst" = "main" ] && inst=""
+        # A launcher and its watchdog are several processes: one entry each.
+        case "$seen" in *" $path|$inst "*) continue ;; esac
+        seen="$seen$path|$inst "
+        printf '%s\t%s\n' "$path" "$inst"
+    done < <(pgrep -f 'start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh' 2>/dev/null)
+}
+
+# Same question for a systemd unit, answered from its WorkingDirectory and, if
+# it declares none, from the directory of the program it starts. A unit we
+# cannot place is treated as ours: that is the single-instance machine, where
+# the old behaviour was right.
+unit_belongs_here() {
+    local u="$1" wd
+    wd="$(systemctl show -p WorkingDirectory --value "$u" 2>/dev/null)" || wd=""
+    if [ -z "$wd" ]; then
+        wd="$(systemctl show -p ExecStart --value "$u" 2>/dev/null \
+              | grep -oE '/[^ ]+\.py' | head -1)"
+        [ -n "$wd" ] && wd="$(dirname "$wd")"
+    fi
+    [ -n "$wd" ] || return 0
+    [ "$(cd "$wd" 2>/dev/null && pwd -P)" = "$PHANTOM_DIR_REAL" ]
+}
+
+stop_running_phantom() {
+    local u line; local -a live=() receivers=()
+    for u in "${PHANTOM_UNITS[@]}"; do
+        systemctl is-active --quiet "$u" 2>/dev/null || continue
+        unit_belongs_here "$u" || { grey "  $u serves another directory — left alone."; continue; }
+        live+=("$u")
+    done
+    # The main receiver first, then the others (as start-all.sh does).
+    while IFS= read -r line; do
+        [ -n "$line" ] && receivers+=("$line")
+    done < <(running_receiver_scripts | sort -t $'\t' -k2,2)
+    if [ ${#live[@]} -eq 0 ] && [ ${#receivers[@]} -eq 0 ]; then
+        grey "  Nothing of PhantomSDR-Plus is running — writing straight away."
+        return 0
+    fi
+    banner "Stopping the running receiver first"
+    for line in ${receivers[@]+"${receivers[@]}"}; do
+        echo "     receiver: $(receiver_label "$line")"
+    done
+    [ ${#live[@]} -gt 0 ] && echo "     services: ${live[*]}"
+    if ! confirm PHANTOM_STOP_SERVICES y y \
+         "Stop them now, and start them again when the update finishes?"; then
+        warn "Updating a live tree can leave the site broken until the next rebuild."
+        return 0
+    fi
+    echo ""
+    for u in "${live[@]}"; do
+        printf '     %-40s' "stopping ${u} ..."
+        if $SUDO systemctl stop "$u" >/dev/null 2>&1; then green "stopped"; STOPPED_UNITS+=("$u")
+        else red "failed"; warn "Could not stop ${u} — stop it by hand."; sudo_hint; fi
+    done
+    if [ ${#receivers[@]} -gt 0 ]; then
+        # stop-websdr.sh with no argument stops every receiver of this tree.
+        local stopper="$PHANTOM_DIR_REAL/stop-websdr.sh"
+        if [ ${#receivers[@]} -gt 1 ]; then
+            printf '     %-40s' "stopping the ${#receivers[@]} receivers ..."
+        else
+            printf '     %-40s' "stopping the receiver ..."
+        fi
+        if [ -f "$stopper" ] && bash "$stopper" >/dev/null 2>&1; then
+            green "stopped"; STOPPED_RECEIVERS=("${receivers[@]}")
+        else
+            red "failed"; warn "Could not stop the receiver(s) — stop them by hand: ./stop-websdr.sh"
+        fi
+    fi
+}
+
+# "start-rtl.sh (instance vhf)" for a "path<TAB>instance" entry.
+receiver_label() {
+    local path="${1%%$'\t'*}" inst="${1#*$'\t'}"
+    printf '%s%s' "$path" "${inst:+ (instance $inst)}"
+}
+
+# Only ever restarts what THIS run stopped: something the sysop stopped by hand
+# is theirs to start again.
+restart_stopped_phantom() {
+    local u
+    local line path inst
+    [ ${#STOPPED_UNITS[@]} -gt 0 ] || [ ${#STOPPED_RECEIVERS[@]} -gt 0 ] || return 0
+    echo ""
+    blue "  Starting again what was stopped:"
+    for u in "${STOPPED_UNITS[@]}"; do
+        printf '     %-40s' "starting ${u} ..."
+        $SUDO systemctl start "$u" >/dev/null 2>&1 && green "running" \
+            || { red "failed"; warn "Start it by hand: sudo systemctl start ${u}"; sudo_hint; }
+    done
+    # Every receiver that was running, each with its own INSTANCE (empty =
+    # the main one), the way start-all.sh starts them.
+    for line in ${STOPPED_RECEIVERS[@]+"${STOPPED_RECEIVERS[@]}"}; do
+        path="${line%%$'\t'*}"; inst="${line#*$'\t'}"
+        printf '     %-40s' "starting ${inst:+receiver }${inst:-the main receiver} ..."
+        INSTANCE="$inst" bash "$path" -q >/dev/null 2>&1 && green "running" \
+            || { red "failed"; warn "Start it by hand: ${inst:+INSTANCE=$inst }$path"; }
+    done
+    echo ""
+}
+
+# ------------------------------------------------------------------------------
 # Backups: one dated archive per run
 # ------------------------------------------------------------------------------
 # zip is what a sysop can open anywhere, including on the Windows machine they
@@ -557,19 +728,73 @@ if [ "$MODE" = "restore" ]; then
             *.tar.gz) tar -xzf "$SRC" -C "$B" || die "Could not read $SRC" ;;
         esac
     fi
-    banner "Restoring the files overwritten on $RESTORE_ARG"
+    banner "Back to the version before the update of $RESTORE_ARG"
     echo "     from $SRC"
+    # As for an update: nothing is written into a running tree.
+    stop_running_phantom
     n=0
+    RESTORED=()
     while IFS= read -r rel; do
         [ "$rel" = "restore.sh" ] && continue
+        case "$rel" in .update-state-before/*) continue ;; esac
         mkdir -p "$PHANTOM_DIR/$(dirname "$rel")"
         cp -p "$B/$rel" "$PHANTOM_DIR/$rel"
         echo "     restored  $rel"
+        RESTORED+=("$rel")
         n=$((n + 1))
     done < <(cd "$B" && find . -type f -printf '%P\n' | sort)
+    # The updater's own record of that version (which GitHub commit, which
+    # file came from where), saved by the update into its backup, so the next
+    # update and the admin panel see the station as it was before it.
+    mkdir -p "$STATE_DIR"
+    if [ -d "$B/.update-state-before" ]; then
+        for f in manifest.sha256 github-commit last-ref; do
+            if [ -f "$B/.update-state-before/$f" ]; then cp -p "$B/.update-state-before/$f" "$STATE_DIR/$f"
+            else rm -f "$STATE_DIR/$f"; fi
+        done
+        echo "     restored  the update record (.update-state)"
+    else
+        # A backup from before the record was kept: which commit this is, is
+        # no longer known; the next update or report finds out again.
+        rm -f "$STATE_DIR/github-commit"
+    fi
+    # Which backup the tree now matches: the admin panel offers no second
+    # "back" to the same place (the next update clears it).
+    printf '%s\n' "$RESTORE_ARG" > "$STATE_DIR/restored-from"
     [ -n "$UNPACK" ] && rm -rf "$UNPACK"
     echo ""
-    green "  ✅ $n file(s) put back. A rebuild may be needed: ./recompile.sh"
+    green "  ✅ $n file(s) put back."
+
+    R_BACKEND=false; R_FRONTEND=false
+    for rel in ${RESTORED[@]+"${RESTORED[@]}"}; do
+        case "$rel" in
+            src/*|subprojects/*|meson.build|meson_options.txt|*.hpp|*.cpp) R_BACKEND=true ;;
+            frontend/*|jsdsp/*) R_FRONTEND=true ;;
+        esac
+    done
+    R_FLAG=""
+    if [ "$R_BACKEND" = true ] && [ "$R_FRONTEND" = true ]; then R_FLAG="--both"
+    elif [ "$R_BACKEND" = true ]; then R_FLAG="--backend"
+    elif [ "$R_FRONTEND" = true ]; then R_FLAG="--frontend"; fi
+    if [ -n "$R_FLAG" ]; then
+        banner "A rebuild is needed"
+        echo ""
+        echo "     The restored files need: ./recompile.sh $R_FLAG  (a few minutes, asks nothing)"
+        if confirm PHANTOM_RECOMPILE y n "Rebuild now?"; then
+            if ( cd "$PHANTOM_DIR" && bash ./recompile.sh "$R_FLAG" ); then
+                green "  ✅ Rebuilt."
+            else
+                warn "The rebuild did not finish cleanly — run it by hand:  ./recompile.sh $R_FLAG"
+            fi
+        else
+            yellow "     Remember to run ./recompile.sh $R_FLAG before the change takes effect."
+        fi
+    fi
+    restart_stopped_phantom
+    banner "Back to the previous version"
+    echo ""
+    grey "     Forward again: ./update.sh --apply (or UPDATE in the admin panel)"
+    echo ""
     exit 0
 fi
 
@@ -661,7 +886,8 @@ rade_c_report() {
         0) grey "  📻 RADE V2 decoder (~/rade_c) is up to date with FreeDV." ;;
         *) echo ""
            yellow "  📻 RADE V2: FreeDV has a newer decoder ($ahead change(s) since yours)."
-           yellow "     Run ./install_rade.sh, then restart the receiver." ;;
+           yellow "     Run ./update_rade.sh (or the admin panel's UPDATE RADE V2 DECODER button);"
+           yellow "     the receivers keep running." ;;
     esac
 }
 
@@ -971,166 +1197,6 @@ if [ "$PRUNE" = true ] && [ ${#F_GONE[@]} -gt 0 ]; then
     fi
 fi
 
-# ------------------------------------------------------------------------------
-# Stop what is running
-# ------------------------------------------------------------------------------
-# Writing into a live tree is how an update turns into an outage that looks like
-# a bad release: the binary is replaced while it is mapped, the panel serves a
-# frontend directory that has moved under it, and the watchdog cheerfully
-# restarts whatever half-written thing it finds.
-PHANTOM_UNITS=(phantomsdr-admin.service phantomsdr-proxy.service sdr-stats.service
-                phantomsdr-websdr-relay.service)
-STOPPED_UNITS=()
-# Every receiver of this instance that was running, one "path<TAB>instance"
-# per entry ("" = the main receiver). stop-websdr.sh stops them all, so all
-# of them must be started again - each with its own INSTANCE, or a second
-# receiver (INSTANCE=vhf ...) would come back as the main one, on its config.
-STOPPED_RECEIVERS=()
-
-# Is this path a file of the instance we are updating? More than one
-# PhantomSDR-Plus can run on one machine — a second clone, or a copy someone is
-# testing this very script in — and stopping the wrong one takes a receiver off
-# the air for an update it is not even receiving.
-owns_path() {
-    local p="$1" dir
-    [ -n "$p" ] || return 1
-    dir="$(cd "$(dirname "$p")" 2>/dev/null && pwd -P)" || return 1
-    [ "$dir" = "$PHANTOM_DIR_REAL" ]
-}
-
-# The launcher of THIS instance, if it is running. Every matching process is
-# examined, not just the first, because the first one found may well belong to
-# another tree. The path is taken from /proc rather than from `pgrep -a`, and a
-# relative one ("./start-rtl.sh", from someone who started it by hand) is
-# resolved against that process's own working directory — resolving it against
-# ours would silently make another instance look like this one.
-#
-# Only a shell running a launcher counts ("bash <path>/start-X.sh …", the
-# watchdog or a launcher still in the foreground). An argument that merely
-# names a launcher — "nano start-rtl.sh" in this very tree — is not one.
-running_receiver_scripts() {
-    local pid argv0 path cwd inst seen=" "
-    local re='^start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh$'
-    while read -r pid; do
-        [ -n "$pid" ] || continue
-        { IFS= read -r -d '' argv0 && IFS= read -r -d '' path; } \
-            < "/proc/$pid/cmdline" 2>/dev/null || continue
-        case "${argv0##*/}" in bash|sh|dash) ;; *) continue ;; esac
-        [[ "${path##*/}" =~ $re ]] || continue
-        case "$path" in
-            /*) ;;
-            *)  cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null)" || continue
-                [ -n "$cwd" ] || continue
-                path="$cwd/${path#./}" ;;
-        esac
-        owns_path "$path" || continue
-        # Which receiver: the tag every launcher exports to what it starts
-        # (PHANTOMSDR_INSTANCE, "main" for the one without INSTANCE), else the
-        # INSTANCE it was itself started with.
-        inst="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
-                | sed -n 's/^PHANTOMSDR_INSTANCE=//p' | head -1)"
-        [ -z "$inst" ] && inst="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null \
-                | sed -n 's/^INSTANCE=//p' | head -1)"
-        [ "$inst" = "main" ] && inst=""
-        # A launcher and its watchdog are several processes: one entry each.
-        case "$seen" in *" $path|$inst "*) continue ;; esac
-        seen="$seen$path|$inst "
-        printf '%s\t%s\n' "$path" "$inst"
-    done < <(pgrep -f 'start-(rx888mk2|airspyhf|rtl|rsp1a|rsp1a-soapymiri|rsp1a-mirisdr|fobos|fobos-hf|hackrf)\.sh' 2>/dev/null)
-}
-
-# Same question for a systemd unit, answered from its WorkingDirectory and, if
-# it declares none, from the directory of the program it starts. A unit we
-# cannot place is treated as ours: that is the single-instance machine, where
-# the old behaviour was right.
-unit_belongs_here() {
-    local u="$1" wd
-    wd="$(systemctl show -p WorkingDirectory --value "$u" 2>/dev/null)" || wd=""
-    if [ -z "$wd" ]; then
-        wd="$(systemctl show -p ExecStart --value "$u" 2>/dev/null \
-              | grep -oE '/[^ ]+\.py' | head -1)"
-        [ -n "$wd" ] && wd="$(dirname "$wd")"
-    fi
-    [ -n "$wd" ] || return 0
-    [ "$(cd "$wd" 2>/dev/null && pwd -P)" = "$PHANTOM_DIR_REAL" ]
-}
-
-stop_running_phantom() {
-    local u line; local -a live=() receivers=()
-    for u in "${PHANTOM_UNITS[@]}"; do
-        systemctl is-active --quiet "$u" 2>/dev/null || continue
-        unit_belongs_here "$u" || { grey "  $u serves another directory — left alone."; continue; }
-        live+=("$u")
-    done
-    # The main receiver first, then the others (as start-all.sh does).
-    while IFS= read -r line; do
-        [ -n "$line" ] && receivers+=("$line")
-    done < <(running_receiver_scripts | sort -t $'\t' -k2,2)
-    if [ ${#live[@]} -eq 0 ] && [ ${#receivers[@]} -eq 0 ]; then
-        grey "  Nothing of PhantomSDR-Plus is running — writing straight away."
-        return 0
-    fi
-    banner "Stopping the running receiver first"
-    for line in ${receivers[@]+"${receivers[@]}"}; do
-        echo "     receiver: $(receiver_label "$line")"
-    done
-    [ ${#live[@]} -gt 0 ] && echo "     services: ${live[*]}"
-    if ! confirm PHANTOM_STOP_SERVICES y y \
-         "Stop them now, and start them again when the update finishes?"; then
-        warn "Updating a live tree can leave the site broken until the next rebuild."
-        return 0
-    fi
-    echo ""
-    for u in "${live[@]}"; do
-        printf '     %-40s' "stopping ${u} ..."
-        if $SUDO systemctl stop "$u" >/dev/null 2>&1; then green "stopped"; STOPPED_UNITS+=("$u")
-        else red "failed"; warn "Could not stop ${u} — stop it by hand."; fi
-    done
-    if [ ${#receivers[@]} -gt 0 ]; then
-        # stop-websdr.sh with no argument stops every receiver of this tree.
-        local stopper="$PHANTOM_DIR_REAL/stop-websdr.sh"
-        if [ ${#receivers[@]} -gt 1 ]; then
-            printf '     %-40s' "stopping the ${#receivers[@]} receivers ..."
-        else
-            printf '     %-40s' "stopping the receiver ..."
-        fi
-        if [ -f "$stopper" ] && bash "$stopper" >/dev/null 2>&1; then
-            green "stopped"; STOPPED_RECEIVERS=("${receivers[@]}")
-        else
-            red "failed"; warn "Could not stop the receiver(s) — stop them by hand: ./stop-websdr.sh"
-        fi
-    fi
-}
-
-# "start-rtl.sh (instance vhf)" for a "path<TAB>instance" entry.
-receiver_label() {
-    local path="${1%%$'\t'*}" inst="${1#*$'\t'}"
-    printf '%s%s' "$path" "${inst:+ (instance $inst)}"
-}
-
-# Only ever restarts what THIS run stopped: something the sysop stopped by hand
-# is theirs to start again.
-restart_stopped_phantom() {
-    local u
-    local line path inst
-    [ ${#STOPPED_UNITS[@]} -gt 0 ] || [ ${#STOPPED_RECEIVERS[@]} -gt 0 ] || return 0
-    echo ""
-    blue "  Starting again what was stopped:"
-    for u in "${STOPPED_UNITS[@]}"; do
-        printf '     %-40s' "starting ${u} ..."
-        $SUDO systemctl start "$u" >/dev/null 2>&1 && green "running" \
-            || { red "failed"; warn "Start it by hand: ${SUDO:+$SUDO }systemctl start ${u}"; }
-    done
-    # Every receiver that was running, each with its own INSTANCE (empty =
-    # the main one), the way start-all.sh starts them.
-    for line in ${STOPPED_RECEIVERS[@]+"${STOPPED_RECEIVERS[@]}"}; do
-        path="${line%%$'\t'*}"; inst="${line#*$'\t'}"
-        printf '     %-40s' "starting ${inst:+receiver }${inst:-the main receiver} ..."
-        INSTANCE="$inst" bash "$path" -q >/dev/null 2>&1 && green "running" \
-            || { red "failed"; warn "Start it by hand: ${inst:+INSTANCE=$inst }$path"; }
-    done
-    echo ""
-}
 
 stop_running_phantom
 
@@ -1203,6 +1269,11 @@ printf '     %-28s %d\n' "site-local, untouched" "${#F_SKIP[@]}"
 # ------------------------------------------------------------------------------
 # Recorded for every upstream file, including the ones whose local copy we left
 # alone: next time, "local still equals what upstream had" is the whole test.
+# The record as it was before this update, kept in the backup for --restore.
+mkdir -p "$TMP/state-before"
+for f in "$MANIFEST" "$STATE_DIR/github-commit" "$STATE_DIR/last-ref"; do
+    [ -f "$f" ] && cp -p "$f" "$TMP/state-before/"
+done
 : > "$MANIFEST.tmp"
 for rel in "${UP_FILES[@]}"; do
     [ "$(tier_of "$rel")" = "A" ] && continue
@@ -1211,6 +1282,7 @@ done
 mv "$MANIFEST.tmp" "$MANIFEST"
 printf '%s\n' "$REF" > "$STATE_DIR/last-ref"
 date -Is > "$STATE_DIR/last-run"
+rm -f "$STATE_DIR/restored-from"
 record_github_commit
 
 if [ -n "$(find "$BACKUP_DIR" -type f -print -quit)" ]; then
@@ -1230,7 +1302,7 @@ if [ -z "$DEST" ]; then
 fi
 [ -f "$DEST/meson.build" ] || { echo "$DEST is not a PhantomSDR-Plus tree." >&2; exit 1; }
 cd "$HERE"
-find . -type f ! -name restore.sh -printf '%P\n' | while read -r f; do
+find . -type f ! -name restore.sh ! -path './.update-state-before/*' -printf '%P\n' | while read -r f; do
     mkdir -p "$DEST/$(dirname "$f")"
     cp -p "$f" "$DEST/$f"
     echo "restored $f"
@@ -1238,6 +1310,7 @@ done
 echo "Done. A rebuild may be needed: $DEST/recompile.sh"
 RESTORE
     chmod +x "$BACKUP_DIR/restore.sh"
+    cp -r "$TMP/state-before" "$BACKUP_DIR/.update-state-before"
     mkdir -p "$BACKUP_ROOT"
     if [ "$BACKUP_FMT" = "zip" ]; then
         ( cd "$BACKUP_DIR" && zip -qr "$BACKUP_ARCHIVE" . ) \
@@ -1247,7 +1320,7 @@ RESTORE
             || warn "Could not write $BACKUP_ARCHIVE"
     fi
     if [ -f "$BACKUP_ARCHIVE" ]; then
-        n_bk="$(find "$BACKUP_DIR" -type f ! -name restore.sh | wc -l)"
+        n_bk="$(find "$BACKUP_DIR" -type f ! -name restore.sh ! -path '*/.update-state-before/*' | wc -l)"
         echo ""
         grey "  💾 $n_bk overwritten file(s) saved in"
         grey "     update-backups/$(basename "$BACKUP_ARCHIVE")  ($(du -h "$BACKUP_ARCHIVE" | cut -f1))"

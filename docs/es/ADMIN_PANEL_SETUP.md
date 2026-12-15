@@ -505,11 +505,33 @@ El demonio es deliberadamente ligero y funciona en hardware modesto (un i5 de cu
 Una tarjeta del **Dashboard**, actualizada cada 30 segundos (o con **↻ refresh**):
 
 - **Receptores** — cada receptor de la estación (el de `public_port` y cada receptor de `receivers.toml`): un punto verde y *on air, up 15h 5m* cuando responde, un **OFF THE AIR** rojo cuando no.
-- **RADE** — RADE V1 y RADE V2: *ready to decode* cuando el sidecar de RADE (`rade_helper.py`) está en marcha y esa versión está instalada, **NOT RUNNING** cuando el sidecar no lo está. Si el decodificador RADE V2 de la estación es anterior a la corrección de FreeDV para estaciones desplazadas unos 62 Hz de su frecuencia, la línea de V2 añade *decoder outdated — run ./install_rade.sh*: ejecútelo y después reinicie el receptor.
-- **Updates** — una vez al día el panel pregunta a GitHub si PhantomSDR-Plus o el decodificador RADE V2 de FreeDV tiene algo más nuevo que esta estación, y muestra *update on GitHub (5 changes, latest 16 Nov) — run ./update.sh*, *newer version from FreeDV — run ./install_rade.sh, then restart the receiver* o *up to date*. **↻ check now** pregunta al momento. El panel conoce la versión de la estación gracias a `update.sh`, que la anota tras cada actualización; una estación clonada con git y nunca actualizada se compara mediante git, y a cualquier otra se le pide ejecutar `./update.sh` una vez.
+- **RADE** — RADE V1 y RADE V2: *ready to decode* cuando el sidecar de RADE (`rade_helper.py`) está en marcha y esa versión está instalada, **NOT RUNNING** cuando el sidecar no lo está. Si el decodificador RADE V2 de la estación es anterior a la corrección de FreeDV para estaciones desplazadas unos 62 Hz de su frecuencia, la línea de V2 añade *decoder outdated — update it under UPDATES*: **⬆ UPDATE RADE V2 DECODER** (más abajo) trae el actual; los receptores siguen funcionando.
+- **Updates** — una vez al día el panel pregunta a GitHub si PhantomSDR-Plus o el decodificador RADE V2 de FreeDV tiene algo más nuevo que esta estación, y muestra *update on GitHub (5 changes, latest 16 Nov)*, *newer version from FreeDV* o *up to date*. **↻ check now** pregunta al momento. El panel conoce la versión de la estación gracias a `update.sh`, que la anota tras cada actualización; una estación clonada con git y nunca actualizada se compara mediante git, y a cualquier otra se le pide ejecutar `./update.sh` una vez. Los botones bajo las líneas hacen la actualización (véase *Actualizar desde el panel* más abajo).
 - **Disco y carpetas de registros** — el espacio libre en el disco de la instalación (naranja desde el 80 % usado, rojo desde el 90 %), y el tamaño de `logs/`, `logproxy/` y de cada `instances/<id>/logs/`.
 - **Alertas recientes** — lo que la vigilancia de alertas ha visto desde que arrancó el panel (ver [Alertas](#alertas-correo--telegram)), se haya enviado un mensaje o no.
 - **Última entrada de crash.log** — el `crash.log` no vacío más reciente de todos los receptores, con su fecha y sus 12 últimas líneas.
+
+### Actualizar desde el panel
+
+Bajo **UPDATES**, el Dashboard tiene botones para lo que de otro modo se ejecutaría en un terminal:
+
+- **📋 WHAT WOULD CHANGE** — enumera lo que una actualización desde GitHub cambiaría en esta estación (`./update.sh --check`). No se escribe nada.
+- **⬆ UPDATE PHANTOMSDR-PLUS** — aparece cuando GitHub tiene algo más nuevo. Ejecuta `./update.sh --apply --yes`: se detienen los receptores y el panel, se escriben los archivos nuevos (cada archivo reemplazado se guarda antes en `update-backups/`, y los archivos que usted editó se conservan), el servidor y la página web se recompilan según haga falta y todo vuelve a arrancar. Normalmente unos minutos; mientras tanto los oyentes se desconectan.
+- **⬆ UPDATE RADE V2 DECODER** — aparece cuando FreeDV tiene un decodificador RADE V2 más nuevo o el de la estación está anticuado. Ejecuta `./update_rade.sh`: se descarga y compila lo último de FreeDV y luego se recompila la página web. El servidor no se recompila y los receptores siguen funcionando — el ayudante de RADE arranca un decodificador nuevo para cada oyente de RADE2, así que el nuevo se usa desde la siguiente conexión RADE2. Si el nuevo no compila, se queda el que funcionaba.
+- **↩ PREVIOUS PHANTOMSDR-PLUS** — aparece tras una actualización. Vuelve a la versión anterior a la última actualización (`./update.sh --restore LAST`): los archivos que reemplazó se reponen desde su copia de seguridad, junto con el registro de esa versión del actualizador, y luego se recompila y se vuelve a arrancar. **⬆ UPDATE PHANTOMSDR-PLUS** trae de nuevo la versión nueva cuando usted quiera.
+- **↩ PREVIOUS RADE V2 DECODER** — aparece tras una actualización de RADE. Repone el decodificador que esa actualización reemplazó (`./update_rade.sh --revert`) y recompila la página web.
+
+Todos los botones salvo el informe preguntan antes. Se ejecuta un trabajo cada vez y mientras tanto los botones quedan en gris; su registro se desplaza en un recuadro debajo de ellos. Una actualización o una vuelta atrás detiene también este panel: la página lo indica, se reconecta sola cuando el panel vuelve y muestra el resultado — ✓ terminado, o ✘ con el código de salida y el final del registro. **hide** oculta el recuadro. Con un lector de pantalla, los botones tienen nombres hablados sencillos, siguen en el orden de Tab (se anuncian como no disponibles mientras corre un trabajo, así el foco nunca se pierde), y una línea de estado dice una vez que un trabajo ha empezado, que el panel se reinicia y cómo terminó; el registro es una región propia que se puede enfocar y desplazar.
+
+**Una vez, antes de la primera actualización desde el panel.** La actualización detiene y arranca `phantomsdr-admin`, `phantomsdr-proxy`, `sdr-stats` y `phantomsdr-websdr-relay` con `sudo`, y el panel no puede escribir una contraseña. Ejecute esto una vez en un terminal, como su propio usuario (no con sudo):
+
+```bash
+./setup_admin.sh --sudoers
+```
+
+Escribe `/etc/sudoers.d/phantomsdr` con exactamente esas órdenes de parada y arranque (y el reinicio del propio panel), nada más. Mientras falte, el panel lo indica bajo los botones, y la actualización y la vuelta atrás de PhantomSDR-Plus no arrancan. Los botones de RADE no necesitan sudo.
+
+El árbol a partir del cual se hace la versión publicada (marcado con `.update-source-of-truth`) nunca acepta una actualización desde GitHub: allí solo se muestran el informe y los botones de RADE.
 
 ---
 

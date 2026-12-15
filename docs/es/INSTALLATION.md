@@ -814,6 +814,8 @@ Si el driver falta en la lista, vuelva a ejecutar `./setup-fobos.sh` o `./setup-
 
 Desde la versión 4.1.0 el repositorio incluye **`update.sh`**, una herramienta que pone al día una instalación con el árbol publicado **sin tocar los archivos que la hacen ser su estación**. Sustituye al script `git pull` que las ediciones anteriores de esta guía le pedían escribir, y no necesita git en absoluto: el árbol publicado se descarga como tarball y se compara con el suyo archivo por archivo, de modo que funciona igual tanto si clonó el repositorio como si descomprimió un `update.zip` o copió el árbol desde una memoria USB.
 
+**Desde el panel de administración.** La tarjeta **UPDATES** del Dashboard hace la misma actualización con un botón, muestra su registro y puede volver a la versión anterior — véase *Actualizar desde el panel* en la [guía del panel de administración](ADMIN_PANEL_SETUP.md). Allí también se actualiza el decodificador RADE V2, o con `./update_rade.sh`.
+
 ### Si su instalación todavía no tiene update.sh
 
 Un árbol antiguo no contiene el script. Descárguelo una vez; es el único paso que hará nunca a mano:
@@ -867,6 +869,8 @@ El informe termina con una línea sobre el decodificador RADE V2 en `~/rade_c`, 
 ```bash
 ./update.sh --restore LAST
 ```
+
+Esto vuelve a la versión anterior a la última actualización: como una actualización, detiene lo que está en marcha, repone los archivos que esa actualización reemplazó junto con el registro de esa versión del actualizador, recompila lo que esos archivos necesitan y vuelve a arrancarlo todo. **↩ PREVIOUS PHANTOMSDR-PLUS** del panel de administración hace lo mismo. Un `./update.sh` posterior (o **⬆ UPDATE PHANTOMSDR-PLUS**) trae de nuevo la versión nueva.
 
 Todo archivo que una actualización sobrescribe se guarda antes, en un archivo fechado por ejecución dentro de la carpeta normal y visible `update-backups/`:
 

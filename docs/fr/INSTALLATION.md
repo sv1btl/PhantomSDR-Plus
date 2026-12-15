@@ -815,6 +815,8 @@ Si le pilote manque dans la liste, relancez `./setup-fobos.sh` ou `./setup-airsp
 
 Depuis la version 4.1.0, le dépôt fournit **`update.sh`**, un outil qui met une installation à jour à partir de l'arborescence publiée **sans toucher aux fichiers qui font qu'elle est votre station**. Il remplace le script `git pull` que les éditions précédentes de ce guide vous demandaient d'écrire, et il n'a pas besoin de git du tout : l'arborescence publiée est téléchargée sous forme d'archive tar et comparée à la vôtre fichier par fichier. Il fonctionne donc de la même façon que vous ayez cloné le dépôt, décompressé un `update.zip` ou copié l'arborescence depuis une clé USB.
 
+**Depuis le panneau d'administration.** La carte **UPDATES** du Dashboard fait la même mise à jour d'un bouton, affiche son journal et peut revenir à la version précédente — voir *Mettre à jour depuis le panneau* dans le [guide du panneau d'administration](ADMIN_PANEL_SETUP.md). Le décodeur RADE V2 s'y met aussi à jour, ou avec `./update_rade.sh`.
+
 ### Si votre installation n'a pas encore update.sh
 
 Une arborescence ancienne ne contient pas le script. Récupérez-le une fois — c'est la seule étape que vous ferez jamais à la main :
@@ -868,6 +870,8 @@ Le rapport se termine par une ligne sur le décodeur RADE V2 dans `~/rade_c`, qu
 ```bash
 ./update.sh --restore LAST
 ```
+
+Cela revient à la version d'avant la dernière mise à jour : comme une mise à jour, il arrête ce qui tourne, remet les fichiers que cette mise à jour a remplacés avec l'enregistrement de cette version par l'outil, recompile ce dont ces fichiers ont besoin et redémarre tout. **↩ PREVIOUS PHANTOMSDR-PLUS** du panneau d'administration fait de même. Un `./update.sh` ultérieur (ou **⬆ UPDATE PHANTOMSDR-PLUS**) ramène la nouvelle version.
 
 Chaque fichier qu'une mise à jour écrase est d'abord sauvegardé, dans une archive datée par exécution, dans le dossier ordinaire et visible `update-backups/` :
 

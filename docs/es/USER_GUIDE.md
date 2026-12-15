@@ -130,6 +130,7 @@ Muestra la intensidad de la señal:
 - **S1-S9**: escala estándar de intensidad de señal
 - **+dB**: señales por encima de S9 (p. ej., S9+20dB)
 - **Analógico o digital**: según la configuración
+- **Peak**: el pico del último momento — una segunda aguja o un segmento retenido (véase más abajo)
 
 ### 4. Botones de modo
 
@@ -285,6 +286,8 @@ El S-metro indica la intensidad de la señal:
 **Consejo**: para obtener el mejor audio, sintonice señales que marquen S7 o más.
 
 **Cambiar la esfera del instrumento**: en el S-meter analógico (de aguja), haga clic sobre el propio instrumento —o enfóquelo y pulse Enter o Espacio— para recorrer tres fondos: metal cepillado oscuro, una esfera clara gris pálido y una cálida esfera ámbar de estilo vintage. Su navegador recuerda la elección, así que sigue ahí tras una recarga o un reinicio. Es por navegador y por dirección: abrir el receptor por nombre de host y por IP da dos ajustes separados, y una ventana privada siempre parte del valor por defecto del sitio. En el tema claro (véase *Tema claro*) el instrumento muestra su esfera clara; cada tema guarda su propia esfera, así que un clic allí solo cambia la esfera del tema claro.
+
+**Retención de pico**: la última ventana bajo el S-metro, **Peak** (tras NF), muestra el nivel más fuerte del último momento en unidades S — *S7*, o *9+20* por encima de S9. En el S-metro analógico una fina segunda aguja azul claro marca ese pico: salta a cada nuevo máximo, se queda allí un segundo y luego vuelve despacio a la señal. En el S-metro digital el segmento del pico sigue encendido un segundo — blanco hasta S9, rojo por encima — antes de bajar al nivel actual. En la página /mobile, Peak está en el extremo derecho de la barra. Viene activada por defecto: un clic en **Peak** (un toque en /mobile) la desactiva y otro la vuelve a activar; su navegador recuerda la elección. Un clic en cualquier otro punto del S-metro analógico sigue cambiando su fondo. Con un lector de pantalla, tras el S-metro hay un botón *Peak hold on/off*, y **Alt + Shift + S** dice el pico retenido después de la señal y la SNR.
 
 **Por encima de 30 MHz** el S-metro sigue la norma de VHF de la IARU Región 1: allí S9 está en −93 dBm en lugar de −73 dBm en HF, igualmente con seis dB por unidad S. La aguja y la barra cambian solas con la frecuencia sintonizada; las cifras en dBm y dBµV muestran siempre el nivel medido. Algunas estaciones configuran además sus receptores de VHF/UHF para que los medidores se queden en **0 con el canal vacío**, como en un transceptor de VHF/UHF: por encima de 60 MHz la aguja y la barra solo suben entonces cuando una señal destaca sobre el ruido. Las cifras de dBm, dBµV, SNR y NF muestran siempre los valores reales.
 
@@ -678,7 +681,7 @@ Estos atajos funcionan en cualquier parte de la página, también mientras se es
 
 - **Alt + Shift + F**: decir la frecuencia, el modo y el ancho de banda
 - **Alt + Ctrl**: abrir el teclado numérico de frecuencia (pulse las dos teclas a la vez y suéltelas)
-- **Alt + Shift + S**: decir la intensidad de la señal (unidades S y dBm) y la SNR
+- **Alt + Shift + S**: decir la intensidad de la señal (unidades S y dBm) y la SNR, y el pico retenido mientras está activado
 - **Alt + Shift + R**: leer en voz alta el texto de los decodificadores, sí / no (FT8, FT4, FT2, JS8, WSPR, CW, NAVTEX, la ventana FLDIGI, HFDL, DSC, HF Selcall y ALE)
 - **Alt + Shift + C**: leer en voz alta los mensajes nuevos del chat, sí / no
 - **Alt + Shift + H**: decir estos atajos

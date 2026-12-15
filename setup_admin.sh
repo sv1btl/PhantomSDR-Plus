@@ -246,6 +246,9 @@ install_sudoers_rule() {
     # and under 'set -e' the bare assignment would kill the script before the
     # explanation below could be printed.
     systemctl_bin="$(command -v systemctl || true)"
+    # The sysop who runs the station. Started with sudo by mistake, whoami would
+    # be root, and a rule for root changes nothing.
+    local rule_user="${SUDO_USER:-$(whoami)}"
     if [ -z "$systemctl_bin" ]; then
         echo "[!]  No systemctl on this machine — a sudoers rule for it would"
         echo "     be meaningless. Nothing written."
@@ -256,9 +259,10 @@ install_sudoers_rule() {
     # out and the two-unit form appears in both orderings; anything else still
     # prompts for a password.
     cat > "$tmp" << SUDOERS
-# PhantomSDR-Plus — password-free control of the panel and proxy units.
-# Written by setup_admin.sh. Scoped to these verbs and these two units only;
-# it grants no shell and touches no other service.
+# PhantomSDR-Plus — password-free control of the panel and proxy units, and
+# the stop/start that update.sh needs. Written by setup_admin.sh. Scoped to
+# these verbs and these units only; it grants no shell and touches no other
+# service.
 #
 # The units set KillMode=process, so restarting the panel no longer takes the
 # receiver down with it. Restarting phantomsdr-proxy still drops the WebSocket
@@ -279,7 +283,19 @@ Cmnd_Alias PHANTOMSDR_UNITS = \\
     $systemctl_bin is-active phantomsdr-admin, \\
     $systemctl_bin is-active phantomsdr-proxy
 
-$(whoami) ALL=(root) NOPASSWD: PHANTOMSDR_UNITS
+# The admin panel's UPDATE buttons run update.sh, which stops these four units
+# before it writes and starts them again afterwards, spelled exactly like this.
+Cmnd_Alias PHANTOMSDR_UPDATE = \\
+    $systemctl_bin stop phantomsdr-admin.service, \\
+    $systemctl_bin stop phantomsdr-proxy.service, \\
+    $systemctl_bin stop sdr-stats.service, \\
+    $systemctl_bin stop phantomsdr-websdr-relay.service, \\
+    $systemctl_bin start phantomsdr-admin.service, \\
+    $systemctl_bin start phantomsdr-proxy.service, \\
+    $systemctl_bin start sdr-stats.service, \\
+    $systemctl_bin start phantomsdr-websdr-relay.service
+
+$rule_user ALL=(root) NOPASSWD: PHANTOMSDR_UNITS, PHANTOMSDR_UPDATE
 SUDOERS
     # Validate before installing. A syntactically broken file in /etc/sudoers.d
     # can lock the machine out of sudo entirely, so a rule that does not parse

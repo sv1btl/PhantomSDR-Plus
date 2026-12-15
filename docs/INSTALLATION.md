@@ -813,6 +813,8 @@ If the driver is missing from the list, re-run `./setup-fobos.sh` or `./setup-ai
 
 Since version 4.1.0 the repository ships **`update.sh`**, an updater that brings an installed receiver up to date with the published tree **without touching the files that make it your site**. It replaces the hand-written `git pull` script that earlier editions of this guide asked you to create, and it does not need git at all: the published tree is downloaded as a tarball and compared with yours file by file, so it works the same whether you cloned the repository, unpacked an `update.zip`, or copied the tree off a USB stick.
 
+**From the admin panel.** The Dashboard's **UPDATES** card runs the same update with a button, shows its log, and can go back to the previous version — see [Updating from the panel](ADMIN_PANEL_SETUP.md#updating-from-the-panel). The RADE V2 decoder is updated there too, or with `./update_rade.sh`.
+
 ### If your installation does not have update.sh yet
 
 An older tree will not contain the script. Fetch it once — it is the only step you ever do by hand:
@@ -866,6 +868,8 @@ The report ends with one line about the RADE V2 decoder in `~/rade_c`, which `up
 ```bash
 ./update.sh --restore LAST
 ```
+
+This goes back to the version from before the last update: like an update, it stops what is running, puts back the files that update replaced together with the updater's record of that version, rebuilds what those files need and starts everything again. The admin panel's **↩ PREVIOUS PHANTOMSDR-PLUS** does the same. A later `./update.sh` (or **⬆ UPDATE PHANTOMSDR-PLUS**) brings the new version back.
 
 Every file an update overwrites is saved first, in one dated archive per run in the plain, visible folder `update-backups/`:
 

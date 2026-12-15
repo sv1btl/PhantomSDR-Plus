@@ -130,6 +130,7 @@ Affiche la force du signal :
 - **S1-S9** : échelle standard de force de signal
 - **+dB** : signaux au-dessus de S9 (p. ex. S9+20dB)
 - **Analogique ou numérique** : selon la configuration
+- **Peak** : le pic du dernier instant — une seconde aiguille ou un segment maintenu (voir plus bas)
 
 ### 4. Boutons de mode
 
@@ -284,6 +285,8 @@ Le S-mètre indique la force du signal :
 **Astuce** : pour un meilleur son, accordez-vous sur des signaux affichant S7 ou plus.
 
 **Changer le cadran de l'instrument** : sur le S-mètre analogique (à aiguille), cliquez sur l'instrument lui-même — ou sélectionnez-le et appuyez sur Entrée ou Espace — pour faire défiler trois fonds : métal brossé sombre, un cadran clair gris pâle et un cadran ambre chaud de style vintage. Votre navigateur retient le choix : il est toujours là après un rafraîchissement ou un redémarrage. Il vaut par navigateur et par adresse : ouvrir le récepteur par nom d'hôte et par IP donne deux réglages distincts, et une fenêtre privée repart toujours du réglage par défaut du site. En thème clair (voir *Thème clair*), l'instrument affiche son cadran clair ; chaque thème garde son propre cadran, un clic y change donc seulement le cadran du thème clair.
+
+**Maintien de crête** : la dernière fenêtre sous le S-mètre, **Peak** (après NF), affiche le niveau le plus fort du dernier instant en unités S — *S7*, ou *9+20* au-dessus de S9. Sur le S-mètre analogique, une fine seconde aiguille bleu clair marque cette crête : elle saute à chaque nouveau maximum, y reste une seconde puis redescend lentement vers le signal. Sur le S-mètre numérique, le segment de la crête reste allumé une seconde — blanc jusqu'à S9, rouge au-delà — avant de redescendre au niveau actuel. Sur la page /mobile, Peak se trouve à l'extrémité droite de la barre. Il est activé par défaut : un clic sur **Peak** (une touche sur /mobile) le désactive, un autre le réactive ; votre navigateur retient ce choix. Un clic ailleurs sur le S-mètre analogique change toujours son fond. Avec un lecteur d'écran, un bouton *Peak hold on/off* suit le S-mètre, et **Alt + Shift + S** annonce la crête maintenue après le signal et le SNR.
 
 **Au-dessus de 30 MHz**, le S-mètre suit la norme VHF de l'IARU Région 1 : S9 y vaut −93 dBm au lieu de −73 dBm en ondes courtes, toujours avec six dB par point S. L'aiguille et la barre basculent d'elles-mêmes selon la fréquence accordée ; les valeurs en dBm et dBµV indiquent toujours le niveau mesuré. Certaines stations règlent en outre leurs récepteurs VHF/UHF pour que les instruments restent à **0 sur un canal vide**, comme sur un transceiver VHF/UHF : au-dessus de 60 MHz, l'aiguille et la barre ne montent alors que lorsqu'un signal sort du bruit. Les valeurs dBm, dBµV, SNR et NF indiquent toujours les valeurs réelles.
 
@@ -679,7 +682,7 @@ Ces raccourcis fonctionnent partout dans la page, même pendant la saisie dans u
 
 - **Alt + Shift + F** : annoncer la fréquence, le mode et la bande passante
 - **Alt + Ctrl** : ouvrir le pavé numérique de fréquence (appuyer sur les deux touches ensemble puis relâcher)
-- **Alt + Shift + S** : annoncer la force du signal (unités S et dBm) et le SNR
+- **Alt + Shift + S** : annoncer la force du signal (unités S et dBm) et le SNR, ainsi que la crête maintenue quand elle est activée
 - **Alt + Shift + R** : lire à voix haute le texte des décodeurs, oui / non (FT8, FT4, FT2, JS8, WSPR, CW, NAVTEX, la fenêtre FLDIGI, HFDL, DSC, HF Selcall et ALE)
 - **Alt + Shift + C** : lire à voix haute les nouveaux messages du chat, oui / non
 - **Alt + Shift + H** : annoncer ces raccourcis

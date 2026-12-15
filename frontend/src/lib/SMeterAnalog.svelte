@@ -27,7 +27,7 @@
    * mutually exclusive `{#if !Device.isMobile}` branches), so the ids stay unique.
    */
   import { onMount, onDestroy } from "svelte";
-  import { sUnitLiftDb, dialPosition, barSegments } from "./sUnits.js";
+  import { sUnitLiftDb, dialPosition, barSegments, createPeakHold, loadPeakOn, savePeakOn, peakText, peakNow } from "./sUnits.js";
 
   /** The dBm the meter prints (the parent's smeterShownDbm). */
   export let dbm = -130;
@@ -44,6 +44,36 @@
   // smoothing RAF can outlive the component, so both are gated on these.
   let mounted = false;
   let destroyed = false;
+
+  // Peak hold (the PK window after NF; on by default, a click switches it off).
+  // A second, thin light-blue needle jumps to each new peak, holds it a second and then
+  // falls back slowly. Only on the round face; the phone bar has no windows.
+  const PEAK_FALL_DB_PER_S = 15;
+  let peakOn = loadPeakOn();
+  const peakHold = createPeakHold(PEAK_FALL_DB_PER_S);
+  let peakDb = NaN;
+  function togglePeak() {
+    peakOn = !peakOn;
+    savePeakOn(peakOn);
+    peakHold.reset();
+    peakDb = NaN;
+    peakNow.on = peakOn;
+    peakNow.db = NaN;
+    redrawFace();
+  }
+  // The PK window on the 220x220 face (see the LED windows below).
+  const PK_BOX = { x: 110 + 2 * 42 - 21, y: 170 + 12, w: 42, h: 36 };
+  function inPkBox(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const x = (e.clientX - r.left) / r.width * 220;
+    const y = (e.clientY - r.top) / r.height * 220;
+    return x >= PK_BOX.x && x <= PK_BOX.x + PK_BOX.w && y >= PK_BOX.y && y <= PK_BOX.y + PK_BOX.h;
+  }
+  function faceClick(e) {
+    if (inPkBox(e)) togglePeak();
+    else toggleSMeterTheme();
+  }
 
 // --- Smooth S-Meter needle animation (add this) ------------------------------
 let currentPower = 0;   // what we actually draw (smoothed)
@@ -512,6 +542,25 @@ function _animateNeedle(ts) {
     ctx.arc(centerX, centerY, 9, 0, Math.PI * 2);
     ctx.fill();
 
+    // ===== Peak needle (PK on): thin, light blue (the blue of the scale) =====
+    if (peakOn && Number.isFinite(peakDb)) {
+      const pa = startAngle + dialPosition(peakDb) / 100 * totalSweep;
+      const pl = radius - 32;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.85)";
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 1;
+      ctx.strokeStyle = "#33bbff";
+      ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(centerX + Math.cos(pa) * 16, centerY + Math.sin(pa) * 16);
+      ctx.lineTo(centerX + Math.cos(pa) * pl, centerY + Math.sin(pa) * pl);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // ===== Needle (Deep Metallic Red) =====
     const needleLength = radius - 30;
     ctx.save();
@@ -583,15 +632,16 @@ function _animateNeedle(ts) {
       // dBuV = dBm + 107 (50-ohm)
       const dbuv = (dbm != null) ? (dbm + 107) : null;
 
-      // Layout (four windows: dBm | dBuV | SNR | NF)
+      // Layout (five windows: dBm | dBuV | SNR | NF | PK), 42 px apart,
+      // centred under the screw (PK_BOX above follows these numbers).
       const rectW = 40;
       const rectH = 25;
-      const gap = 10;
       const baseY = centerY + 18;
-      const x1 = Math.round(centerX - rectW * 2 - gap * 1.5);
-      const x2 = Math.round(centerX - rectW - gap * 0.5);
-      const x3 = Math.round(centerX + gap * 0.5);
-      const x4 = Math.round(centerX + rectW + gap * 1.5);
+      const x1 = Math.round(centerX - 2 * 42 - rectW / 2);
+      const x2 = Math.round(centerX - 42 - rectW / 2);
+      const x3 = Math.round(centerX - rectW / 2);
+      const x4 = Math.round(centerX + 42 - rectW / 2);
+      const x5 = Math.round(centerX + 2 * 42 - rectW / 2);
 
       // Helper draw rounded rectangle
       const rr = (x, y, w, h, r=4) => {
@@ -621,6 +671,8 @@ function _animateNeedle(ts) {
       ctx.fillText("SNR", x3 + rectW/2, baseY + 6);
       ctx.fillStyle = amber ? "#000000" : "#6bb688";
       ctx.fillText("NF", x4 + rectW/2, baseY + 6);
+      ctx.fillStyle = amber ? "#000000" : "#6bb688";
+      ctx.fillText("Peak", x5 + rectW/2, baseY + 6);
       ctx.fillStyle = amber ? "#7b0000" : "#d6fbe3";
       const dTxt = (dbm != null ? (dbm > 0 ? "+"+dbm : ""+dbm) : "--");
       const uTxt = (dbuv != null ? (dbuv > 0 ? "+"+dbuv : ""+dbuv) : "--");
@@ -631,6 +683,8 @@ function _animateNeedle(ts) {
       ctx.fillText(uTxt, x2 + rectW/2, baseY + rectH - 7);
       ctx.fillText(sTxt, x3 + rectW/2, baseY + rectH - 7);
       ctx.fillText(nTxt, x4 + rectW/2, baseY + rectH - 7);
+      if (!peakOn) ctx.fillStyle = amber ? "rgba(0,0,0,0.45)" : "rgba(214,251,227,0.45)";
+      ctx.fillText(peakOn ? peakText(peakDb) : "off", x5 + rectW/2, baseY + rectH - 7);
     })();
 
 
@@ -733,8 +787,15 @@ function _animateNeedle(ts) {
     return mobile ? barSegments(db) / 0.3 : dialPosition(db);
   }
 
-  $: if (mounted)
+  $: if (mounted) {
+    if (peakOn && !mobile) {
+      if (gated) { peakHold.reset(); peakDb = NaN; }
+      else peakDb = peakHold.update(dbm + sUnitLiftDb(frequencyHz), performance.now());
+      peakNow.on = peakOn;
+      peakNow.db = peakDb;
+    }
     setSMeterPower(gated ? 0 : powerFromDbm(dbm + sUnitLiftDb(frequencyHz)));
+  }
 
   let themeObserver = null;
   onMount(() => {
@@ -771,8 +832,8 @@ function _animateNeedle(ts) {
       height="auto"
       role="button"
       tabindex="0"
-      title="Click to switch meter style (dark / light / vintage)"
-      on:click={toggleSMeterTheme}
+      title="Click to switch meter style (dark / light / vintage) – click PK to show or hide the peak"
+      on:click={faceClick}
       on:keydown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -781,6 +842,8 @@ function _animateNeedle(ts) {
       }}
     ></canvas>
     <span class="smeter-glyph" aria-hidden="true">◐</span>
+    <button type="button" class="sr-only" aria-pressed={peakOn}
+      on:click={togglePeak}>Peak hold {peakOn ? "on" : "off"}</button>
     <span class="smeter-hint">click to switch style</span>
   </div>
 {/if}

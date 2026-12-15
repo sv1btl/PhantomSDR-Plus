@@ -10,6 +10,8 @@
 //                         it opens and go back where they were when it closes
 //   handleA11yKey(e, ctx) the Alt+Shift shortcuts (see A11Y_SHORTCUTS)
 
+import { peakNow, peakSpoken } from "./sUnits.js";
+
 const SR_ONLY =
   "position:absolute!important;width:1px!important;height:1px!important;" +
   "padding:0!important;margin:-1px!important;overflow:hidden!important;" +
@@ -281,7 +283,7 @@ export function arrowsBelongToControl(t) {
 export const A11Y_SHORTCUTS = [
   ["Alt + Shift + F", "say frequency, mode and bandwidth"],
   ["Alt + Ctrl", "open the frequency number pad"],
-  ["Alt + Shift + S", "say signal strength and SNR"],
+  ["Alt + Shift + S", "say signal strength, SNR and the held peak"],
   ["Alt + Shift + R", "read decoder text aloud on/off"],
   ["Alt + Shift + C", "read new chat messages aloud on/off"],
   ["Alt + Shift + H", "say these screen-reader shortcuts"],
@@ -326,6 +328,7 @@ export function handleA11yKey(e, ctx) {
     if (Number.isFinite(Number(st.dbm)))
       parts.push(describeSignal(st.dbm, Number(st.frequency) * 1e3));
     if (Number.isFinite(Number(st.snr))) parts.push(`S N R ${Math.round(st.snr)} d B`);
+    if (peakNow.on && Number.isFinite(peakNow.db)) parts.push(`peak ${peakSpoken(peakNow.db)}`);
     announce(parts.join(", ") || "No signal reading", { urgent: true });
   } else if (c === "KeyR") toggleReading("decoder");
   else if (c === "KeyC") toggleReading("chat");

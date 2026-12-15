@@ -75,3 +75,65 @@ export function barSegments (dbm) {
   else x = s9 + (dbm + 73) * (2 * LABEL_STEP) / 20
   return Math.max(0, Math.min(30, Math.floor((x - 3) / 9) + 1))
 }
+
+// ── Peak hold (the "PK" window) ──────────────────────────────────────────────
+// On by default (the sysop's choice, 2026-12-15): the listener switches it off
+// or on again by clicking the PK window (the round and the digital meter) or
+// the PK corner of the /mobile bar, and the choice is kept in this browser. All levels here are dBm already lifted by
+// sUnitLiftDb(), i.e. on the HF scale the meters are drawn on.
+export const PEAK_STORE_KEY = 'smeterPeakHold'
+export const PEAK_HOLD_MS = 1000
+
+export function loadPeakOn () {
+  try { return localStorage.getItem(PEAK_STORE_KEY) !== '0' } catch (e) { return true }
+}
+export function savePeakOn (on) {
+  try { localStorage.setItem(PEAK_STORE_KEY, on ? '1' : '0') } catch (e) {}
+}
+
+/**
+ * A peak tracker. The peak jumps to every new high and stays there
+ * PEAK_HOLD_MS; after that it falls toward the signal at fallDbPerS
+ * (Infinity = drops straight to the present level, as the bars do).
+ */
+export function createPeakHold (fallDbPerS = Infinity) {
+  let peak = -Infinity, at = 0, last = 0
+  return {
+    update (db, now) {
+      if (!Number.isFinite(db)) db = -200
+      const dt = last ? Math.max(0, (now - last) / 1000) : 0
+      last = now
+      if (db >= peak) { peak = db; at = now }
+      else if (now - at > PEAK_HOLD_MS) {
+        peak = fallDbPerS === Infinity ? db : Math.max(db, peak - fallDbPerS * dt)
+        if (fallDbPerS === Infinity) at = now
+      }
+      return peak
+    },
+    reset () { peak = -Infinity; at = 0; last = 0 },
+    get value () { return peak }
+  }
+}
+
+/** The PK window's text: "S7" up to S9, "9+20" above it. */
+export function peakText (db) {
+  if (!Number.isFinite(db) || db < -150) return '--'
+  const over = Math.round(db + 73)
+  if (over > 0) return `9+${over}`
+  return `S${Math.max(0, Math.round(9 + (db + 73) / 6))}`
+}
+
+/** The same for a screen reader: "S9 plus 20". */
+export function peakSpoken (db) {
+  const t = peakText(db)
+  return t === '--' ? 'no reading' : t.replace(/^9\+/, 'S9 plus ')
+}
+
+/** The peak the meter on screen holds now, for Alt+Shift+S (a11y.js):
+ *  on = peak hold switched on, db = the held level on the S scale. */
+export const peakNow = { on: true, db: NaN }
+
+/** White up to S9, red above it (the held segment of the bars). */
+export function peakColour (db) {
+  return Number.isFinite(db) && Math.round(db + 73) > 0 ? '#ff2a2a' : '#ffffff'
+}

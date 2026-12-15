@@ -48,7 +48,8 @@ PhantomSDR-Plus
 ├── subprojects
 ├── tci-bridge
 ├── thermal_guard.py           # Zaštita od pregrijavanja procesora za administratorsku ploču (radi i samostalno)
-├── update.sh                  # ažuriranje: izvješće, zatim „update now?“; --check, --from, --make-known
+├── update.sh                  # ažuriranje: izvješće, zatim „update now?“; --check, --from, --restore, --make-known
+├── update_rade.sh             # ažuriranje RADE V2 dekodera (rade_c) / --revert, bez sudo; RADE gumbi ploče
 └── websdr_relay.py            # sam relej — vidi docs/RECEIVE_DIVERSITY.md
 ```
 ---
@@ -99,6 +100,7 @@ Svaka od donjih `start-*.sh` skripti samostalan je **pokretač + watchdog + zapi
 | `setup-firewall.sh` | Neobvezna zaštita od poplave na razini jezgre: učitava nftables tablicu s gornjom granicom istodobnih veza i brzinom po izvorišnoj adresi na priključcima prijemnika, kočnicom za grubo pogađanje SSH lozinki i Windows dijeljenjem datoteka zatvorenim izvan privatnih raspona. Treba root, ne može vas zaključati vani (policy accept, uspostavljene veze prihvaćaju se prve), a `--apply` se sam poništi ako se ne potvrdi unutar 60 s — vidi [Ograničenja veza](CONNECTION_LIMITS.md) |
 | `setup-cpufreq-perms.sh` | Daje grupi `cpufreq` pravo pisanja na ograničenje frekvencije procesora, kako bi throttle faza čuvara radila bez roota. Instalira `tmpfiles.d` pravilo da preživi ponovno pokretanje; `--revoke` sve poništava |
 | `update.sh` | Ažurira instalaciju iz objavljenog stabla, ne dirajući vaše postavke, markere, popis frekvencija i lokalne izmjene: izvješće, pitanje „Update these files now?“ (ENTER = ne), sigurnosna kopija, primjena i izgradnja samo onoga što se promijenilo. `--check` za cron, `--from` iz ZIP-a, tarballa ili mape bez mreže — vidi [Vodič za instalaciju](INSTALLATION.md) |
+| `update_rade.sh` | Ažurira RADE V2 dekoder (`~/rade_c`) s FreeDV-a i ponovno gradi web-stranicu; ništa ne pita, ne treba sudo, čuva dekoder koji je radio i vraća ga ako novi zakaže. `--revert` vraća na njega. Pokreću ga RADE gumbi administratorske ploče — vidi [RADE](RADE_README.md) |
 | `update-known.txt` | SHA-256 svake verzije svake datoteke koja je ikad objavljena, isporučen sa svakom verzijom, kako bi `update.sh` bez pitanja ažurirao datoteku koja je samo starija. Zapisuje se s `bash update.sh --make-known` u izvornom stablu |
 | `recompile.sh` | Ponovno gradi backend i/ili frontend i bira varijantu na `/`. S `--backend`, `--frontend` ili `--both` ništa ne pita i zadržava trenutnu varijantu — tako ga pozivaju `install.sh` i `update.sh` |
 | `smeter_theme.sh` | Postavi zadani izgled analognog S-metra (dark / amber / vintage) za sve korisnike i ponudi ponovnu izgradnju frontenda — vidi [Uređivanje varijanti](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/EDITING_VARIANTS.md) |

@@ -19,7 +19,7 @@ PhantomSDR-Plus es un fork de PhantomSDR que ofrece un servidor web de radio def
 - **Optimizada para móviles**: interfaz móvil mejorada para escuchar en movimiento
 - **Visualización del plan de bandas**: cascada interactiva con superposición de bandas de frecuencia
 - **Mapas de color personalizables**: varios esquemas de color para la cascada
-- **S-metro doble**: a elegir entre indicación de señal analógica o digital
+- **S-metro doble**: a elegir entre indicación de señal analógica o digital — con retención de pico **Peak** (segunda aguja o segmento retenido)
 - **Botones de decodificador de una pulsación**: una fila de decodificadores en el panel principal, justo debajo del selector de modos (FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI), con RADE-v2U, RADE-v1L y RADE-v1U junto al propio selector de modos y repetidos en las ventanas emergentes de modos y bandas. Una pulsación inicia el decodificador y abre su ventana; una segunda lo detiene. La antigua fila de ancho de banda se ha eliminado.
 - **Escáner de canales**: recorre la banda, o exactamente lo que muestra la cascada, y se detiene en el primer canal que supere en los dB elegidos el propio suelo de ruido de la banda; continúa solo en cuanto ese canal queda en silencio. El paso sigue al modo y las paradas caen en la rejilla de canales (1 kHz SSB, 100 Hz CW, 5 kHz AM de onda corta, 9/10 kHz onda media, 9 kHz onda larga). Un modo *Saltar vacíos* lee el espectro de la cascada y salta directamente a las señales, y un botón de bloqueo saca del barrido un canal siempre ocupado. Todo es local al navegador del oyente, de modo que explorar no mueve el receptor para nadie más (véase la [Guía del usuario](USER_GUIDE.md))
 - **Diversidad de recepción**: combina el receptor con un segundo receptor situado en otro lugar y reproduce el que en cada momento tiene mejor señal, de modo que un desvanecimiento en uno lo cubre el otro. El segundo puede ser otro PhantomSDR-Plus, un KiwiSDR, un UberSDR o un WebSDR; los tres primeros no necesitan nada más que el navegador del oyente, y solo un WebSDR requiere un pequeño relé en su propio servidor. La alineación tarda unos quince segundos, y un ajuste remoto de SNR equilibra ambas estaciones entre sí. Cada oyente guarda en su propio navegador una lista de segundos receptores con nombre, en el orden que prefiera, y puede exportarla a un archivo e importarla de nuevo (véase [Diversidad de recepción](RECEIVE_DIVERSITY.md))
@@ -105,6 +105,8 @@ El instalador hace todas las preguntas primero — el receptor, qué recibir, su
 > curl -fLO https://raw.githubusercontent.com/sv1btl/PhantomSDR-Plus/main/update.sh
 > bash update.sh
 > ```
+>
+> O desde el panel de administración: Dashboard → **UPDATES** (informe, actualización, vuelta atrás).
 >
 > Los detalles están en el capítulo *Actualización de PhantomSDR-Plus*.
 

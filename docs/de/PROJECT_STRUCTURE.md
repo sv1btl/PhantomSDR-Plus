@@ -48,7 +48,8 @@ PhantomSDR-Plus
 ├── subprojects
 ├── tci-bridge
 ├── thermal_guard.py           # CPU-Überhitzungsschutz für das Admin-Panel (läuft auch eigenständig)
-├── update.sh                  # Updater: Bericht, dann „update now?“; --check, --from, --make-known
+├── update.sh                  # Updater: Bericht, dann „update now?“; --check, --from, --restore, --make-known
+├── update_rade.sh             # RADE-V2-Decoder (rade_c) aktualisieren / --revert, ohne sudo; die RADE-Tasten des Panels
 └── websdr_relay.py            # das Relay selbst — siehe docs/RECEIVE_DIVERSITY.md
 ```
 ---
@@ -99,6 +100,7 @@ Jedes `start-*.sh` unten ist ein **eigenständiger Starter + Watchdog + Protokol
 | `setup-firewall.sh` | Optionaler Flutschutz auf Kernel-Ebene: lädt eine nftables-Tabelle mit einer Obergrenze gleichzeitiger Verbindungen und einer Rate je Quelladresse auf den Empfängerports, einer SSH-Bruteforce-Bremse und Windows-Dateifreigabe, die außerhalb privater Bereiche geschlossen wird. Braucht root, kann Sie nicht aussperren (policy accept, bestehende Verbindungen werden zuerst angenommen) und `--apply` nimmt sich selbst zurück, wenn nicht binnen 60 s bestätigt — siehe [Verbindungslimits](CONNECTION_LIMITS.md) |
 | `setup-cpufreq-perms.sh` | Gibt einer Gruppe `cpufreq` Schreibzugriff auf das CPU-Frequenzlimit, damit die Throttle-Stufe des Wächters ohne root funktioniert. Installiert eine `tmpfiles.d`-Regel, damit es einen Neustart übersteht; `--revoke` macht es rückgängig |
 | `update.sh` | Aktualisiert die Installation aus dem veröffentlichten Stand und lässt Konfiguration, Marker, Frequenzliste und eigene Änderungen in Ruhe: Bericht, Frage „Update these files now?“ (ENTER = nein), Sicherung, Anwenden und Neubau nur dessen, was sich geändert hat. `--check` für Cron, `--from` aus ZIP, Tarball oder Ordner ohne Netz — siehe [Installationsanleitung](INSTALLATION.md) |
+| `update_rade.sh` | Aktualisiert den RADE-V2-Decoder (`~/rade_c`) von FreeDV und baut die Webseite neu; fragt nichts, braucht kein sudo, behält den funktionierenden Decoder und legt ihn zurück, wenn der neue scheitert. `--revert` kehrt zu ihm zurück. Die RADE-Tasten des Admin-Panels führen es aus — siehe [RADE](RADE_README.md) |
 | `update-known.txt` | Der SHA-256 jeder jemals veröffentlichten Fassung jeder Datei, mit jeder Version ausgeliefert, damit `update.sh` eine nur ältere Datei ohne Nachfrage aktualisiert. Geschrieben mit `bash update.sh --make-known` im Quellbaum |
 | `recompile.sh` | Baut Backend und/oder Frontend neu und wählt die unter `/` ausgelieferte Variante. Mit `--backend`, `--frontend` oder `--both` fragt es nichts und behält die aktuelle Variante — so rufen `install.sh` und `update.sh` es auf |
 | `smeter_theme.sh` | Standard-Skalenbild des analogen S-Meters (dark / amber / vintage) für alle Nutzer setzen und den Frontend-Neubau anbieten — siehe [Varianten bearbeiten](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/EDITING_VARIANTS.md) |

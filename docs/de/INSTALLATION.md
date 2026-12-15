@@ -815,6 +815,8 @@ Fehlt der Treiber in der Liste, starten Sie `./setup-fobos.sh` oder `./setup-air
 
 Seit Version 4.1.0 enthält das Repository **`update.sh`** — ein Update-Werkzeug, das eine installierte Station auf den veröffentlichten Stand bringt, **ohne die Dateien anzurühren, die sie zu Ihrer Station machen**. Es ersetzt das handgeschriebene `git pull`-Skript, das frühere Ausgaben dieser Anleitung anzulegen empfahlen, und benötigt git überhaupt nicht: der veröffentlichte Baum wird als Tarball geladen und Datei für Datei mit Ihrem verglichen. Es funktioniert also gleich, ob Sie das Repository geklont, ein `update.zip` entpackt oder den Baum von einem USB-Stick kopiert haben.
 
+**Über das Admin-Panel.** Die Karte **UPDATES** auf dem Dashboard führt dasselbe Update per Taste aus, zeigt sein Protokoll und kann zur vorherigen Version zurückkehren — siehe *Aktualisieren über das Panel* im [Admin-Panel-Handbuch](ADMIN_PANEL_SETUP.md). Der RADE-V2-Decoder wird dort ebenfalls aktualisiert, oder mit `./update_rade.sh`.
+
 ### Falls Ihre Installation update.sh noch nicht hat
 
 Ein älterer Stand enthält das Skript nicht. Holen Sie es einmal — das ist der einzige Schritt, den Sie je von Hand machen:
@@ -868,6 +870,8 @@ Der Bericht endet mit einer Zeile zum RADE-V2-Decoder in `~/rade_c`, den `update
 ```bash
 ./update.sh --restore LAST
 ```
+
+Damit kehrt die Station zur Version vor dem letzten Update zurück: Wie bei einem Update wird gestoppt, was läuft, die von diesem Update ersetzten Dateien werden samt der Aufzeichnung des Updaters über diese Version zurückgelegt, neu gebaut, was diese Dateien brauchen, und alles wieder gestartet. **↩ PREVIOUS PHANTOMSDR-PLUS** im Admin-Panel tut dasselbe. Ein späteres `./update.sh` (oder **⬆ UPDATE PHANTOMSDR-PLUS**) holt die neue Version zurück.
 
 Jede Datei, die ein Update überschreibt, wird vorher gesichert, in einem datierten Archiv pro Lauf im normalen, sichtbaren Ordner `update-backups/`:
 

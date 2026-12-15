@@ -6,7 +6,7 @@
   import * as BM from './bookmarks.js'
   import { rx, withRx } from '../lib/rx'
   import { loadReceivers, mobileUrl } from '../lib/receivers'
-  import { sUnitLiftDb, meterGated, barSegments } from '../lib/sUnits.js'
+  import { sUnitLiftDb, meterGated, barSegments, createPeakHold, loadPeakOn, savePeakOn, peakText, peakSpoken, peakColour } from '../lib/sUnits.js'
   import siteInfo from '../siteInfo.js'
   import { VERSION, ORIGIN_URL } from '../lib/version.js'
   import copy from 'copy-to-clipboard'
@@ -1264,6 +1264,22 @@
   // print, so this bar reads like them (lib/sUnits.js barSegments).
   const SEGMENTS_DRAWN = 30
 
+  // Peak hold — the PK corner at the right end of the bar, on by default, a tap switches it off or on
+  // (the same switch and the same browser setting as the main page's PK
+  // window): the segment of the highest level stays lit for a second, white
+  // up to S9 and red above, and PK shows it as S-units ("9+20").
+  let peakOn = loadPeakOn()
+  const peakHold = createPeakHold()
+  let peakDb = NaN
+  let peakSpokenLabel = peakOn ? 'Peak hold on' : 'Peak hold off'
+  function togglePeak () {
+    peakOn = !peakOn
+    savePeakOn(peakOn)
+    peakHold.reset()
+    peakDb = NaN
+    peakSpokenLabel = peakOn ? 'Peak hold on' : 'Peak hold off'
+  }
+
   function drawSMeter (activeSegments) {
     const canvas = smeterCanvas
     if (!canvas) return
@@ -1315,6 +1331,23 @@
       ctx.fillRect(x, 0, segmentWidth, segmentHeight)
     }
 
+    // Held peak segment, when it stands above the lit bar.
+    if (peakOn && Number.isFinite(peakDb)) {
+      const ps = barSegments(peakDb)
+      if (ps > activeSegments && ps >= 1) {
+        ctx.fillStyle = peakColour(peakDb)
+        ctx.fillRect((ps - 1) * (segmentWidth + segmentGap), 0, segmentWidth, segmentHeight)
+      }
+    }
+
+    // PK corner (x 272-300): label on top, the peak or "off" below.
+    ctx.font = '10px monospace'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#7acb97'
+    ctx.fillText('Peak', 286, 9)
+    ctx.fillStyle = peakOn ? '#d6fbe3' : 'rgba(214,251,227,0.45)'
+    ctx.fillText(peakOn ? peakText(peakDb) : 'off', 286, 33)
+
     ctx.font = '13px monospace'
     ctx.textAlign = 'center'
 
@@ -1359,6 +1392,10 @@
       gatePower = Number.isFinite(gatePower) ? gatePower + 0.1 * (raw - gatePower) : raw
       gateFloor = !Number.isFinite(gateFloor) || gatePower < gateFloor ? gatePower : gateFloor + 0.2 * dt
       gateClosed = meterGated(gateClosed, frequency, gatePower - gateFloor)
+      if (peakOn) {
+        if (gateClosed) { peakHold.reset(); peakDb = NaN }
+        else peakDb = peakHold.update(shownDbm(raw) + sUnitLiftDb(frequency), now)
+      }
       if (gateClosed) drawSMeter(0)
       // sUnitLiftDb: above 30 MHz the bar reads VHF S-units (S9 = -93 dBm).
       else drawSMeter(barSegments(shownDbm(raw) + sUnitLiftDb(frequency)))
@@ -1366,6 +1403,7 @@
       if (now - smeterSpokenAt > 1000) {
         smeterSpokenAt = now
         smeterSpoken = gateClosed ? 'Signal meter: no signal' : `Signal meter: ${describeSignal(shownDbm(raw), frequency)}`
+        peakSpokenLabel = peakOn ? `Peak hold on, ${peakSpoken(peakDb)}` : 'Peak hold off'
       }
       smeterRaf = requestAnimationFrame(tickFn)
     }
@@ -1454,7 +1492,12 @@
         <!-- role="img" is valid ARIA on <canvas>; Svelte's checker counts canvas
              as interactive and objects. The label is what a screen reader says. -->
         <!-- svelte-ignore a11y-no-interactive-element-to-noninteractive-role -->
-        <canvas class="smeter" bind:this={smeterCanvas} role="img" aria-label={smeterSpoken}></canvas>
+        <div class="smeter-wrap">
+          <canvas class="smeter" bind:this={smeterCanvas} role="img" aria-label={smeterSpoken}></canvas>
+          <!-- Tap target over the PK corner of the bar (drawn in the canvas). -->
+          <button type="button" class="pk-btn" aria-pressed={peakOn} aria-label={peakSpokenLabel}
+            title="Peak hold: tap to show or hide" on:click={togglePeak}></button>
+        </div>
 
         <div class="grid-row modes">
           <!-- No CW-L chip (user's choice); CW-L still works from links and markers. -->
@@ -2002,6 +2045,27 @@
      the picture bigger or smaller — the dB-to-segment calibration in
      setSignalStrength() is untouched. Lower it further (210px = 70%) if you
      want it smaller still; the labels are the limit, not the accuracy. */
+  /* Holds the meter and the PK tap target over its right end (x 272-300 of
+     the 300 px drawing); top/bottom follow .smeter's margins. */
+  .smeter-wrap {
+    display: flow-root;   /* keeps .smeter's margins inside, so top/bottom match */
+    position: relative;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+  }
+  .pk-btn {
+    position: absolute;
+    right: 0;
+    top: 10px;
+    bottom: 12px;
+    width: 9.5%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
   .smeter {
     display: block;
     width: 100%;

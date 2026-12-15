@@ -130,6 +130,7 @@ Prikazuje jakost signala:
 - **S1-S9**: standardna ljestvica jakosti signala
 - **+dB**: signali iznad S9 (npr. S9+20dB)
 - **Analogni ili digitalni**: ovisno o konfiguraciji
+- **Peak**: vršna razina posljednjeg trenutka — druga kazaljka ili zadržani segment (vidi niže)
 
 ### 4. Gumbi načina rada
 
@@ -284,6 +285,8 @@ S-metar prikazuje jakost signala:
 **Savjet**: za najbolji zvuk ugodite se na signale koji pokazuju S7 ili više.
 
 **Promjena izgleda instrumenta**: na analognom (kazaljčnom) S-metru kliknite na sam instrument — ili ga fokusirajte i pritisnite Enter ili Razmaknicu — da biste prošli kroz tri pozadine: tamni brušeni metal, svijetlu blijedosivu skalu i toplu jantarnu skalu u vintage stilu. Vaš preglednik pamti izbor, pa ostaje i nakon osvježavanja ili ponovnog pokretanja. Vrijedi po pregledniku i po adresi: otvaranje prijamnika preko imena računala i preko IP-a daje dvije odvojene postavke, a privatni prozor uvijek kreće od zadane vrijednosti stranice. U svijetloj temi (vidi *Svijetla tema*) instrument pokazuje svoju svijetlu skalu; svaka tema pamti svoju skalu, pa klik ondje mijenja samo skalu svijetle teme.
+
+**Zadržavanje vrha**: posljednji prozorčić ispod S-metra, **Peak** (nakon NF), pokazuje najjaču razinu posljednjeg trenutka u S-jedinicama — *S7*, ili *9+20* iznad S9. Na analognom S-metru tanka svijetloplava druga kazaljka označava taj vrh: skoči na svaki novi maksimum, ostane ondje jednu sekundu, a zatim polako padne natrag na signal. Na digitalnom S-metru segment vrha ostaje upaljen jednu sekundu — bijel do S9, crven iznad — prije nego padne na trenutnu razinu. Na stranici /mobile Peak je na desnom kraju trake. Zadano je uključeno: klik na **Peak** (dodir na /mobile) ga isključuje, a sljedeći ponovno uključuje; vaš preglednik pamti izbor. Klik bilo gdje drugdje na analognom S-metru i dalje mijenja njegovu pozadinu. S čitačem zaslona iza S-metra slijedi gumb *Peak hold on/off*, a **Alt + Shift + S** nakon signala i SNR-a izgovara i zadržani vrh.
 
 **Iznad 30 MHz** S-metar slijedi VHF standard IARU Regije 1: ondje je S9 na −93 dBm umjesto −73 dBm na kratkom valu, i dalje sa šest dB po S-jedinici. Kazaljka i traka same se prebacuju prema ugođenoj frekvenciji; vrijednosti u dBm i dBµV uvijek pokazuju izmjerenu razinu. Neke stanice svoje VHF/UHF prijemnike podese i tako da instrumenti **miruju na 0 dok je kanal prazan**, kao na VHF/UHF primopredajniku: iznad 60 MHz kazaljka i traka tada se dižu tek kad signal izađe iz šuma. Vrijednosti dBm, dBµV, SNR i NF uvijek pokazuju stvarne vrijednosti.
 
@@ -678,7 +681,7 @@ Ovi prečaci rade bilo gdje na stranici, i dok tipkate u polju:
 
 - **Alt + Shift + F**: izgovori frekvenciju, način rada i širinu pojasa
 - **Alt + Ctrl**: otvori numeričku tipkovnicu za frekvenciju (pritisnite obje tipke zajedno i pustite)
-- **Alt + Shift + S**: izgovori jačinu signala (S-jedinice i dBm) i SNR
+- **Alt + Shift + S**: izgovori jačinu signala (S-jedinice i dBm) i SNR, i zadržani vrh dok je uključen
 - **Alt + Shift + R**: čitanje teksta dekodera naglas, uključeno / isključeno (FT8, FT4, FT2, JS8, WSPR, CW, NAVTEX, prozor FLDIGI, HFDL, DSC, HF Selcall i ALE)
 - **Alt + Shift + C**: čitanje novih poruka chata naglas, uključeno / isključeno
 - **Alt + Shift + H**: izgovori ove prečace

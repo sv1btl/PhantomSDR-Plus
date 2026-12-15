@@ -17,7 +17,40 @@
    */
 
   import { onMount } from "svelte";
-  import { sUnitLiftDb, barSegments } from "./sUnits.js";
+  import { sUnitLiftDb, barSegments, createPeakHold, loadPeakOn, savePeakOn, peakText, peakColour, peakNow } from "./sUnits.js";
+
+  // Peak hold (the PK window after NF; on by default, a click switches it off): the
+  // segment of the highest level stays lit for a second, white up to S9 and
+  // red above, then drops to the present level.
+  let peakOn = loadPeakOn();
+  const peakHold = createPeakHold();
+  let peakDb = NaN;
+  function togglePeak() {
+    peakOn = !peakOn;
+    savePeakOn(peakOn);
+    peakHold.reset();
+    peakDb = NaN;
+    peakNow.on = peakOn;
+    peakNow.db = NaN;
+    if (mounted) draw();
+  }
+  // The PK window on the 300x80 canvas (x5 in the LED windows below).
+  const PK_BOX = { x: 20 + 4 * 55 - 6, y: 44, w: 52, h: 36 };
+  function inPkBox(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    if (!r.width || !r.height) return false;
+    const x = (e.clientX - r.left) / r.width * 300;
+    const y = (e.clientY - r.top) / r.height * 80;
+    return x >= PK_BOX.x && x <= PK_BOX.x + PK_BOX.w && y >= PK_BOX.y && y <= PK_BOX.y + PK_BOX.h;
+  }
+  // Only the PK window is taken: a click elsewhere on the meter still reaches
+  // the frequency box around it (App.svelte openFreqKeypad, the number pad).
+  function meterClick(e) {
+    if (!inPkBox(e)) return;
+    e.stopPropagation();
+    togglePeak();
+  }
+  function meterHover(e) { e.currentTarget.style.cursor = inPkBox(e) ? "pointer" : ""; }
 
   /** The dBm the meter prints (the parent's smeterShownDbm). */
   export let dbm = -130;
@@ -83,6 +116,15 @@
       ctx.fillRect(x, 0, segmentWidth, segmentHeight);
     }
 
+    // Held peak segment (PK on), when it stands above the lit bar.
+    if (peakOn && Number.isFinite(peakDb)) {
+      const ps = barSegments(peakDb);
+      if (ps > value && ps >= 1) {
+        ctx.fillStyle = peakColour(peakDb);
+        ctx.fillRect((ps - 1) * (segmentWidth + segmentGap), 0, segmentWidth, segmentHeight);
+      }
+    }
+
     ctx.font = "13px monospace";
     ctx.textAlign = "center";
 
@@ -111,15 +153,11 @@
       // dBuV = dBm + 107 (50-ohm)
       const dbuv = (dbm != null) ? (dbm + 107) : null;
 
+      // Five windows, 55 px apart: dBm | dBuV | SNR | NF | PK (PK_BOX above).
       const rectW = 40;
       const rectH = 25;
-      const gap = 30;
       const baseY = 50;           // just below the scale labels
-      const centerX = width / 2;
-      const x1 = Math.round(centerX - rectW * 2 - gap * 1.5);
-      const x2 = Math.round(centerX - rectW - gap * 0.5);
-      const x3 = Math.round(centerX + gap * 0.5);
-      const x4 = Math.round(centerX + rectW + gap * 1.5);
+      const x1 = 20, x2 = 75, x3 = 130, x4 = 185, x5 = 240;
 
       ctx.font = "12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
       ctx.textAlign = "center";
@@ -131,6 +169,7 @@
       ctx.fillStyle = "#6bb688";
       ctx.fillText("SNR", x3 + rectW/2, baseY + 6);
       ctx.fillText("NF", x4 + rectW/2, baseY + 6);
+      ctx.fillText("Peak", x5 + rectW/2, baseY + 6);
       ctx.fillStyle = "#d6fbe3";
       const dTxt = (dbm != null ? (dbm > 0 ? "+"+dbm : ""+dbm) : "--");
       const uTxt = (dbuv != null ? (dbuv > 0 ? "+"+dbuv : ""+dbuv) : "--");
@@ -140,11 +179,21 @@
       ctx.fillText(uTxt, x2 + rectW/2, baseY + rectH - 7);
       ctx.fillText(sTxt, x3 + rectW/2, baseY + rectH - 7);
       ctx.fillText(nTxt, x4 + rectW/2, baseY + rectH - 7);
+      if (!peakOn) ctx.fillStyle = "rgba(214,251,227,0.45)";
+      ctx.fillText(peakOn ? peakText(peakDb) : "off", x5 + rectW/2, baseY + rectH - 7);
     })();
   }
 
   const draw = () => drawSMeter(gated ? 0 : barSegments(dbm + sUnitLiftDb(frequencyHz)));
-  $: if (mounted) draw(dbm, gated, frequencyHz);
+  $: if (mounted) {
+    if (peakOn) {
+      if (gated) { peakHold.reset(); peakDb = NaN; }
+      else peakDb = peakHold.update(dbm + sUnitLiftDb(frequencyHz), performance.now());
+      peakNow.on = peakOn;
+      peakNow.db = peakDb;
+    }
+    draw(dbm, gated, frequencyHz);
+  }
 
   onMount(() => {
     mounted = true;
@@ -153,11 +202,15 @@
 </script>
 
 <!-- SMeter -->
+<!-- Click on the PK window shows or hides the peak; the hidden button is the
+     same switch for the keyboard and screen readers. -->
+<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
 {#if mobile}
-  <canvas id="sMeter" width="300" height="80"></canvas>
+  <canvas id="sMeter" width="300" height="80" on:click={meterClick} on:mousemove={meterHover}></canvas>
 {:else}
-  <canvas id="sMeter" class="desktop" width="300" height="80"></canvas>
+  <canvas id="sMeter" class="desktop" width="300" height="80" on:click={meterClick} on:mousemove={meterHover}></canvas>
 {/if}
+<button type="button" class="sr-only" aria-pressed={peakOn} on:click={togglePeak}>Peak hold {peakOn ? "on" : "off"}</button>
 
 <style>
   /* Moved out of App.svelte during the four-file merge — see SMeterAnalog. */

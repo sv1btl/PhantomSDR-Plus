@@ -127,7 +127,7 @@ V2 se dekodira na poslužitelju FreeDV-ovim prijenosom u C, **rade_c** (`rade_rx
 - Ispod oko **−2 dB SNR-a** zvuk V2 se utišava, a ploča piše „Searching for signal…” — osim ako zadnje 2 sekunde izgledaju kao pravi V2 (dekoder većinu vremena vidi svoj signal, a njegova procjena frekvencije ostaje mirna); tada svira do oko **−6 dB**. Na zauzetim LSB fonijskim frekvencijama slušanima u USB-u (40 m) V2 se može zaključati na obične glasove i puštati nerazumljiv zvuk; oni nikad ne izgledaju mirno pa ostaju utišani. `RADE_V2_MIN_SNR` i `RADE_V2_WEAK_SNR` određuju oba praga.
 - Između javljanja ploča se vraća na „Searching for signal…”.
 
-**Kad izađe FreeDV 3.0**, ponovno pokrenite `./install_rade.sh` — ili `git pull` u `~/rade_c` i `cmake --build build` — i nove RADE2 veze tada koriste novu verziju. Iste dvije naredbe donose ispravke rade_c-a i prije toga: ažuriranje od 17. studenoga 2026. dodalo je uputu za ugađanje i sprječava da se V2 zaključa na stanicu pomaknutu za jedan nosilac.
+**Kad izađe FreeDV 3.0**, pokrenite `./update_rade.sh` — ili pritisnite **⬆ UPDATE RADE V2 DECODER** na Dashboardu administratorske ploče — i nove RADE2 veze tada koriste novu verziju. Dohvaća i gradi najnoviji FreeDV-ov rade_c, čuva dekoder koji je radio (i vraća ga ako se novi ne da izgraditi) i ponovno gradi web-stranicu; poslužitelj se ne gradi ponovno i nijedan se prijamnik ne pokreće ponovno. `./update_rade.sh --revert` (ili **↩ PREVIOUS RADE V2 DECODER**) vraća dekoder koji je posljednje ažuriranje zamijenilo. Isto ažuriranje donosi ispravke rade_c-a i prije toga: ažuriranje od 17. studenoga 2026. dodalo je uputu za ugađanje i sprječava da se V2 zaključa na stanicu pomaknutu za jedan nosilac.
 
 ---
 
@@ -356,7 +356,7 @@ Na i5-12450H (12 dretvi), gdje spectrumserver troši ~42 %, a rx888_stream ~11 %
 
 ## Ažuriranje RADE v1
 
-**Za ažuriranje RADE-a ponovno pokrenite `./install_rade.sh`.** Dohvaća najnovije radae i rade_c, ponovno ih gradi i ponovno pokreće sidecar; sam prijemnik ne treba ponovno pokretati.
+**Za ažuriranje RADE-a ponovno pokrenite `./install_rade.sh`.** Dohvaća najnovije radae i rade_c, ponovno ih gradi i ponovno pokreće sidecar; sam prijemnik ne treba ponovno pokretati. Samo za RADE V2 dekoder dovoljan je `./update_rade.sh` (ili **⬆ UPDATE RADE V2 DECODER** u administratorskoj ploči): ništa ne pita i ne treba sudo.
 
 ---
 

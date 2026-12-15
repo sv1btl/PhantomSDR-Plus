@@ -19,7 +19,7 @@ PhantomSDR-Plus je fork projekta PhantomSDR koji pruža web-poslužitelj softver
 - **Optimizirano za mobilne uređaje**: poboljšano mobilno sučelje za slušanje u pokretu
 - **Prikaz plana pojaseva**: interaktivni slap (waterfall) s preklopima frekvencijskih pojaseva
 - **Prilagodljive palete boja**: više shema boja za slap
-- **Dvostruki S-metar**: izbor između analognog i digitalnog prikaza signala
+- **Dvostruki S-metar**: izbor između analognog i digitalnog prikaza signala — s prikazom vrha **Peak** (druga kazaljka ili zadržani segment)
 - **Tipke dekodera na jedan pritisak**: red Decoders na glavnoj ploči, odmah ispod izbornika načina rada (FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI), uz RADE-v2U, RADE-v1L i RADE-v1U pokraj samog izbornika načina rada te ponovljene u skočnim prozorima načina rada i pojaseva. Jedan pritisak pokreće dekoder i otvara njegov prozor, drugi ga zaustavlja. Dosadašnji red za širinu pojasa je uklonjen.
 - **Skener kanala**: pretražuje pojas, ili točno ono što prikazuje slap, i zaustavlja se na prvom kanalu koji se izabranim brojem dB uzdigne iznad šuma samoga pojasa, a zatim nastavlja sam čim taj kanal utihne. Korak prati način rada, a zaustavljanja padaju na mrežu kanala (1 kHz SSB, 100 Hz CW, 5 kHz kratkovalni AM, 9/10 kHz srednji val, 9 kHz dugi val). Način *Preskoči prazne* čita spektar slapa i skoči ravno na signale, a tipka za zaključavanje izbacuje stalno zauzet kanal iz pretraživanja. Sve se odvija lokalno u pregledniku slušatelja, pa pretraživanje nikome drugom ne pomiče prijamnik (vidi [Korisnički priručnik](USER_GUIDE.md))
 - **Diverziti prijam**: povezuje prijamnik s drugim na nekoj drugoj lokaciji i reproducira onaj koji trenutačno ima bolji signal, pa propadanje na jednoj lokaciji pokriva druga. Drugi prijamnik može biti još jedan PhantomSDR-Plus, KiwiSDR, UberSDR ili WebSDR; prva tri ne traže ništa osim preglednika slušatelja, a samo WebSDR treba mali relej na vašem vlastitom poslužitelju. Poravnanje traje otprilike petnaest sekundi, a udaljeni SNR ugađanje uravnotežuje dvije postaje jednu prema drugoj. Svaki slušatelj u vlastitom pregledniku drži imenovani popis drugih prijamnika, redoslijedom kakav želi, i može ga izvesti u datoteku te ponovno uvesti (vidi [Diverziti prijam](RECEIVE_DIVERSITY.md))
@@ -105,6 +105,8 @@ Instalacijski program postavlja sva pitanja na početku — prijemnik, što prim
 > curl -fLO https://raw.githubusercontent.com/sv1btl/PhantomSDR-Plus/main/update.sh
 > bash update.sh
 > ```
+>
+> Ili iz administratorske ploče: Dashboard → **UPDATES** (izvješće, ažuriranje, korak natrag).
 >
 > Pojedinosti su u poglavlju *Ažuriranje PhantomSDR-Plusa*.
 

@@ -130,6 +130,7 @@ Zeigt die Signalstärke an:
 - **S1-S9**: übliche Signalstärkeskala
 - **+dB**: Signale über S9 (z. B. S9+20dB)
 - **Analog oder digital**: je nach Konfiguration
+- **Peak**: der Spitzenwert des letzten Moments — eine zweite Nadel oder ein gehaltenes Segment (siehe unten)
 
 ### 4. Betriebsartentasten
 
@@ -285,6 +286,8 @@ Das S-Meter zeigt die Signalstärke:
 **Tipp**: Für die beste Tonqualität stimmen Sie auf Signale ab, die S7 oder mehr anzeigen.
 
 **Das Skalenbild wechseln**: Klicken Sie beim analogen Instrument (Zeiger) auf das Instrument selbst — oder wählen Sie es an und drücken Sie Enter oder die Leertaste —, um drei Hintergründe durchzuschalten: dunkles gebürstetes Metall, ein helles blassgraues Zifferblatt und ein warmes Bernstein-Zifferblatt im Vintage-Stil. Ihr Browser merkt sich die Wahl, sie ist also nach einem Neuladen oder Neustart noch da. Sie gilt pro Browser und pro Adresse: Der Aufruf des Empfängers über den Hostnamen und über die IP ergibt zwei getrennte Einstellungen, und ein privates Fenster startet immer mit der Standardeinstellung der Seite. Im hellen Design (siehe *Helles Design*) zeigt das Instrument sein helles Zifferblatt; jedes Design merkt sich sein eigenes Zifferblatt, ein Klick dort ändert also nur das Zifferblatt des hellen Designs.
+
+**Spitzenwert halten**: Das letzte Feld unter dem S-Meter, **Peak** (nach NF), zeigt den stärksten Pegel des letzten Moments in S-Stufen — *S7* oder oberhalb von S9 *9+20*. Auf dem analogen S-Meter markiert eine dünne hellblaue zweite Nadel diesen Spitzenwert: Sie springt zu jedem neuen Höchstwert, bleibt dort eine Sekunde und fällt dann langsam zum Signal zurück. Auf dem digitalen S-Meter bleibt das Segment des Spitzenwerts eine Sekunde lang beleuchtet — weiß bis S9, rot darüber —, bevor es auf den aktuellen Pegel fällt. Auf der Seite /mobile steht Peak am rechten Ende des Balkens. Die Funktion ist standardmäßig eingeschaltet: Ein Klick auf **Peak** (auf /mobile ein Tippen) schaltet sie aus, ein weiterer wieder ein; Ihr Browser merkt sich die Wahl. Ein Klick an jeder anderen Stelle des analogen S-Meters wechselt weiterhin dessen Hintergrund. Mit einem Screenreader folgt auf das S-Meter eine Taste *Peak hold on/off*, und **Alt + Shift + S** nennt nach Signal und SNR auch den gehaltenen Spitzenwert.
 
 **Oberhalb von 30 MHz** folgt das S-Meter dem VHF-Standard der IARU Region 1: S9 liegt dort bei −93 dBm statt −73 dBm auf Kurzwelle, weiterhin sechs dB je S-Stufe. Zeiger und Balken stellen sich mit der eingestellten Frequenz von selbst um; die Werte in dBm und dBµV zeigen immer den gemessenen Pegel. Manche Stationen stellen ihre VHF/UHF-Empfänger außerdem so ein, dass die Instrumente **auf einem leeren Kanal auf 0 ruhen**, wie bei einem VHF/UHF-Funkgerät: Oberhalb von 60 MHz schlagen Zeiger und Balken dann erst aus, wenn ein Signal aus dem Rauschen heraustritt. Die Werte in dBm, dBµV, SNR und NF zeigen immer die echten Werte.
 
@@ -679,7 +682,7 @@ Diese Kürzel funktionieren überall auf der Seite, auch beim Tippen in einem Fe
 
 - **Alt + Shift + F**: Frequenz, Betriebsart und Bandbreite ansagen
 - **Alt + Strg (Ctrl)**: das Zahlenfeld für die Frequenz öffnen (beide Tasten zusammen drücken und loslassen)
-- **Alt + Shift + S**: Signalstärke (S-Stufen und dBm) und SNR ansagen
+- **Alt + Shift + S**: Signalstärke (S-Stufen und dBm) und SNR ansagen sowie den gehaltenen Spitzenwert, solange er eingeschaltet ist
 - **Alt + Shift + R**: Text der Decoder vorlesen, ein / aus (FT8, FT4, FT2, JS8, WSPR, CW, NAVTEX, das FLDIGI-Fenster, HFDL, DSC, HF Selcall und ALE)
 - **Alt + Shift + C**: neue Chat-Nachrichten vorlesen, ein / aus
 - **Alt + Shift + H**: diese Kürzel ansagen

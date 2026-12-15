@@ -505,11 +505,33 @@ Daemon je namjerno lagan i radi na hardveru skromnih resursa (četverojezgreni i
 Kartica na **Dashboardu**, osvježava se svakih 30 sekundi (ili s **↻ refresh**):
 
 - **Prijamnici** — svaki prijamnik stanice (onaj na `public_port` i svaki iz `receivers.toml`): zelena točka i *on air, up 15h 5m* kad odgovara, crveni **OFF THE AIR** kad ne odgovara.
-- **RADE** — RADE V1 i RADE V2: *ready to decode* kad RADE sidecar (`rade_helper.py`) radi i ta je verzija instalirana, **NOT RUNNING** kad sidecar ne radi. Ako je RADE V2 dekoder postaje stariji od FreeDV-ova ispravka za postaje oko 62 Hz pored frekvencije, redak V2 dodaje *decoder outdated — run ./install_rade.sh*: pokrenite ga, a zatim ponovno pokrenite prijamnik.
-- **Updates** — jednom dnevno ploča pita GitHub ima li PhantomSDR-Plus ili FreeDV-ov RADE V2 dekoder nešto novije od ove postaje, i prikazuje *update on GitHub (5 changes, latest 16 Nov) — run ./update.sh*, *newer version from FreeDV — run ./install_rade.sh, then restart the receiver* ili *up to date*. **↻ check now** pita odmah. Verziju postaje ploča zna iz `update.sh`, koji je zabilježi nakon svakog ažuriranja; postaja klonirana gitom i nikad ažurirana uspoređuje se preko gita, a svaka druga dobiva poruku da jednom pokrene `./update.sh`.
+- **RADE** — RADE V1 i RADE V2: *ready to decode* kad RADE sidecar (`rade_helper.py`) radi i ta je verzija instalirana, **NOT RUNNING** kad sidecar ne radi. Ako je RADE V2 dekoder postaje stariji od FreeDV-ova ispravka za postaje oko 62 Hz pored frekvencije, redak V2 dodaje *decoder outdated — update it under UPDATES*: **⬆ UPDATE RADE V2 DECODER** (niže) donosi aktualni; prijamnici rade dalje.
+- **Updates** — jednom dnevno ploča pita GitHub ima li PhantomSDR-Plus ili FreeDV-ov RADE V2 dekoder nešto novije od ove postaje, i prikazuje *update on GitHub (5 changes, latest 16 Nov)*, *newer version from FreeDV* ili *up to date*. **↻ check now** pita odmah. Verziju postaje ploča zna iz `update.sh`, koji je zabilježi nakon svakog ažuriranja; postaja klonirana gitom i nikad ažurirana uspoređuje se preko gita, a svaka druga dobiva poruku da jednom pokrene `./update.sh`. Gumbi ispod redaka obavljaju ažuriranje (vidi *Ažuriranje iz ploče* niže).
 - **Disk i mape zapisa** — slobodan prostor na disku instalacije (narančasto od 80 % zauzeća, crveno od 90 %), i veličina `logs/`, `logproxy/` i svake `instances/<id>/logs/`.
 - **Nedavna upozorenja** — ono što je nadzor upozorenja vidio od pokretanja ploče (vidi [Upozorenja](#upozorenja-e-pošta--telegram)), bez obzira je li poruka poslana.
 - **Posljednji unos u crash.log** — najnoviji neprazni `crash.log` svih prijamnika, s datumom i zadnjih 12 redaka.
+
+### Ažuriranje iz ploče
+
+Pod **UPDATES** Dashboard ima gumbe za ono što biste inače pokretali u terminalu:
+
+- **📋 WHAT WOULD CHANGE** — navodi što bi ažuriranje s GitHuba promijenilo na ovoj stanici (`./update.sh --check`). Ništa se ne zapisuje.
+- **⬆ UPDATE PHANTOMSDR-PLUS** — prikazuje se kad GitHub ima nešto novije. Pokreće `./update.sh --apply --yes`: prijamnici i ploča se zaustave, nove datoteke se zapišu (svaka zamijenjena datoteka najprije se spremi u `update-backups/`, a datoteke koje ste sami uredili ostaju), poslužitelj i web-stranica ponovno se grade po potrebi i sve se ponovno pokrene. Obično nekoliko minuta; slušatelji se u međuvremenu odspoje.
+- **⬆ UPDATE RADE V2 DECODER** — prikazuje se kad FreeDV ima noviji RADE V2 dekoder ili je onaj na stanici zastario. Pokreće `./update_rade.sh`: dohvaća se i gradi najnovija FreeDV verzija, a zatim se ponovno gradi web-stranica. Poslužitelj se ne gradi ponovno i prijamnici rade dalje — RADE pomoćnik pokreće svjež dekoder za svakog RADE2 slušatelja, pa se novi koristi od sljedeće RADE2 veze. Ako se novi ne da izgraditi, ostaje onaj koji je radio.
+- **↩ PREVIOUS PHANTOMSDR-PLUS** — prikazuje se nakon ažuriranja. Vraća verziju prije posljednjeg ažuriranja (`./update.sh --restore LAST`): datoteke koje je zamijenilo vraćaju se iz njegove sigurnosne kopije, zajedno sa zapisom ažurirača o toj verziji, zatim se ponovno grade i pokreću. **⬆ UPDATE PHANTOMSDR-PLUS** vraća novu verziju kad god želite.
+- **↩ PREVIOUS RADE V2 DECODER** — prikazuje se nakon ažuriranja RADE-a. Vraća dekoder koji je to ažuriranje zamijenilo (`./update_rade.sh --revert`) i ponovno gradi web-stranicu.
+
+Svaki gumb osim izvješća najprije pita. Istodobno radi samo jedan posao, a gumbi su za to vrijeme zasivljeni; njegov se zapisnik pomiče u okviru ispod njih. Ažuriranje ili korak natrag zaustavlja i ovu ploču: stranica to kaže, sama se ponovno spaja kad se ploča vrati i pokazuje rezultat — ✓ gotovo, ili ✘ s izlaznim kodom i krajem zapisnika. **hide** skriva okvir. Sa čitačem zaslona gumbi imaju jednostavna izgovorena imena, ostaju u redoslijedu tipke Tab (dok posao radi najavljuju se kao nedostupni, pa se fokus nikad ne gubi), a statusni redak jednom kaže da je posao počeo, da se ploča ponovno pokreće i kako je završio; zapisnik je zasebno područje koje se može fokusirati i pomicati.
+
+**Jednom, prije prvog ažuriranja iz ploče.** Ažuriranje zaustavlja i pokreće `phantomsdr-admin`, `phantomsdr-proxy`, `sdr-stats` i `phantomsdr-websdr-relay` sa `sudo`, a ploča ne može upisati lozinku. Jednom u terminalu, kao svoj korisnik (ne sa sudo), pokrenite:
+
+```bash
+./setup_admin.sh --sudoers
+```
+
+Zapisuje `/etc/sudoers.d/phantomsdr` s točno tim naredbama za zaustavljanje i pokretanje (i ponovno pokretanje same ploče), ništa drugo. Dok toga nema, ploča to kaže ispod gumba, a ažuriranje i korak natrag PhantomSDR-Plusa ne pokreću se. RADE gumbi ne trebaju sudo.
+
+Stablo iz kojeg nastaje objavljena verzija (označeno s `.update-source-of-truth`) nikad ne prima ažuriranje s GitHuba: ondje se prikazuju samo izvješće i RADE gumbi.
 
 ---
 

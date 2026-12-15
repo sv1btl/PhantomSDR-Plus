@@ -812,6 +812,8 @@ Ako upravljačkog programa nema na popisu, ponovno pokrenite `./setup-fobos.sh` 
 Od verzije 4.1.0 repozitorij donosi **`update.sh`**, alat koji instalirani prijamnik dovodi u skladu s objavljenim stablom **bez diranja datoteka koje ga čine vašom postajom**. Zamjenjuje ručno pisanu `git pull` skriptu koju su ranija izdanja ovog priručnika tražila da napišete i git mu uopće nije potreban: objavljeno stablo preuzima se kao tarball i uspoređuje s vašim datoteku po datoteku, pa radi jednako bilo da ste repozitorij klonirali, raspakirali
 `update.zip` ili stablo prekopirali s USB stika.
 
+**Iz administratorske ploče.** Kartica **UPDATES** na Dashboardu obavlja isto ažuriranje gumbom, pokazuje njegov zapisnik i može se vratiti na prethodnu verziju — vidi *Ažuriranje iz ploče* u [vodiču za administratorsku ploču](ADMIN_PANEL_SETUP.md). Ondje se ažurira i RADE V2 dekoder, ili s `./update_rade.sh`.
+
 ### Ako vaša instalacija još nema update.sh
 
 Starije stablo ne sadrži skriptu. Preuzmite je jednom — to je jedini korak koji ćete ikad raditi ručno:
@@ -865,6 +867,8 @@ Izvješće završava jednim retkom o RADE V2 dekoderu u `~/rade_c`, koji `update
 ```bash
 ./update.sh --restore LAST
 ```
+
+Time se vraća verzija prije posljednjeg ažuriranja: kao i ažuriranje, zaustavlja ono što radi, vraća datoteke koje je to ažuriranje zamijenilo zajedno sa zapisom ažurirača o toj verziji, ponovno gradi ono što te datoteke trebaju i sve ponovno pokreće. **↩ PREVIOUS PHANTOMSDR-PLUS** u administratorskoj ploči radi isto. Kasniji `./update.sh` (ili **⬆ UPDATE PHANTOMSDR-PLUS**) vraća novu verziju.
 
 Svaka datoteka koju ažuriranje prepiše najprije se sprema, u jednu arhivu s datumom po pokretanju, u običnu, vidljivu mapu `update-backups/`:
 

@@ -127,7 +127,7 @@ V2 se decodifica en el servidor con el port en C de FreeDV, **rade_c** (`rade_rx
 - Por debajo de unos **−2 dB de SNR** el audio de V2 se silencia y el panel muestra «Searching for signal…», salvo que los últimos 2 segundos parezcan V2 real (el decodificador ve su señal la mayor parte del tiempo y su estimación de frecuencia se mantiene estable); entonces suena hasta unos **−6 dB**. En frecuencias de fonía LSB concurridas escuchadas en USB (40 m), V2 puede engancharse en voces normales y reproducir un sonido ininteligible; esas nunca parecen estables, así que siguen silenciadas. `RADE_V2_MIN_SNR` y `RADE_V2_WEAK_SNR` fijan los dos umbrales.
 - Entre pasadas el panel vuelve a «Searching for signal…».
 
-**Cuando salga FreeDV 3.0**, vuelva a ejecutar `./install_rade.sh` —o `git pull` en `~/rade_c` y `cmake --build build`—; las nuevas conexiones RADE2 usarán entonces la nueva versión. Los mismos dos comandos traen antes las correcciones de rade_c: la actualización del 17 de noviembre de 2026 añadió el aviso de sintonía e impide que V2 enganche una estación a una portadora de distancia.
+**Cuando salga FreeDV 3.0**, ejecute `./update_rade.sh` —o pulse **⬆ UPDATE RADE V2 DECODER** en el Dashboard del panel de administración—; las nuevas conexiones RADE2 usarán entonces la nueva versión. Descarga y compila el último rade_c de FreeDV, conserva el decodificador que funcionaba (y lo repone si el nuevo no compila) y recompila la página web; el servidor no se recompila y no se reinicia ningún receptor. `./update_rade.sh --revert` (o **↩ PREVIOUS RADE V2 DECODER**) vuelve al decodificador que reemplazó la última actualización. La misma actualización trae antes las correcciones de rade_c: la actualización del 17 de noviembre de 2026 añadió el aviso de sintonía e impide que V2 enganche una estación a una portadora de distancia.
 
 ---
 
@@ -356,7 +356,7 @@ En un i5-12450H (12 hilos) con spectrumserver usando ~42 % y rx888_stream ~11 %,
 
 ## Actualizar RADE v1
 
-**Para actualizar RADE, ejecute de nuevo `./install_rade.sh`.** Descarga lo último de radae y rade_c, los recompila y reinicia el sidecar; el receptor no necesita reiniciarse.
+**Para actualizar RADE, ejecute de nuevo `./install_rade.sh`.** Descarga lo último de radae y rade_c, los recompila y reinicia el sidecar; el receptor no necesita reiniciarse. Para el decodificador RADE V2 solo, basta `./update_rade.sh` (o **⬆ UPDATE RADE V2 DECODER** en el panel de administración): no pregunta nada y no necesita sudo.
 
 ---
 

@@ -3031,7 +3031,7 @@ function _renderUpdButtons() {
   const box = document.getElementById('upd-actions');
   if (!box) return;
   const p = (_updLast.phantom || {}).state, r = (_updLast.rade_c || {}).state;
-  const canPhantom = p === 'behind' || p === 'unknown';
+  const canPhantom = (p === 'behind' || p === 'unknown') && !_updInfo.source;
   const running = !!(_updInfo.job && _updInfo.job.running);
   // Rebuilt only when the set of buttons changes: a rebuild on every poll
   // would take the keyboard focus away from the button the user is on.
@@ -3143,6 +3143,7 @@ function _updShowJob(j) {
   else {
     const when = j.finished ? ' (' + _fmtWhen(j.finished) + ')' : '';
     if (j.kind === 'report') head = j.rc === 0 ? c('var(--ok)', '✓ Report: this station is up to date with GitHub' + when)
+      : j.rc === 10 && _updInfo.source ? c('var(--text2)', '● Report: this tree is the source of the published version — the files below are not uploaded to GitHub yet; nothing to update here' + when)
       : j.rc === 10 ? c('var(--amber)', '● Report: GitHub has an update — the list is below' + when)
       : c('var(--red)', '✘ The report did not finish (exit ' + j.rc + ') — see the log' + when);
     else if (j.rc === 0) head = c('var(--ok)', '✓ ' + name + ' finished' + when);

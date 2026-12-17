@@ -24,7 +24,7 @@ Both services read their configuration from `admin_config.json`, which is writte
 - **Log Viewer** — tail any log file in real time (SDR server, admin panel, RADE, crash, autorun, proxy)
 - **Markers** — your frequency markers, the HFCC and EiBi status, an immediate update and the blacklist
 - **Chat History** — view the WebSDR chat log, clear it entirely, or delete individual messages without restarting the server
-- **Waterfall Message** — a persistent banner on the waterfall, for one receiver or all of them, each receiver with its own text and colour
+- **Waterfall Message** — a persistent banner on the waterfall, for one receiver or all of them, each receiver with its own text and colour, shown as a banner, a ticker or text written into the waterfall
 - **Users** — live list of connected listeners with their name or callsign, location and IP address, tuned frequency, mode and duration, a ⚡ Kick button and a ⛔ Ban ▾ menu (8, 16 or 24 hours), and ⛔ bans of whole networks (AS number or ISP name), and a map of where they are
 - **Chat message deletion** — 🗑 Delete button that removes that single message from the log immediately
 - **Waterfall broadcast messages** —  lets you push a persistent text banner to every connected user's waterfall
@@ -349,12 +349,23 @@ The **Waterfall Message** page puts a persistent text banner on the waterfall of
 ### Sending a message
 
 1. Open the admin panel, go to **Waterfall Message** and pick the receiver under **RECEIVER**: one receiver, or **All receivers** for the same message on every one. Picking one receiver puts its current message in the fields.
-2. Type the message (up to 200 characters) and choose a text colour.
+2. Type the message (up to 200 characters) and choose a text colour. Under **DISPLAY**, choose how it is shown (see *How the message is shown* below).
 3. Click **BROADCAST** — the message appears on that receiver's waterfall within 5 seconds, without a page reload.
 
 ### Clearing the message
 
 Pick the receiver (or **All receivers**) and click **CLEAR**; the banner goes within 5 seconds. Each message is kept in that receiver's own `wf-message.json` (the main receiver's in `frontend/dist/`, an extra receiver's in `instances/<id>/www/`), so it stays after a restart until you clear it. The box on the right shows every receiver's current message.
+
+### How the message is shown
+
+**DISPLAY** offers five choices, kept for each receiver:
+
+- **Banner above the waterfall** (the default): the fixed bar *★ ADMIN: …* between the frequency scale and the waterfall.
+- **Ticker moving across the waterfall**: the text moves right to left across the top of the waterfall, in the chosen colour. Clicks and drags still tune through it.
+- **Written into the waterfall**: the text is drawn into the waterfall picture line by line and scrolls away with the signals, at the waterfall's own speed. It is written again every minute, and at once when the text or the colour changes or a listener presses **Reverse**.
+- **Banner and ticker**, **Banner and written into the waterfall**: both at the same time.
+
+On /mobile, which has no waterfall, the banner shows under the page header and the two waterfall choices show as a ticker strip there. Screen readers hear *"Station message: …"* once when a message appears or changes, whichever display is chosen. With *reduce motion* set in the browser or the system, the ticker stands still and the written text is drawn only once. A page opened before this setting existed shows the banner until it is reloaded.
 
 ---
 

@@ -24,7 +24,7 @@ Obje usluge čitaju konfiguraciju iz `admin_config.json`, koju zapisuje `setup_a
 - **Preglednik zapisnika** — praćenje bilo koje datoteke zapisnika u stvarnom vremenu (SDR poslužitelj, administratorska ploča, RADE, rušenja, autorun, proxy)
 - **Oznake** — vaše frekvencijske oznake, stanje HFCC-a i EiBi-ja, trenutno ažuriranje i crna lista
 - **Povijest razgovora** — pregled zapisnika WebSDR razgovora, potpuno brisanje ili uklanjanje pojedinačnih poruka bez ponovnog pokretanja poslužitelja
-- **Poruka na slapu** — trajna poruka na slapu, za jedan prijemnik ili za sve, svaki prijemnik s vlastitim tekstom i bojom
+- **Poruka na slapu** — trajna poruka na slapu, za jedan prijemnik ili za sve, svaki prijemnik s vlastitim tekstom i bojom, prikazana kao natpis, kao pomični tekst ili upisana u slap
 - **Korisnici** — živi popis spojenih slušatelja s imenom ili pozivnim znakom, lokacijom i IP adresom, frekvencijom, načinom i trajanjem, gumbom ⚡ Kick i izbornikom ⛔ Ban ▾ (8, 16 ili 24 sata), ⛔ zabranama cijelih mreža (AS broj ili ime pružatelja) te kartom njihovih položaja
 - **Brisanje poruka razgovora** — gumb 🗑 Delete koji odmah uklanja tu jednu poruku iz zapisnika
 - **Emitirane poruke na slapu** — omogućuje slanje trajnog tekstualnog natpisa na slap svakog spojenog korisnika
@@ -349,12 +349,23 @@ Stranica **Waterfall Message** postavlja trajni tekstualni natpis na slap svih s
 ### Slanje poruke
 
 1. Otvorite administratorsku ploču, idite na **Waterfall Message** i odaberite prijemnik pod **RECEIVER**: jedan prijemnik ili **All receivers** za istu poruku na svima. Kad odaberete jedan prijemnik, njegova trenutna poruka pojavi se u poljima.
-2. Upišite poruku (do 200 znakova) i odaberite boju teksta.
+2. Upišite poruku (do 200 znakova) i odaberite boju teksta. Pod **DISPLAY** odaberite kako se prikazuje (vidi *Kako se poruka prikazuje* niže).
 3. Kliknite **BROADCAST** — poruka se pojavljuje na slapu tog prijemnika unutar 5 sekundi, bez ponovnog učitavanja stranice.
 
 ### Uklanjanje poruke
 
 Odaberite prijemnik (ili **All receivers**) i kliknite **CLEAR**; natpis nestaje unutar 5 sekundi. Svaka poruka čuva se u vlastitom `wf-message.json` prijemnika (glavnog prijemnika u `frontend/dist/`, dodatnog prijemnika u `instances/<id>/www/`), pa ostaje i nakon ponovnog pokretanja dok je ne obrišete. Okvir desno prikazuje trenutnu poruku svakog prijemnika.
+
+### Kako se poruka prikazuje
+
+**DISPLAY** nudi pet mogućnosti, spremljenih za svaki prijemnik posebno:
+
+- **Natpis iznad slapa** (zadano): fiksna traka *★ ADMIN: …* između frekvencijske ljestvice i slapa.
+- **Pomični tekst preko slapa**: tekst se u odabranoj boji kreće zdesna nalijevo preko vrha slapa. Klikovi i povlačenja i dalje ugađaju kroz njega.
+- **Upisano u slap**: tekst se crta u sliku slapa redak po redak i odlazi sa signalima, brzinom samog slapa. Ponovno se upisuje svake minute, i odmah kad se promijeni tekst ili boja ili kad slušatelj pritisne **Reverse**.
+- **Natpis i pomični tekst**, **Natpis i upisano u slap**: oboje istodobno.
+
+Na /mobile, koji nema slap, natpis se prikazuje ispod zaglavlja stranice, a dvije mogućnosti slapa ondje se prikazuju kao traka pomičnog teksta. Čitači zaslona jednom izgovore *"Station message: …"* kad se poruka pojavi ili promijeni, koji god prikaz bio odabran. Uz postavku *smanji kretanje* u pregledniku ili sustavu pomični tekst miruje, a upisani se tekst crta samo jednom. Stranica otvorena prije nego što je ova postavka postojala prikazuje natpis dok se ponovno ne učita.
 
 ---
 

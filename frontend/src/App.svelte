@@ -131,6 +131,7 @@
   import FreqKeypad from "./lib/FreqKeypad.svelte";
   import FrequencyMarkers from "./lib/FrequencyMarkers.svelte";
   import MagicEyeIndicator from "./lib/MagicEyeIndicator.svelte";
+  import WfTicker from "./lib/WfTicker.svelte";
   import ModeIdChip from "./lib/ModeIdChip.svelte";
   import {
     RELIABLE_LO_HZ,
@@ -971,6 +972,24 @@
   // ── Admin waterfall message ────────────────────────────────────────────────
   let adminMessage = ""; // empty string = banner hidden
   let adminMsgColor = "#ffffff";
+  // How the admin wants it shown (wf-message.json "display"): "banner" (the
+  // bar above the waterfall), "ticker" (moving across the waterfall), "burn"
+  // (written into the waterfall picture), or "banner+ticker" / "banner+burn".
+  let adminMsgDisplay = "banner";
+  let adminMsgSaid = "";
+  $: adminMsgBanner = !!adminMessage && adminMsgDisplay.startsWith("banner");
+  $: adminMsgTicker = adminMessage && adminMsgDisplay.includes("ticker") ? adminMessage : "";
+  $: if (waterfall)
+    waterfall.setBurnMessage(
+      adminMessage && adminMsgDisplay.includes("burn") ? adminMessage : "",
+      adminMsgColor,
+      waterfallReverse,
+    );
+  // Screen readers hear a new or changed message once, however it is shown.
+  $: if (adminMessage !== adminMsgSaid) {
+    adminMsgSaid = adminMessage;
+    if (adminMessage) a11yAnnounce("Station message: " + adminMessage);
+  }
   let spectrumCanvas;
   let graduationCanvas;
   let topGraduationCanvas;
@@ -1725,6 +1744,15 @@
         const d = await r.json();
         adminMessage = (d.text || "").trim();
         adminMsgColor = d.color || "#ffffff";
+        adminMsgDisplay = String(d.display || "banner");
+        // Also from here: the waterfall may not have existed at the first
+        // message (setBurnMessage ignores a repeat).
+        if (waterfall)
+          waterfall.setBurnMessage(
+            adminMessage && adminMsgDisplay.includes("burn") ? adminMessage : "",
+            adminMsgColor,
+            waterfallReverse,
+          );
         if (adminMessage) {
           console.log("[WF-MSG] Message active:", adminMessage);
         }
@@ -12714,7 +12742,7 @@
                       height="20"
                     ></canvas>
                     <!-- ★ Admin waterfall message bar — appears between freq scale and waterfall -->
-                    {#if adminMessage}
+                    {#if adminMsgBanner}
                       <div
                         style="width:100%;background:rgba(0,0,0,0.92);
                                   border-left:4px solid #ffb000;padding:6px 14px;
@@ -12732,6 +12760,7 @@
                       </div>
                     {/if}
                     <div class="relative w-full">
+                      {#if waterfallDisplay}<WfTicker text={adminMsgTicker} color={adminMsgColor} />{/if}
                       <canvas
                         class="w-full bg-black {waterfallDisplay
                           ? 'block'
@@ -18613,7 +18642,7 @@ Slider: share of denoised audio, the rest is the original"
                       height="20"
                     ></canvas>
                     <!-- ★ Admin waterfall message — mobile bar -->
-                    {#if adminMessage}
+                    {#if adminMsgBanner}
                       <div
                         style="width:100%;background:rgba(0,0,0,0.88);
                                   border-left:4px solid #ffb000;padding:5px 12px;
@@ -18630,6 +18659,7 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </div>
                     {/if}
+                    {#if waterfallDisplay}<WfTicker text={adminMsgTicker} color={adminMsgColor} />{/if}
                     <canvas
                       class="w-full bg-black {waterfallDisplay
                         ? 'block'

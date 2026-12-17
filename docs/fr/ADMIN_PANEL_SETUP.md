@@ -24,7 +24,7 @@ Les deux services lisent leur configuration dans `admin_config.json`, écrit par
 - **Visionneuse de journaux** — suivez n'importe quel fichier journal en temps réel (serveur SDR, panneau d'administration, RADE, plantages, autorun, proxy)
 - **Marqueurs** — vos marqueurs de fréquence, l'état HFCC et EiBi, la mise à jour immédiate et la liste noire
 - **Historique du chat** — consultez le journal du chat WebSDR, effacez-le entièrement ou supprimez des messages individuels sans redémarrer le serveur
-- **Message sur la cascade** — une bannière persistante sur la cascade, pour un récepteur ou pour tous, chaque récepteur avec son propre texte et sa couleur
+- **Message sur la cascade** — une bannière persistante sur la cascade, pour un récepteur ou pour tous, chaque récepteur avec son propre texte et sa couleur, affichée en bannière, en texte défilant ou écrite dans la cascade
 - **Utilisateurs** — liste en direct des auditeurs connectés avec leur nom ou indicatif, leur localisation et leur adresse IP, la fréquence, le mode et la durée, un bouton ⚡ Kick et un menu ⛔ Ban ▾ (8, 16 ou 24 heures), ainsi que des ⛔ bannissements de réseaux entiers (numéro AS ou nom du fournisseur), et une carte de leur position
 - **Suppression de messages du chat** — bouton 🗑 Delete qui retire immédiatement ce seul message du journal
 - **Messages diffusés sur la cascade** — permet de pousser une bannière de texte persistante sur la cascade de chaque utilisateur connecté
@@ -349,12 +349,23 @@ La page **Waterfall Message** affiche une bannière de texte persistante sur la 
 ### Envoyer un message
 
 1. Ouvrez le panneau d'administration, allez dans **Waterfall Message** et choisissez le récepteur sous **RECEIVER** : un récepteur, ou **All receivers** pour le même message sur tous. Quand vous choisissez un récepteur, son message actuel s'affiche dans les champs.
-2. Saisissez le message (200 caractères au plus) et choisissez une couleur de texte.
+2. Saisissez le message (200 caractères au plus) et choisissez une couleur de texte. Sous **DISPLAY**, choisissez comment il s'affiche (voir *Comment le message s'affiche* plus bas).
 3. Cliquez sur **BROADCAST** — le message apparaît sur la cascade de ce récepteur en moins de 5 secondes, sans recharger la page.
 
 ### Effacer le message
 
 Choisissez le récepteur (ou **All receivers**) et cliquez sur **CLEAR** ; la bannière disparaît en moins de 5 secondes. Chaque message est conservé dans le `wf-message.json` propre au récepteur (celui du récepteur principal dans `frontend/dist/`, celui d'un récepteur supplémentaire dans `instances/<id>/www/`) : il reste donc après un redémarrage, jusqu'à ce que vous l'effaciez. Le cadre de droite montre le message actuel de chaque récepteur.
+
+### Comment le message s'affiche
+
+**DISPLAY** propose cinq choix, gardés pour chaque récepteur :
+
+- **Bannière au-dessus de la cascade** (par défaut) : la barre fixe *★ ADMIN: …* entre l'échelle des fréquences et la cascade.
+- **Texte défilant sur la cascade** : le texte défile de droite à gauche en haut de la cascade, dans la couleur choisie. Les clics et glissers accordent toujours à travers lui.
+- **Écrit dans la cascade** : le texte est dessiné dans l'image de la cascade ligne par ligne et s'éloigne avec les signaux, à la vitesse de la cascade. Il est réécrit chaque minute, et aussitôt quand le texte ou la couleur change ou qu'un auditeur appuie sur **Reverse**.
+- **Bannière et texte défilant**, **Bannière et écrit dans la cascade** : les deux à la fois.
+
+Sur /mobile, qui n'a pas de cascade, la bannière s'affiche sous l'en-tête de la page et les deux choix de cascade y apparaissent comme une bande de texte défilant. Les lecteurs d'écran annoncent *« Station message: … »* une fois quand un message apparaît ou change, quel que soit l'affichage choisi. Avec *réduire les animations* réglé dans le navigateur ou le système, le texte défilant reste immobile et le texte écrit n'est dessiné qu'une fois. Une page ouverte avant l'existence de ce réglage affiche la bannière jusqu'à son rechargement.
 
 ---
 

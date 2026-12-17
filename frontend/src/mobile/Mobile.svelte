@@ -34,6 +34,7 @@
   } from '../diversityList.js'
   import { volumeToGain, initialVolume, saveVolume } from '../lib/volume.js'
   import { srFeed, announce, describeSignal } from '../lib/a11y.js'
+  import WfTicker from '../lib/WfTicker.svelte'
 
   // ── Header ───────────────────────────────────────────────────────────────
   // Plain text, no links — same source the desktop App.svelte imports.
@@ -362,6 +363,32 @@
   loadReceivers().then((p) => { receiverPicker = p })
   // Re-read every 15 s: a stopped receiver drops out of the proxy's list.
   setInterval(() => loadReceivers().then((p) => { receiverPicker = p }), 15000)
+
+  // The admin's waterfall message (admin panel → Waterfall Message), read from
+  // this receiver's /wf-message.json every 5 s like the main page. There is no
+  // waterfall here, so "banner" shows the bar and every other choice (ticker,
+  // written into the waterfall) a ticker strip; with "reduce motion" the strip
+  // is the still bar. Screen readers hear a new or changed message once.
+  let stationMsg = '', stationMsgColor = '#ffffff', stationMsgDisplay = 'banner', stationMsgSaid = ''
+  const stillMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  async function pollStationMsg () {
+    try {
+      const r = await fetch(withRx('/wf-message.json?_=' + Date.now()), { cache: 'no-store' })
+      if (!r.ok) { stationMsg = ''; return }
+      const d = await r.json()
+      stationMsg = String(d.text || '').trim()
+      stationMsgColor = d.color || '#ffffff'
+      stationMsgDisplay = String(d.display || 'banner')
+    } catch (_) { stationMsg = '' }
+  }
+  pollStationMsg()
+  setInterval(pollStationMsg, 5000)
+  $: stationMsgTicker = !!stationMsg && !stillMotion && stationMsgDisplay !== 'banner'
+  $: stationMsgBar = !!stationMsg && (!stationMsgTicker || stationMsgDisplay.startsWith('banner'))
+  $: if (stationMsg !== stationMsgSaid) {
+    stationMsgSaid = stationMsg
+    if (stationMsg) announce('Station message: ' + stationMsg)
+  }
 
   onMount(async () => {
     username = lsGet('chatusername')
@@ -1435,6 +1462,13 @@
     {/if}
   </header>
 
+  {#if stationMsgBar}
+    <div class="station-msg" role="note" aria-label="Station message"><span class="station-msg-star">★ ADMIN:</span> <span style="color:{stationMsgColor}">{stationMsg}</span></div>
+  {/if}
+  {#if stationMsgTicker}
+    <div class="station-msg-strip"><WfTicker text={stationMsg} color={stationMsgColor} top={1} /></div>
+  {/if}
+
   {#if status === 'error'}
     <div class="notice error">
       <div class="notice-title">Not connected</div>
@@ -2268,6 +2302,15 @@
      off a phone screen and reported, not to be part of the UI. */
   /* Connection banner — sits where "Tap to start" does, same weight, so a
      listener notices it without it taking over the page. */
+  .station-msg {
+    background: rgba(0, 0, 0, 0.88); border-left: 4px solid #ffb000; flex: none;
+    font: bold 12px/1.4 monospace; margin: 4px 6px 0; padding: 5px 10px; word-break: break-word;
+  }
+  .station-msg-star { color: #ffb000; }
+  .station-msg-strip {
+    background: rgba(0, 0, 0, 0.7); border-left: 4px solid #ffb000; flex: none;
+    height: 24px; margin: 4px 6px 0; overflow: hidden;
+  }
   .link-banner {
     background: #4a3410; border: 1px solid #d1741f; border-radius: 9px;
     color: #ffe6cc; flex: none; font-size: 0.85rem; margin: 6px;

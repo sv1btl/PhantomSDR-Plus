@@ -2769,6 +2769,21 @@ html[data-theme=light]{color-scheme:light;}
               </select>
             </div>
 
+            <div style="margin-bottom:.8rem;">
+              <label for="wfmsg-display" style="font-size:.65rem;color:var(--text3);display:block;margin-bottom:.3rem;">DISPLAY</label>
+              <select id="wfmsg-display"
+                style="width:100%;background:var(--field);border:1px solid var(--border);
+                       color:var(--text);font-family:'Share Tech Mono',monospace;
+                       font-size:.8rem;padding:.4rem .6rem;border-radius:2px;outline:none;">
+                <option value="banner">▬ Banner above the waterfall (as before)</option>
+                <option value="ticker">➜ Ticker moving across the waterfall</option>
+                <option value="burn">≋ Written into the waterfall (scrolls away, back every minute)</option>
+                <option value="banner+ticker">▬ + ➜ Banner and ticker</option>
+                <option value="banner+burn">▬ + ≋ Banner and written into the waterfall</option>
+              </select>
+              <div style="font-size:.6rem;color:var(--text3);margin-top:.2rem;">On /mobile, which has no waterfall, the two waterfall choices show as a ticker. Screen readers hear the message once whichever is chosen.</div>
+            </div>
+
             <div style="display:flex;gap:.5rem;">
               <button class="btn btn-amber" onclick="sendWfMsg()" style="flex:1;">📢 BROADCAST</button>
               <button class="btn btn-red" onclick="clearWfMsg()">✕ CLEAR</button>
@@ -2779,7 +2794,7 @@ html[data-theme=light]{color-scheme:light;}
           <div class="card">
             <div class="card-header"><div class="dot"></div>STATUS &amp; NOTES</div>
             <div style="font-size:.75rem;color:var(--text2);line-height:2;">
-              <p>The message appears as a <span style="color:var(--green)">fixed dark banner at the top of the waterfall</span> for everyone listening on that receiver.</p>
+              <p>The message appears for everyone listening on that receiver as a <span style="color:var(--green)">fixed dark banner at the top of the waterfall</span>, a <span style="color:var(--green)">ticker moving across the waterfall</span>, or <span style="color:var(--green)">text written into the waterfall</span> that scrolls away with the signals and comes back every minute — see DISPLAY.</p>
               <br>
               <p>&#9679; Every receiver has its own message: pick it above, then BROADCAST or CLEAR.</p>
               <p>&#9679; Stays visible until you click <strong style="color:var(--red)">CLEAR</strong>, also after a restart.</p>
@@ -6306,6 +6321,8 @@ function wfMsgPickRx() {
     t.dispatchEvent(new Event('input'));
     var c = document.getElementById('wfmsg-color');
     if (r.text && Array.prototype.some.call(c.options, function(o) { return o.value === r.color; })) c.value = r.color;
+    var dsp = document.getElementById('wfmsg-display');
+    if (r.text && dsp) dsp.value = r.display || 'banner';
   }
 }
 
@@ -6313,6 +6330,7 @@ async function sendWfMsg() {
   var text  = (document.getElementById('wfmsg-text')?.value || '').trim();
   var color = document.getElementById('wfmsg-color')?.value || '#ffffff';
   var rx    = document.getElementById('wfmsg-rx')?.value || 'all';
+  var display = document.getElementById('wfmsg-display')?.value || 'banner';
   var el    = document.getElementById('wfmsg-status');
   if (!text) { el.textContent = '⚠ Message cannot be empty.'; el.style.color = 'var(--red)'; return; }
   el.textContent = 'Broadcasting…'; el.style.color = 'var(--text3)';
@@ -6320,7 +6338,7 @@ async function sendWfMsg() {
     var r = await fetch('/admin/api/wf-message', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({text: text, color: color, rx: rx})
+      body: JSON.stringify({text: text, color: color, rx: rx, display: display})
     });
     var d = await r.json();
     if (d.ok) {
@@ -6375,6 +6393,13 @@ async function loadWfMsgStatus() {
       m.textContent = x.text || '— none —';
       m.style.color = x.text ? (x.color || 'var(--green)') : 'var(--text3)';
       row.appendChild(n); row.appendChild(m);
+      if (x.text) {
+        var how = document.createElement('div');
+        how.style.cssText = 'font-size:.6rem;color:var(--text3);';
+        how.textContent = 'shown as: ' + ({banner: 'banner', ticker: 'ticker', burn: 'written into the waterfall',
+          'banner+ticker': 'banner and ticker', 'banner+burn': 'banner and written into the waterfall'}[x.display] || 'banner');
+        row.appendChild(how);
+      }
       a.appendChild(row);
     });
   } catch(_) {}
@@ -8578,12 +8603,25 @@ def api_chat_delete():
 # The browser fetches /wf-message.json directly from spectrumserver — no proxy,
 # no auth, no routing issues whatsoever.
 
-def _wf_write_file(text: str, color: str) -> str:
+# How the page shows the message: the fixed banner above the waterfall, a ticker
+# moving across the top of the waterfall, the text written into the waterfall
+# picture (it scrolls away with the signals and comes back every minute),
+# or the banner together with one of the two. Pages from before this setting
+# ignore the field and show the banner.
+WF_DISPLAYS = ("banner", "ticker", "burn", "banner+ticker", "banner+burn")
+
+
+def _wf_payload(text, color, display="banner"):
+    import json as _json
+    return _json.dumps({"text": text, "color": color,
+                        "display": display if display in WF_DISPLAYS else "banner"})
+
+
+def _wf_write_file(text: str, color: str, display: str = "banner") -> str:
     """Write wf-message.json to every likely web-root location.
     Returns a summary string of files written (for logging).
     """
-    import json as _json
-    payload = _json.dumps({"text": text, "color": color})
+    payload = _wf_payload(text, color, display)
     candidates = [
         BASE_DIR / "frontend" / "dist",
         BASE_DIR / "frontend" / "public",
@@ -8651,14 +8689,15 @@ def _wf_read(path):
     import json as _json
     try:
         d = _json.loads(path.read_text(encoding="utf-8"))
-        return {"text": str(d.get("text") or ""), "color": str(d.get("color") or "#ffffff")}
+        disp = str(d.get("display") or "banner")
+        return {"text": str(d.get("text") or ""), "color": str(d.get("color") or "#ffffff"),
+                "display": disp if disp in WF_DISPLAYS else "banner"}
     except Exception:
-        return {"text": "", "color": "#ffffff"}
+        return {"text": "", "color": "#ffffff", "display": "banner"}
 
 
-def _wf_set(rx, text, color):
+def _wf_set(rx, text, color, display="banner"):
     """Write the message for one receiver id or "all"; returns [ids written]."""
-    import json as _json
     done = []
     for r in _wf_receivers():
         if rx != "all" and r["id"] != rx:
@@ -8667,12 +8706,12 @@ def _wf_set(rx, text, color):
             f = _wf_instance_file(r["instance"])
             try:
                 f.parent.mkdir(parents=True, exist_ok=True)
-                f.write_text(_json.dumps({"text": text, "color": color}), encoding="utf-8")
+                f.write_text(_wf_payload(text, color, display), encoding="utf-8")
             except Exception as e:
                 print(f"[wf-msg] Could not write {f}: {e}")
                 continue
         else:
-            _wf_write_file(text, color)
+            _wf_write_file(text, color, display)
             with _wf_message_lock:
                 _wf_message.update({"text": text, "color": color})
         done.append(r["id"])
@@ -8715,12 +8754,15 @@ def api_wf_message_post():
     if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
         color = "#ffffff"
     rx    = str(data.get("rx") or "all")
+    display = str(data.get("display") or "banner")
+    if display not in WF_DISPLAYS:
+        display = "banner"
     if not text:
         return jsonify({"ok": False, "msg": "Empty message"})
-    done = _wf_set(rx, text, color)
+    done = _wf_set(rx, text, color, display)
     if not done:
         return jsonify({"ok": False, "msg": "Unknown receiver: " + rx})
-    print(f"[wf-msg] SET '{text}' → {', '.join(done)}")
+    print(f"[wf-msg] SET '{text}' ({display}) → {', '.join(done)}")
     return jsonify({"ok": True, "receivers": done})
 
 

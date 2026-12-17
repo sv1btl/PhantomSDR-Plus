@@ -1049,6 +1049,82 @@ export default class SpectrumWaterfall {
     // Draw the freshest line into the now-vacated bottom row (line 0 maps to
     // y = canvas.height - 1 inside drawWaterfallLine).
     this.drawWaterfallLine(arr, pxL, pxR, 0, this.ctx);
+    if (this._burnMsg) this._burnTick();
+  }
+
+  // ── The admin's waterfall message written into the waterfall picture ──────
+  // One row of a pre-rendered text bitmap is laid over each new waterfall line,
+  // so the text builds up line by line and then scrolls away with the signals.
+  // It comes back every minute (once only with "reduce motion"), and at
+  // once when the message changes. reversed = the canvas is shown flipped
+  // (waterfall reverse), so the rows go in the other order to stay upright.
+  setBurnMessage(text, color, reversed) {
+    text = String(text || "").trim();
+    const key = text + "\u0000" + color + "\u0000" + !!reversed;
+    if (key === this._burnKey) return;
+    // A new text, colour or direction is written again at once: after Reverse
+    // the copy already in the picture is upside down with everything else.
+    this._burnKey = key;
+    this._burnMsg = text ? { text, color: color || "#ffffff", reversed: !!reversed } : null;
+    this._burn = null;
+    this._burnNext = 0;
+  }
+
+  _burnTick() {
+    const now = performance.now();
+    if (!this._burn) {
+      if (now < (this._burnNext || 0)) return;
+      this._burn = this._burnBitmap(this._burnMsg);
+      if (!this._burn) return;
+      const still = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      this._burnNext = still ? Infinity : now + 60000;
+    }
+    const b = this._burn;
+    const src = this._burnMsg.reversed ? b.rows - 1 - b.row : b.row;
+    this.ctx.drawImage(b.canvas, 0, src, b.canvas.width, 1, b.x, this.canvasHeight - 1, b.canvas.width, 1);
+    if (++b.row >= b.rows) this._burn = null;
+  }
+
+  _burnBitmap(msg) {
+    if (typeof document === "undefined" || !this.canvasElem) return null;
+    const cssW = this.canvasElem.clientWidth || this.canvasWidth;
+    const cssH = this.canvasElem.clientHeight || this.canvasHeight;
+    if (!cssW || !cssH || !this.canvasWidth || !this.canvasHeight) return null;
+    const sx = this.canvasWidth / cssW;  // canvas px per CSS px, across
+    const sy = this.canvasHeight / cssH; // waterfall lines per CSS px, down
+    const font = "bold 15px sans-serif";
+    const lineH = 19;
+    const maxW = Math.max(120, cssW * 0.8);
+    const meas = document.createElement("canvas").getContext("2d");
+    meas.font = font;
+    const lines = [];
+    let cur = "";
+    for (const w of ("\u2605 " + msg.text).split(/\s+/)) {
+      const t = cur ? cur + " " + w : w;
+      if (cur && meas.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    }
+    if (cur) lines.push(cur);
+    const textW = Math.ceil(Math.min(maxW, Math.max(...lines.map((l) => meas.measureText(l).width)))) + 8;
+    const textH = lines.length * lineH + 6;
+    const css = document.createElement("canvas");
+    css.width = textW;
+    css.height = textH;
+    const c = css.getContext("2d");
+    c.font = font;
+    c.textBaseline = "top";
+    c.lineJoin = "round";
+    c.lineWidth = 3;
+    c.strokeStyle = "rgba(0,0,0,0.9)";
+    c.fillStyle = msg.color;
+    lines.forEach((l, i) => {
+      c.strokeText(l, 4, 3 + i * lineH, maxW);
+      c.fillText(l, 4, 3 + i * lineH, maxW);
+    });
+    const out = document.createElement("canvas");
+    out.width = Math.max(1, Math.round(textW * sx));
+    out.height = Math.max(1, Math.round(textH * sy));
+    out.getContext("2d").drawImage(css, 0, 0, out.width, out.height);
+    return { canvas: out, rows: out.height, row: 0, x: Math.max(0, Math.round((this.canvasWidth - out.width) / 2)) };
   }
 
   drawWaterfallLine(arr, pxL, pxR, line, ctx) {

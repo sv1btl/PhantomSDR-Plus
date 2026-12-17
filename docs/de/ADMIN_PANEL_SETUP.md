@@ -24,7 +24,7 @@ Beide Dienste lesen ihre Konfiguration aus `admin_config.json`, das von `setup_a
 - **Protokollanzeige** — jede Protokolldatei in Echtzeit verfolgen (SDR-Server, Admin-Panel, RADE, Absturz, Autorun, Proxy)
 - **Marker** — Ihre Frequenzmarker, der Stand von HFCC und EiBi, sofortiges Aktualisieren und die Blacklist
 - **Chatverlauf** — das WebSDR-Chatprotokoll ansehen, vollständig leeren oder einzelne Nachrichten löschen, ohne den Server neu zu starten
-- **Wasserfallnachricht** — ein dauerhaftes Banner auf dem Wasserfall, für einen Empfänger oder alle, jeder Empfänger mit eigenem Text und eigener Farbe
+- **Wasserfallnachricht** — ein dauerhaftes Banner auf dem Wasserfall, für einen Empfänger oder alle, jeder Empfänger mit eigenem Text und eigener Farbe, als Banner, als Laufschrift oder in den Wasserfall geschrieben
 - **Nutzer** — Live-Liste der verbundenen Hörer mit Name oder Rufzeichen, Standort und IP-Adresse, Frequenz, Betriebsart und Dauer, einer ⚡-Kick-Schaltfläche und einem ⛔-Ban-▾-Menü (8, 16 oder 24 Stunden) sowie ⛔-Sperren ganzer Netze (AS-Nummer oder Providername) und einer Karte, wo sie sind
 - **Löschen von Chatnachrichten** — 🗑-Delete-Schaltfläche, die genau diese eine Nachricht sofort aus dem Protokoll entfernt
 - **Wasserfall-Rundnachrichten** — erlaubt es, ein dauerhaftes Textbanner in den Wasserfall jedes verbundenen Nutzers zu schieben
@@ -349,12 +349,23 @@ Die Seite **Waterfall Message** legt ein dauerhaftes Textbanner auf den Wasserfa
 ### Eine Nachricht senden
 
 1. Öffnen Sie das Admin-Panel, gehen Sie zu **Waterfall Message** und wählen Sie unter **RECEIVER** den Empfänger: einen Empfänger oder **All receivers** für dieselbe Nachricht auf allen. Bei einem einzelnen Empfänger erscheint seine aktuelle Nachricht in den Feldern.
-2. Geben Sie die Nachricht ein (bis zu 200 Zeichen) und wählen Sie eine Textfarbe.
+2. Geben Sie die Nachricht ein (bis zu 200 Zeichen) und wählen Sie eine Textfarbe. Unter **DISPLAY** wählen Sie, wie sie erscheint (siehe *Wie die Nachricht erscheint* unten).
 3. Klicken Sie auf **BROADCAST** — die Nachricht erscheint innerhalb von 5 Sekunden auf dem Wasserfall dieses Empfängers, ohne Neuladen der Seite.
 
 ### Die Nachricht löschen
 
 Wählen Sie den Empfänger (oder **All receivers**) und klicken Sie auf **CLEAR**; das Banner verschwindet innerhalb von 5 Sekunden. Jede Nachricht liegt in der eigenen `wf-message.json` des Empfängers (beim Hauptempfänger in `frontend/dist/`, bei einem zusätzlichen Empfänger in `instances/<id>/www/`) und bleibt daher auch nach einem Neustart, bis Sie sie löschen. Der Kasten rechts zeigt die aktuelle Nachricht jedes Empfängers.
+
+### Wie die Nachricht erscheint
+
+**DISPLAY** bietet fünf Möglichkeiten, für jeden Empfänger getrennt gespeichert:
+
+- **Banner über dem Wasserfall** (Standard): die feste Leiste *★ ADMIN: …* zwischen Frequenzskala und Wasserfall.
+- **Laufschrift über den Wasserfall**: Der Text läuft in der gewählten Farbe von rechts nach links über den oberen Rand des Wasserfalls. Klicken und Ziehen zum Abstimmen funktionieren weiterhin durch sie hindurch.
+- **In den Wasserfall geschrieben**: Der Text wird Zeile für Zeile in das Wasserfallbild gezeichnet und wandert mit den Signalen davon, im Tempo des Wasserfalls. Er wird jede Minute neu geschrieben, und sofort, wenn sich Text oder Farbe ändern oder ein Hörer **Reverse** drückt.
+- **Banner und Laufschrift**, **Banner und in den Wasserfall geschrieben**: beides gleichzeitig.
+
+Auf /mobile, das keinen Wasserfall hat, erscheint das Banner unter dem Seitenkopf, und die beiden Wasserfall-Möglichkeiten erscheinen dort als Laufschriftstreifen. Screenreader sagen *„Station message: …“* einmal an, wenn eine Nachricht erscheint oder sich ändert, gleich welche Anzeige gewählt ist. Ist im Browser oder System *Bewegung reduzieren* eingestellt, steht die Laufschrift still und der geschriebene Text wird nur einmal gezeichnet. Eine Seite, die vor dieser Einstellung geöffnet wurde, zeigt das Banner, bis sie neu geladen wird.
 
 ---
 

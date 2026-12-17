@@ -24,7 +24,7 @@ Ambos servicios leen su configuración de `admin_config.json`, que escribe `setu
 - **Visor de registros** — seguir cualquier archivo de registro en tiempo real (servidor SDR, panel de administración, RADE, fallos, autorun, proxy)
 - **Marcadores** — sus marcadores de frecuencia, el estado de HFCC y EiBi, la actualización inmediata y la lista negra
 - **Historial del chat** — ver el registro del chat del WebSDR, borrarlo por completo o eliminar mensajes concretos sin reiniciar el servidor
-- **Mensaje en la cascada** — un cartel persistente en la cascada, para un receptor o para todos, cada receptor con su propio texto y color
+- **Mensaje en la cascada** — un cartel persistente en la cascada, para un receptor o para todos, cada receptor con su propio texto y color, mostrado como cartel, como texto en movimiento o escrito dentro de la cascada
 - **Usuarios** — lista en vivo de los oyentes conectados con su nombre o indicativo, ubicación y dirección IP, frecuencia, modo y duración, un botón ⚡ Kick y un menú ⛔ Ban ▾ (8, 16 o 24 horas), ⛔ bloqueos de redes enteras (número AS o nombre del proveedor), y un mapa de dónde están
 - **Eliminación de mensajes del chat** — botón 🗑 Delete que quita de inmediato ese único mensaje del registro
 - **Mensajes difundidos en la cascada** — permite enviar un cartel de texto persistente a la cascada de cada usuario conectado
@@ -349,12 +349,23 @@ La página **Waterfall Message** pone un cartel de texto persistente en la casca
 ### Enviar un mensaje
 
 1. Abra el panel de administración, vaya a **Waterfall Message** y elija el receptor en **RECEIVER**: un receptor, o **All receivers** para el mismo mensaje en todos. Al elegir un receptor, su mensaje actual aparece en los campos.
-2. Escriba el mensaje (hasta 200 caracteres) y elija un color de texto.
+2. Escriba el mensaje (hasta 200 caracteres) y elija un color de texto. En **DISPLAY**, elija cómo se muestra (véase *Cómo se muestra el mensaje* más abajo).
 3. Pulse **BROADCAST**: el mensaje aparece en la cascada de ese receptor en 5 segundos, sin recargar la página.
 
 ### Borrar el mensaje
 
 Elija el receptor (o **All receivers**) y pulse **CLEAR**; el cartel desaparece en 5 segundos. Cada mensaje se guarda en el `wf-message.json` propio del receptor (el del receptor principal en `frontend/dist/`, el de un receptor adicional en `instances/<id>/www/`), así que se mantiene tras un reinicio hasta que lo borre. El recuadro de la derecha muestra el mensaje actual de cada receptor.
+
+### Cómo se muestra el mensaje
+
+**DISPLAY** ofrece cinco opciones, guardadas para cada receptor:
+
+- **Cartel sobre la cascada** (por defecto): la barra fija *★ ADMIN: …* entre la escala de frecuencias y la cascada.
+- **Texto en movimiento sobre la cascada**: el texto se desplaza de derecha a izquierda por la parte superior de la cascada, en el color elegido. Los clics y arrastres siguen sintonizando a través de él.
+- **Escrito dentro de la cascada**: el texto se dibuja en la imagen de la cascada línea a línea y se aleja con las señales, a la velocidad de la propia cascada. Se vuelve a escribir cada minuto, y enseguida cuando cambian el texto o el color o un oyente pulsa **Reverse**.
+- **Cartel y texto en movimiento**, **Cartel y escrito dentro de la cascada**: las dos cosas a la vez.
+
+En /mobile, que no tiene cascada, el cartel aparece bajo la cabecera de la página y las dos opciones de la cascada aparecen allí como una franja de texto en movimiento. Los lectores de pantalla dicen *"Station message: …"* una vez cuando un mensaje aparece o cambia, sea cual sea la opción elegida. Con *reducir movimiento* activado en el navegador o en el sistema, el texto en movimiento se queda quieto y el texto escrito se dibuja una sola vez. Una página abierta antes de existir este ajuste muestra el cartel hasta que se recarga.
 
 ---
 

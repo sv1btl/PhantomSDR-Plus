@@ -144,7 +144,7 @@ Select demodulation mode:
 - **QUAM**: C-QUAM AM stereo — the label turns green when a stereo pilot is detected
 - **IQ**: raw I/Q — 12 kHz of the band as it arrives, for recording or for another program (see the IQ section below)
 
-Next to the **Modes** heading sit the **RADE-v2U**, **RADE-v1L** and **RADE-v1U** buttons, which start RADE digital voice in one press — see [Digital Decoders](#digital-decoders). **RADE-v2U** starts RADE V2, always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1.
+Next to the **Modes** heading sit the **RADE-v2U**, **RADE-v1L** and **RADE-v1U** buttons, which start RADE digital voice in one press — see [Digital Decoders](#digital-decoders). **RADE-v2U** starts RADE V2, always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1. **RADE-v1U** is the usual one: FreeDV works RADE on USB on every band; **RADE-v1L** is for a station that still transmits on LSB.
 
 ### 5. Control Panel
 
@@ -643,7 +643,7 @@ PhantomSDR-Plus includes built-in decoders for digital modes. For a complete gui
 
 The quickest way in is the **Decoders** button row on the main panel, just below **Wheel Tuning Steps**: ten buttons — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — that each start their decoder, switch the master Decoder toggle ON and scroll the decoder's window into view in a single press. The button stays blue while the decoder runs; press it again to stop the decoder and close its window. The **Decoder Options** dropdown still works exactly as before and stays in sync with the buttons.
 
-**RADE-v2U**, **RADE-v1L** and **RADE-v1U** (RADE digital voice) have their own buttons next to the **Modes** heading and inside the **Modes** and **Bands** popup windows, and work the same press-on / press-off way. **RADE-v2U** starts RADE V2, always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1.
+**RADE-v2U**, **RADE-v1L** and **RADE-v1U** (RADE digital voice) have their own buttons next to the **Modes** heading and inside the **Modes** and **Bands** popup windows, and work the same press-on / press-off way. **RADE-v2U** starts RADE V2, always on USB; **RADE-v1L** and **RADE-v1U** start RADE v1. **RADE-v1U** is the usual one: FreeDV works RADE on USB on every band; **RADE-v1L** is for a station that still transmits on LSB.
 
 ---
 

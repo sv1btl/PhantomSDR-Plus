@@ -7562,8 +7562,8 @@ js8Pending() {
   //    Decoded f32 PCM @ 16000 Hz returns and is played via _radePlayPCM()
   //
   //  Sideband convention:
-  //    RADEL → LSB (HF bands ≤ 10 MHz: 160m, 80m, 40m)
-  //    RADEU → USB (HF bands > 10 MHz: 20m, 17m, 15m, 10m)
+  //    RADEU → USB, the default on every band (FreeDV works RADE on USB)
+  //    RADEL → LSB, for a station that still transmits on LSB
   // ═══════════════════════════════════════════════════════════════════════════
 
   /**

@@ -3988,23 +3988,16 @@
   // pipeline. Its own RADE2 button and mode; always USB, as FreeDV sends it.
   $: radeVersion = selectedDecoder === "rade2" ? 2 : 1;
 
-  // The RADE sideband the band plan gives a frequency: LSB below 10 MHz
-  // (160/80/40 m), USB from 30 m up and on 60 m, where USB is the rule.
-  function _radeBandPlanKey(hz) {
-    const isLsb = hz < 10e6 && !(hz >= 5.25e6 && hz <= 5.45e6);
-    return isLsb ? "radel" : "radeu";
-  }
-
   // QSY from the FreeDV Reporter list, and the band framed as "To Band"
   // frames it (edges, brightness and contrast, tuning step). RADE stays on,
   // on the decoder that matches the station: RADEV2 → RADE2; RADEV1 → RADEL
-  // or RADEU from the sideband its FreeDV reports, else the band plan's for
-  // where we landed (RADEL on 40 m, RADEU on 20 m). A station whose mode is
-  // not known (no transmission yet, or another FreeDV mode) leaves RADE2 on
-  // if it is on.
+  // only when its FreeDV reports LSB, else RADEU: FreeDV works RADE on USB on
+  // every band (its 3.0 moved the stored frequencies below 10 MHz 3 kHz down
+  // for that), so USB is the default here too. A station whose mode is not
+  // known (no transmission yet, or another FreeDV mode) leaves RADE2 on if it
+  // is on.
   function _radeKeyForStation(hz, st) {
-    const v1 = st && st.sideband === "LSB" ? "radel"
-      : st && st.sideband === "USB" ? "radeu" : _radeBandPlanKey(hz);
+    const v1 = st && st.sideband === "LSB" ? "radel" : "radeu";
     const mode = st && st.txMode;
     if (mode === "RADEV2") return "rade2";
     if (mode === "RADEV1") return v1;

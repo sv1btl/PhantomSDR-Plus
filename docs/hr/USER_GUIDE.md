@@ -144,7 +144,7 @@ Odaberite način demodulacije:
 - **QUAM**: C-QUAM AM stereo — natpis postaje zelen kada se otkrije stereo pilot
 - **IQ**: sirovi I/Q — 12 kHz pojasa kako stižu, za snimanje ili za drugi program (vidi odjeljak IQ niže)
 
-Uz naslov **Modes** nalaze se gumbi **RADE-v2U**, **RADE-v1L** i **RADE-v1U**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1.
+Uz naslov **Modes** nalaze se gumbi **RADE-v2U**, **RADE-v1L** i **RADE-v1U**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1. **RADE-v1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE-v1L** je za postaju koja još odašilje na LSB-u.
 
 ### 5. Upravljačka ploča
 
@@ -643,7 +643,7 @@ PhantomSDR-Plus uključuje ugrađene dekodere za digitalne načine rada. Za potp
 
 Najbrži je put red gumba **Decoders** na glavnoj ploči, odmah ispod **Wheel Tuning Steps**: deset gumba — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — od kojih svaki jednim pritiskom pokreće svoj dekoder, uključuje glavni prekidač Decoder i dovodi prozor dekodera na zaslon. Gumb ostaje plav dok dekoder radi; pritisnite ga ponovno da zaustavite dekoder i zatvorite njegov prozor. Padajući izbornik **Decoder Options** radi točno kao i prije te ostaje usklađen s gumbima.
 
-**RADE-v2U**, **RADE-v1L** i **RADE-v1U** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Modes** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1.
+**RADE-v2U**, **RADE-v1L** i **RADE-v1U** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Modes** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1. **RADE-v1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE-v1L** je za postaju koja još odašilje na LSB-u.
 
 ---
 

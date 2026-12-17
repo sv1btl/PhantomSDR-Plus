@@ -100,12 +100,12 @@ The C++ server (`spectrumserver.cpp`) is not modified at all.
 
 ## RADEL vs RADEU
 
-RADE v1 is always transmitted over SSB. By convention:
+RADE v1 is always transmitted over SSB. FreeDV works RADE on **USB on every band**, so RADEU is the default here too; RADEL is kept for a station that still transmits on LSB. On USB the same channel sits 3 kHz lower on the dial than on LSB (7177 kHz LSB = 7174 kHz USB); the FreeDV markers on the waterfall use the USB dials.
 
 | Mode  | Sideband | Use on bands                             |
 |-------|----------|------------------------------------------|
-| RADEL | LSB      | 160 m, 80 m, 40 m  (≤ 10 MHz)           |
-| RADEU | USB      | 20 m, 17 m, 15 m, 12 m, 10 m (> 10 MHz) |
+| RADEU | USB      | every band — the default                |
+| RADEL | LSB      | only for a station still on LSB         |
 
 ---
 
@@ -194,8 +194,8 @@ ss -tlnp | grep 9012
 3. Tune to the station's dial frequency
 4. In **Decoder Options**, select:
    - **RADE v2 · RADE2** for RADE V2, USB on every band
-   - **RADE v1 — RADEL (LSB)** for 40 m / 80 m / 160 m
-   - **RADE v1 — RADEU (USB)** for 20 m / 17 m / 15 m / 12 m / 10 m
+   - **RADE v1 — RADEU (USB)** on every band (the usual one)
+   - **RADE v1 — RADEL (LSB)** only for a station still transmitting on LSB
 5. Click **Decoder: ON**
 
 ### The RADE-v1L / RADE-v1U buttons (one-touch)
@@ -216,7 +216,7 @@ Choosing another mode while RADE runs — a mode button (LSB, USB, AM, FM, CW �
 
 **📡 FreeDV Reporter** in the RADE panel opens a live list of the FreeDV stations on the band you are tuned to (from qso.freedv.org): callsign, locator, frequency, whether they are transmitting, their mode — **RADEV1** or **RADEV2** — and whom they last heard. A small **USB** or **LSB** after the frequency is the sideband the station's own FreeDV reports; only newer FreeDV versions with rig control send it.
 
-Click a station's frequency to tune to it. With RADE on, the decoder follows the station: a **RADEV2** station starts **RADE-v2U**; a **RADEV1** station starts **RADE-v1L** or **RADE-v1U** on the sideband it reports or, when it reports none, on the usual one for the band (LSB below 10 MHz, USB above and on 60 m). A station that has not transmitted yet leaves RADE-v2U on if it is on.
+Click a station's frequency to tune to it. With RADE on, the decoder follows the station: a **RADEV2** station starts **RADE-v2U**; a **RADEV1** station starts **RADE-v1L** or **RADE-v1U** on the sideband it reports or, when it reports none, on USB. A station that has not transmitted yet leaves RADE-v2U on if it is on.
 
 ### Panel indicator states
 
@@ -319,7 +319,7 @@ ls src/lpcnet_demo     # should exist now
 
 ### Yellow indicator — "Searching for signal" — never syncs
 
-- Confirm the correct sideband: RADEL for ≤ 10 MHz, RADEU for > 10 MHz
+- Confirm the sideband: RADEU (USB) on every band; RADEL only if the station transmits on LSB (its FreeDV Reporter entry shows LSB)
 - Check [qso.freedv.org](https://qso.freedv.org) to confirm a station is currently transmitting
 - RADE v1 uses 30 carriers in 1500 Hz BW — it appears as a compact cluster on the waterfall
 - Allow up to 1.5 seconds for acquisition

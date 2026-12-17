@@ -144,7 +144,7 @@ Wählen Sie die Demodulationsart:
 - **QUAM**: C-QUAM-AM-Stereo — die Beschriftung wird grün, sobald ein Stereopilot erkannt wird
 - **IQ**: rohes I/Q — 12 kHz des Bandes, so wie sie ankommen, zum Aufzeichnen oder für ein anderes Programm (siehe den Abschnitt IQ weiter unten)
 
-Neben der Überschrift **Modes** stehen die Tasten **RADE-v2U**, **RADE-v1L** und **RADE-v1U**, die RADE Digital Voice mit einem Druck starten — siehe [Digitale Decoder](#digitale-decoder). **RADE-v2U** startet RADE V2, immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1.
+Neben der Überschrift **Modes** stehen die Tasten **RADE-v2U**, **RADE-v1L** und **RADE-v1U**, die RADE Digital Voice mit einem Druck starten — siehe [Digitale Decoder](#digitale-decoder). **RADE-v2U** startet RADE V2, immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1. **RADE-v1U** ist die übliche Wahl: FreeDV betreibt RADE auf jedem Band in USB; **RADE-v1L** ist für eine Station, die noch in LSB sendet.
 
 ### 5. Bedienfeld
 
@@ -644,7 +644,7 @@ PhantomSDR-Plus enthält integrierte Decoder für digitale Betriebsarten. Eine v
 
 Der schnellste Weg ist die Tastenreihe **Decoders** im Hauptpanel, direkt unter **Wheel Tuning Steps**: zehn Tasten — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** —, die mit einem einzigen Druck ihren Decoder starten, den Hauptschalter Decoder auf ON stellen und das Fenster des Decoders in den sichtbaren Bereich holen. Die Taste bleibt blau, solange der Decoder läuft; ein erneuter Druck stoppt den Decoder und schließt sein Fenster. Das Dropdown-Menü **Decoder Options** funktioniert weiterhin genau wie bisher und bleibt mit den Tasten synchron.
 
-**RADE-v2U**, **RADE-v1L** und **RADE-v1U** (RADE Digital Voice) haben eigene Tasten neben der Überschrift **Modes** sowie in den Popup-Fenstern **Modes** und **Bands** und arbeiten nach demselben Prinzip: drücken zum Starten, erneut drücken zum Stoppen. **RADE-v2U** startet RADE V2, immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1.
+**RADE-v2U**, **RADE-v1L** und **RADE-v1U** (RADE Digital Voice) haben eigene Tasten neben der Überschrift **Modes** sowie in den Popup-Fenstern **Modes** und **Bands** und arbeiten nach demselben Prinzip: drücken zum Starten, erneut drücken zum Stoppen. **RADE-v2U** startet RADE V2, immer in USB; **RADE-v1L** und **RADE-v1U** starten RADE v1. **RADE-v1U** ist die übliche Wahl: FreeDV betreibt RADE auf jedem Band in USB; **RADE-v1L** ist für eine Station, die noch in LSB sendet.
 
 ---
 

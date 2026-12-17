@@ -45,9 +45,9 @@
       "mode": "JS8"
     },
     {
-      "frequency": 1870000,
+      "frequency": 1867000,
       "name": "FreeDV",
-      "mode": "RADEL"
+      "mode": "RADEU"
     },
     {
       "frequency": 2174500,
@@ -130,9 +130,9 @@
       "mode": "RTTY"
     },
     {
-      "frequency": 3625000,
+      "frequency": 3622000,
       "name": "FreeDV",
-      "mode": "RADEL"
+      "mode": "RADEU"
     },
     {
       "frequency": 3735000,
@@ -140,9 +140,9 @@
       "mode": "SSTV"
     },
     {
-      "frequency": 3767000,
+      "frequency": 3764000,
       "name": "FreeDV",
-      "mode": "RADEL"
+      "mode": "RADEU"
     },
     {
       "frequency": 3855000,
@@ -217,7 +217,7 @@
     {
       "frequency": 5366500,
       "name": "FreeDV",
-      "mode": "RADEL"
+      "mode": "RADEU"
     },
     {
       "frequency": 5529000,
@@ -350,9 +350,9 @@
       "mode": "JS8"
     },
     {
-      "frequency": 7087000,
+      "frequency": 7084000,
       "name": "FreeDV",
-      "mode": "RADEL"
+      "mode": "RADEU"
     },
     {
       "frequency": 7171000,
@@ -360,9 +360,9 @@
       "mode": "SSTV"
     },
     {
-      "frequency": 7177000,
+      "frequency": 7174000,
       "name": "FreeDV",
-      "mode": "RADEL"
+      "mode": "RADEU"
     },
     {
       "frequency": 7225000,

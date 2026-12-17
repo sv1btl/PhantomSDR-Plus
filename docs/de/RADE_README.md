@@ -100,12 +100,12 @@ Der C++-Server (`spectrumserver.cpp`) wird überhaupt nicht verändert.
 
 ## RADEL gegenüber RADEU
 
-RADE v1 wird stets über SSB übertragen. Konventionell gilt:
+RADE v1 wird stets über SSB übertragen. FreeDV betreibt RADE **auf jedem Band in USB**, daher ist RADEU auch hier die Vorgabe; RADEL bleibt für Stationen, die noch in LSB senden. In USB liegt derselbe Kanal 3 kHz tiefer auf der Skala als in LSB (7177 kHz LSB = 7174 kHz USB); die FreeDV-Marker im Wasserfall verwenden die USB-Frequenzen.
 
 | Betriebsart | Seitenband | Zu verwenden auf den Bändern             |
 |-------------|------------|------------------------------------------|
-| RADEL       | LSB        | 160 m, 80 m, 40 m  (≤ 10 MHz)           |
-| RADEU       | USB        | 20 m, 17 m, 15 m, 12 m, 10 m (> 10 MHz) |
+| RADEU       | USB        | jedes Band — die Vorgabe                |
+| RADEL       | LSB        | nur für Stationen, die noch in LSB senden |
 
 ---
 
@@ -194,8 +194,8 @@ ss -tlnp | grep 9012
 3. Stimmen Sie auf die Anzeigefrequenz der Station ab
 4. Wählen Sie unter **Decoder Options**:
    - **RADE v2 · RADE2** für RADE V2, USB auf jedem Band
-   - **RADE v1 — RADEL (LSB)** für 40 m / 80 m / 160 m
-   - **RADE v1 — RADEU (USB)** für 20 m / 17 m / 15 m / 12 m / 10 m
+   - **RADE v1 — RADEU (USB)** auf jedem Band (die übliche Wahl)
+   - **RADE v1 — RADEL (LSB)** nur für eine Station, die noch in LSB sendet
 5. Klicken Sie auf **Decoder: ON**
 
 ### Die Tasten RADE-v1L / RADE-v1U (ein Druck)
@@ -216,7 +216,7 @@ Wird während RADE läuft eine andere Betriebsart gewählt — eine Betriebsart-
 
 **📡 FreeDV Reporter** im RADE-Panel öffnet eine Live-Liste der FreeDV-Stationen auf dem eingestellten Band (von qso.freedv.org): Rufzeichen, Locator, Frequenz, ob sie senden, ihre Betriebsart — **RADEV1** oder **RADEV2** — und wen sie zuletzt gehört haben. Ein kleines **USB** oder **LSB** hinter der Frequenz ist das Seitenband, das das FreeDV der Station selbst meldet; nur neuere FreeDV-Versionen mit Rig-Steuerung senden es.
 
-Ein Klick auf die Frequenz einer Station stimmt auf sie ab. Bei eingeschaltetem RADE folgt der Decoder der Station: eine **RADEV2**-Station startet **RADE-v2U**; eine **RADEV1**-Station startet **RADE-v1L** oder **RADE-v1U** auf dem gemeldeten Seitenband oder, wenn sie keines meldet, auf dem üblichen des Bandes (LSB unter 10 MHz, USB darüber und auf 60 m). Eine Station, die noch nicht gesendet hat, lässt RADE-v2U an, wenn es an ist.
+Ein Klick auf die Frequenz einer Station stimmt auf sie ab. Bei eingeschaltetem RADE folgt der Decoder der Station: eine **RADEV2**-Station startet **RADE-v2U**; eine **RADEV1**-Station startet **RADE-v1L** oder **RADE-v1U** auf dem gemeldeten Seitenband oder, wenn sie keines meldet, auf USB. Eine Station, die noch nicht gesendet hat, lässt RADE-v2U an, wenn es an ist.
 
 ### Zustände der Anzeige im Bedienfeld
 
@@ -319,7 +319,7 @@ ls src/lpcnet_demo     # should exist now
 
 ### Gelbe Anzeige — „Searching for signal" — rastet nie ein
 
-- Bestätigen Sie das richtige Seitenband: RADEL für ≤ 10 MHz, RADEU für > 10 MHz
+- Prüfen Sie das Seitenband: RADEU (USB) auf jedem Band; RADEL nur, wenn die Station in LSB sendet (ihr Eintrag im FreeDV Reporter zeigt LSB)
 - Prüfen Sie auf [qso.freedv.org](https://qso.freedv.org), ob gerade eine Station sendet
 - RADE v1 nutzt 30 Träger in 1500 Hz Bandbreite — es erscheint als kompakte Gruppe im Wasserfall
 - Rechnen Sie mit bis zu 1,5 Sekunden für das Einrasten

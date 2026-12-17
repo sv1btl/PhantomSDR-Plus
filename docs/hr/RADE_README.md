@@ -100,12 +100,12 @@ Poslužitelj u C++-u (`spectrumserver.cpp`) uopće se ne mijenja.
 
 ## RADEL naspram RADEU
 
-RADE v1 uvijek se prenosi putem SSB-a. Prema konvenciji:
+RADE v1 uvijek se prenosi putem SSB-a. FreeDV radi RADE **na USB-u na svim pojasevima**, pa je i ovdje RADEU zadani izbor; RADEL ostaje za postaje koje još odašilju na LSB-u. Na USB-u je isti kanal 3 kHz niže na skali nego na LSB-u (7177 kHz LSB = 7174 kHz USB); FreeDV oznake na vodopadu koriste USB frekvencije.
 
 | Način rada | Bočni pojas | Koristiti na pojasevima                  |
 |------------|-------------|------------------------------------------|
-| RADEL      | LSB         | 160 m, 80 m, 40 m  (≤ 10 MHz)           |
-| RADEU      | USB         | 20 m, 17 m, 15 m, 12 m, 10 m (> 10 MHz) |
+| RADEU      | USB         | svi pojasevi — zadano                   |
+| RADEL      | LSB         | samo za postaju koja još radi na LSB-u  |
 
 ---
 
@@ -194,8 +194,8 @@ ss -tlnp | grep 9012
 3. Ugodite se na prikazanu frekvenciju postaje
 4. U **Decoder Options** odaberite:
    - **RADE v2 · RADE2** za RADE V2, USB na svakom pojasu
-   - **RADE v1 — RADEL (LSB)** za 40 m / 80 m / 160 m
-   - **RADE v1 — RADEU (USB)** za 20 m / 17 m / 15 m / 12 m / 10 m
+   - **RADE v1 — RADEU (USB)** na svim pojasevima (uobičajeni izbor)
+   - **RADE v1 — RADEL (LSB)** samo za postaju koja još odašilje na LSB-u
 5. Kliknite **Decoder: ON**
 
 ### Gumbi RADE-v1L / RADE-v1U (jedan pritisak)
@@ -216,7 +216,7 @@ Odabir drugog načina rada dok RADE radi — gumb načina rada (LSB, USB, AM, FM
 
 **📡 FreeDV Reporter** u RADE ploči otvara živi popis FreeDV postaja na pojasu na koji ste ugođeni (s qso.freedv.org): pozivni znak, lokator, frekvencija, odašilju li, njihov način rada — **RADEV1** ili **RADEV2** — i koga su zadnje čuli. Mali **USB** ili **LSB** iza frekvencije bočni je pojas koji javlja sam FreeDV postaje; šalju ga samo novije verzije FreeDV-a s upravljanjem uređajem.
 
-Kliknite frekvenciju postaje da se ugodite na nju. Kad je RADE uključen, dekoder prati postaju: postaja **RADEV2** pokreće **RADE-v2U**; postaja **RADEV1** pokreće **RADE-v1L** ili **RADE-v1U** na bočnom pojasu koji javlja ili, ako ne javlja nijedan, na uobičajenom za taj pojas (LSB ispod 10 MHz, USB iznad i na 60 m). Postaja koja još nije odašiljala ostavlja RADE-v2U uključen ako je uključen.
+Kliknite frekvenciju postaje da se ugodite na nju. Kad je RADE uključen, dekoder prati postaju: postaja **RADEV2** pokreće **RADE-v2U**; postaja **RADEV1** pokreće **RADE-v1L** ili **RADE-v1U** na bočnom pojasu koji javlja ili, ako ne javlja nijedan, na USB-u. Postaja koja još nije odašiljala ostavlja RADE-v2U uključen ako je uključen.
 
 ### Stanja pokazatelja na ploči
 
@@ -319,7 +319,7 @@ ls src/lpcnet_demo     # should exist now
 
 ### Žuti pokazatelj — „Searching for signal" — nikad se ne sinkronizira
 
-- Potvrdite ispravan bočni pojas: RADEL za ≤ 10 MHz, RADEU za > 10 MHz
+- Provjerite bočni pojas: RADEU (USB) na svim pojasevima; RADEL samo ako postaja odašilje na LSB-u (njezin unos u FreeDV Reporteru pokazuje LSB)
 - Provjerite na [qso.freedv.org](https://qso.freedv.org) odašilje li neka postaja u tom trenutku
 - RADE v1 koristi 30 nosilaca u 1500 Hz širine — u slapu se pojavljuje kao zbijena skupina
 - Predvidite do 1,5 sekunde za uspostavu

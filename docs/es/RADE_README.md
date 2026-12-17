@@ -100,12 +100,12 @@ El servidor en C++ (`spectrumserver.cpp`) no se modifica en absoluto.
 
 ## RADEL frente a RADEU
 
-RADE v1 siempre se transmite por BLU. Por convención:
+RADE v1 siempre se transmite por BLU. FreeDV trabaja RADE **en USB en todas las bandas**, así que RADEU es también aquí la opción por defecto; RADEL se mantiene para las estaciones que aún transmiten en LSB. En USB el mismo canal queda 3 kHz más abajo en el dial que en LSB (7177 kHz LSB = 7174 kHz USB); los marcadores FreeDV de la cascada usan las frecuencias USB.
 
 | Modo  | Banda lateral | Usar en las bandas                       |
 |-------|---------------|------------------------------------------|
-| RADEL | LSB           | 160 m, 80 m, 40 m  (≤ 10 MHz)           |
-| RADEU | USB           | 20 m, 17 m, 15 m, 12 m, 10 m (> 10 MHz) |
+| RADEU | USB           | todas las bandas — por defecto          |
+| RADEL | LSB           | solo para una estación que aún transmite en LSB |
 
 ---
 
@@ -194,8 +194,8 @@ ss -tlnp | grep 9012
 3. Sintonice la frecuencia de dial de la estación
 4. En **Decoder Options**, seleccione:
    - **RADE v2 · RADE2** para RADE V2, USB en todas las bandas
-   - **RADE v1 — RADEL (LSB)** para 40 m / 80 m / 160 m
-   - **RADE v1 — RADEU (USB)** para 20 m / 17 m / 15 m / 12 m / 10 m
+   - **RADE v1 — RADEU (USB)** en todas las bandas (la opción habitual)
+   - **RADE v1 — RADEL (LSB)** solo para una estación que aún transmite en LSB
 5. Haga clic en **Decoder: ON**
 
 ### Los botones RADE-v1L / RADE-v1U (una pulsación)
@@ -216,7 +216,7 @@ Si elige otro modo mientras RADE funciona — un botón de modo (LSB, USB, AM, F
 
 **📡 FreeDV Reporter** en el panel RADE abre una lista en directo de las estaciones FreeDV de la banda en la que está sintonizado (desde qso.freedv.org): indicativo, locator, frecuencia, si transmiten, su modo — **RADEV1** o **RADEV2** — y a quién escucharon por última vez. Un pequeño **USB** o **LSB** tras la frecuencia es la banda lateral que informa el propio FreeDV de la estación; solo lo envían las versiones recientes de FreeDV con control del equipo.
 
-Haga clic en la frecuencia de una estación para sintonizarla. Con RADE activo, el decodificador sigue a la estación: una estación **RADEV2** inicia **RADE-v2U**; una estación **RADEV1** inicia **RADE-v1L** o **RADE-v1U** en la banda lateral que informa o, si no informa ninguna, en la habitual de la banda (LSB por debajo de 10 MHz, USB por encima y en 60 m). Una estación que aún no ha transmitido deja RADE-v2U activo si lo está.
+Haga clic en la frecuencia de una estación para sintonizarla. Con RADE activo, el decodificador sigue a la estación: una estación **RADEV2** inicia **RADE-v2U**; una estación **RADEV1** inicia **RADE-v1L** o **RADE-v1U** en la banda lateral que informa o, si no informa ninguna, en USB. Una estación que aún no ha transmitido deja RADE-v2U activo si lo está.
 
 ### Estados del indicador del panel
 
@@ -319,7 +319,7 @@ ls src/lpcnet_demo     # should exist now
 
 ### Indicador amarillo — «Searching for signal» — nunca sincroniza
 
-- Confirme la banda lateral correcta: RADEL para ≤ 10 MHz, RADEU para > 10 MHz
+- Confirme la banda lateral: RADEU (USB) en todas las bandas; RADEL solo si la estación transmite en LSB (su entrada en FreeDV Reporter muestra LSB)
 - Consulte [qso.freedv.org](https://qso.freedv.org) para confirmar que hay una estación transmitiendo en ese momento
 - RADE v1 usa 30 portadoras en 1500 Hz de ancho de banda: aparece como un grupo compacto en la cascada
 - Deje hasta 1,5 segundos para la adquisición

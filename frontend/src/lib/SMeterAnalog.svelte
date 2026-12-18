@@ -542,22 +542,29 @@ function _animateNeedle(ts) {
     ctx.arc(centerX, centerY, 9, 0, Math.PI * 2);
     ctx.fill();
 
-    // ===== Peak needle (PK on): thin, light blue (the blue of the scale) =====
+    // ===== Peak needle (Peak on): the red needle's shape, light blue (the blue
+    // of the scale), as long as before (radius - 32) =====
     if (peakOn && Number.isFinite(peakDb)) {
       const pa = startAngle + dialPosition(peakDb) / 100 * totalSweep;
       const pl = radius - 32;
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.85)";
-      ctx.shadowBlur = 3;
-      ctx.shadowOffsetX = 1;
-      ctx.shadowOffsetY = 1;
-      ctx.strokeStyle = "#33bbff";
-      ctx.lineWidth = 2;
-      ctx.lineCap = "round";
+      ctx.shadowColor = "rgba(0,0,0,0.8)";
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetX = 2;
+      ctx.shadowOffsetY = 2;
+      const pg = ctx.createLinearGradient(centerX, centerY,
+        centerX + Math.cos(pa) * pl, centerY + Math.sin(pa) * pl);
+      pg.addColorStop(0, "#004466");
+      pg.addColorStop(0.5, "#0099dd");
+      pg.addColorStop(1, "#33bbff");
+      ctx.fillStyle = pg;
       ctx.beginPath();
-      ctx.moveTo(centerX + Math.cos(pa) * 16, centerY + Math.sin(pa) * 16);
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(centerX + Math.cos(pa - 0.06) * 35, centerY + Math.sin(pa - 0.06) * 35);
       ctx.lineTo(centerX + Math.cos(pa) * pl, centerY + Math.sin(pa) * pl);
-      ctx.stroke();
+      ctx.lineTo(centerX + Math.cos(pa + 0.06) * 35, centerY + Math.sin(pa + 0.06) * 35);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
 

@@ -116,6 +116,7 @@
     arrowsBelongToControl,
     A11Y_SHORTCUTS,
     bareCtrlAlt,
+    announce as a11yAnnounce,
   } from "./lib/a11y.js";
   import StatusIndicators from "./lib/StatusIndicators.svelte";
   import BandSelector from "./lib/BandSelector.svelte";

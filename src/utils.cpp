@@ -47,6 +47,33 @@ bool is_loopback_ip(const std::string &ip) {
     return false;
 }
 
+bool is_local_network_ip(const std::string &ip) {
+    if (ip.empty() || is_loopback_ip(ip)) return true;
+    if (ip.rfind("10.", 0) == 0 || ip.rfind("192.168.", 0) == 0 ||
+        ip.rfind("169.254.", 0) == 0)
+        return true;
+    if (ip.rfind("172.", 0) == 0) {
+        const auto dot = ip.find('.', 4);
+        if (dot != std::string::npos) {
+            try {
+                const int second = std::stoi(ip.substr(4, dot - 4));
+                if (second >= 16 && second <= 31) return true;
+            } catch (...) {}
+        }
+        return false;
+    }
+    if (ip.find(':') != std::string::npos && ip.size() >= 4) {
+        const char c0 = std::tolower((unsigned char)ip[0]);
+        const char c1 = std::tolower((unsigned char)ip[1]);
+        const char c2 = std::tolower((unsigned char)ip[2]);
+        if (c0 == 'f' && (c1 == 'c' || c1 == 'd')) return true;          // fc00::/7
+        if (c0 == 'f' && c1 == 'e' && (c2 == '8' || c2 == '9' ||
+                                       c2 == 'a' || c2 == 'b'))
+            return true;                                                   // fe80::/10
+    }
+    return false;
+}
+
 std::string normalize_client_ip(const std::string &endpoint) {
     std::string ip = strip_port(endpoint);
     // "::ffff:1.2.3.4" is the same host as "1.2.3.4" — a dual-stack listener

@@ -29,6 +29,12 @@ std::string strip_port(const std::string &endpoint);
 // the autorun PCM tap, the admin panel, a browser opened on the box — and are
 // never real remote listeners.
 bool is_loopback_ip(const std::string &ip);
+// True for this machine and for the station's own local network: loopback,
+// the RFC 1918 ranges (10/8, 172.16/12, 192.168/16), IPv4 link-local
+// (169.254/16) and, for IPv6, unique-local (fc00::/7) and link-local
+// (fe80::/10). The Time Limiter never disconnects these. Takes an address
+// already passed through normalize_client_ip().
+bool is_local_network_ip(const std::string &ip);
 
 // Canonical key for one remote host: port stripped and the IPv4-mapped IPv6
 // wrapper unwrapped, so "::ffff:1.2.3.4:5678" and "1.2.3.4:5678" collapse to

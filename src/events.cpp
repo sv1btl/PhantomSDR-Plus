@@ -138,6 +138,18 @@ std::string broadcast_server::get_users_json(bool with_ip) {
               << "      \"id\": \""           << client->get_unique_id() << "\",\n";
             if (with_ip)
                 o << "      \"ip\": \""       << client->ip_address      << "\",\n";
+            // Time Limiter, for the sysop's Users page: seconds since the page
+            // last reported use (-1: a page that never reports, so never timed
+            // out), and whether the address is exempt (this PC / its LAN).
+            if (with_ip) {
+                const int64_t last = client->idle_last_ms.load(std::memory_order_acquire);
+                const int64_t now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch()).count();
+                const long idle_s = last > 0 ? (long)((now_ms - last) / 1000) : -1L;
+                const bool lan = is_local_network_ip(normalize_client_ip(client->ip_address));
+                o << "      \"idle_s\": "   << idle_s                  << ",\n"
+                  << "      \"idle_lan\": " << (lan ? "true" : "false") << ",\n";
+            }
             // The diversity partner, like the IP, is for the sysop only.
             if (with_ip)
                 o << "      \"diversity\": \"" << client->get_diversity()  << "\",\n";
@@ -551,6 +563,14 @@ void broadcast_server::on_timer(websocketpp::lib::error_code const &ec) {
 
     // Write users.json on every tick (1 s) — cheap file write, always fresh.
     write_users_json();
+
+    // Time Limiter, every 5 s. On this timer so it runs on the server's own
+    // io thread, like every other close.
+    static int idle_counter = 0;
+    if (++idle_counter >= 5) {
+        idle_counter = 0;
+        try { idle_sweep(); } catch (...) {}
+    }
 
     // Send info every second
     if (running) {

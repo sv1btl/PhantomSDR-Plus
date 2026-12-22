@@ -329,6 +329,14 @@ class AudioClient : public Client,
     void on_diversity_message(std::string &type, std::string &host) override;
     std::string get_diversity();
     void on_iq_width_message(int khz) override;
+
+    // Time Limiter. idle_last_ms is the steady-clock time (ms) of the
+    // listener's last "activity"; 0 means the page never sent one, and such a
+    // session is never timed out. idle_warned is set once the page has been
+    // told it is about to be disconnected, and cleared by the next activity.
+    void on_activity_message() override;
+    std::atomic<int64_t> idle_last_ms{0};
+    std::atomic<bool>    idle_warned{false};
     // Widest window (in bins) this client may set: wider while wide IQ is on offer.
     int max_window_bins() const;
 

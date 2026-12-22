@@ -287,6 +287,17 @@ class broadcast_server : public PacketSender {
     // never checked — the station's own taps and Kiwi clients do not carry it.
     int min_client_version;
 
+    // ── Time Limiter: disconnect listeners who stopped using the page ───────
+    // idle_kick_s is the limit in seconds, 0 = off (the default). It starts
+    // from [limits] idle_kick_min and the admin panel (Users page) sets it at
+    // run time through the loopback-only /~~idle endpoint. Only sessions whose
+    // page sends "activity" are timed (see activity_cmd in client.cpp); this
+    // machine and its local network never are. The page is warned about a
+    // minute before, and the close (CLOSE_IDLE, 4005) carries a reason it shows
+    // with a "Connect again" button — nothing is banned.
+    std::atomic<int> idle_kick_s{0};
+    void idle_sweep();
+
     // Connections accepted but not yet seen by a handler, and how many each
     // address holds. Nothing ages them out: an entry leaves when the
     // connection makes a request or dies, never on a clock.
@@ -401,6 +412,10 @@ class broadcast_server : public PacketSender {
     size_t          kick_ip(const std::string &ip, int ban_s);
     // Lift a sysop ban on `ip` (a rate-limit ban stays). True if one was lifted.
     bool            unban_ip(const std::string &ip);
+    // Time Limiter: minutes of inactivity before a listener is disconnected
+    // (0 = off), clamped to 0..1440. Safe from any thread.
+    void            set_idle_kick_min(int min);
+    int             idle_kick_min() const { return idle_kick_s.load() / 60; }
 };
 
 // One per-IP listener slot, released exactly once.

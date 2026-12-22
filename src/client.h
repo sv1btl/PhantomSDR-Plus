@@ -131,6 +131,8 @@ class Client {
     virtual void on_identity_message(std::string &name);
     virtual void on_decoder_message(std::string &name);
     virtual void on_iq_width_message(int khz);
+    // The listener used the page (Time Limiter; AudioClient overrides).
+    virtual void on_activity_message();
     virtual void on_diversity_message(std::string &type, std::string &host);
     
     // Noise gate and AGC control (AudioClient will override these)

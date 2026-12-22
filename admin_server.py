@@ -2671,11 +2671,12 @@ html[data-theme=light]{color-scheme:light;}
                 <th style="color:var(--text3);font-weight:normal;letter-spacing:.1em;padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;">FREQUENCY</th>
                 <th style="color:var(--text3);font-weight:normal;letter-spacing:.1em;padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;">MODE</th>
                 <th style="color:var(--text3);font-weight:normal;letter-spacing:.1em;padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;">DURATION</th>
+                <th style="color:var(--text3);font-weight:normal;letter-spacing:.1em;padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;" title="Time Limiter: how long since the listener last used the page (a click, a key, the wheel, a touch, tuning)">IDLE</th>
                 <th style="color:var(--text3);font-weight:normal;letter-spacing:.1em;padding:.4rem .6rem;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;">ACTION</th>
               </tr>
             </thead>
             <tbody id="users-tbody">
-              <tr><td colspan="8" style="color:var(--text3);text-align:center;padding:.8rem;">Click REFRESH to load</td></tr>
+              <tr><td colspan="9" style="color:var(--text3);text-align:center;padding:.8rem;">Click REFRESH to load</td></tr>
             </tbody>
           </table>
         </div>
@@ -2709,6 +2710,29 @@ html[data-theme=light]{color-scheme:light;}
           <div style="padding:.5rem .9rem;font-size:.62rem;color:var(--text3);display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;">
             <span id="asn-db-info">ASN table: …</span>
             <button class="btn btn-blue" style="padding:.2rem .5rem;font-size:.6rem;" onclick="asnDbUpdate()">&#8635; UPDATE TABLE</button>
+          </div>
+        </div>
+        <div class="card" id="idle-card" style="margin-top:.8rem;padding:0;">
+          <div class="card-header" style="padding:.6rem .9rem;margin:0;display:flex;align-items:center;gap:.6rem;">
+            <div class="dot"></div>TIME LIMITER
+            <span style="font-size:.6rem;color:var(--text3);margin-left:auto;">disconnects inactive listeners</span>
+          </div>
+          <div style="padding:.6rem .9rem;display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+            <label for="idle-min" style="font-size:.7rem;color:var(--text2);">Disconnect a listener after</label>
+            <select id="idle-min">
+              <option value="0">Off</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="120">120 minutes</option>
+            </select>
+            <label for="idle-min" style="font-size:.7rem;color:var(--text2);">without activity</label>
+            <button class="btn btn-green" onclick="saveIdleLimit()">&#10004; SAVE</button>
+            <span id="idle-status" style="font-size:.65rem;color:var(--text3);"></span>
+          </div>
+          <div style="padding:0 .9rem .6rem;font-size:.62rem;color:var(--text3);line-height:1.5;">
+            Activity is using the receiver page: the mouse, the keyboard, a touch, the wheel or a CAT knob. Listening alone, or a decoder running on its own, is not activity. The page warns the listener a minute before; afterwards it says why and offers CONNECT AGAIN. Nothing is banned. Listeners on this PC or on the same local network are never disconnected. Applies to every receiver at once, without a restart.
+            <div id="idle-rx" style="margin-top:.3rem;"></div>
           </div>
         </div>
         <div class="card" style="margin-top:.8rem;padding:0;overflow:hidden;">
@@ -2951,7 +2975,7 @@ function showPage(name, el) {
   if (name === 'chat') { loadChat(); }
   if (name === 'settings') { loadSettingsPage(); }
   if (name === 'graphs')   { initGraphs(); }
-  if (name === 'users')    { loadUsers(); }
+  if (name === 'users')    { loadUsers(); loadIdleLimit(); }
   if (name === 'visitors') { loadVisitors(); }
   if (name === 'wfmsg')    { loadWfMsgStatus(); }
   return false;
@@ -5765,7 +5789,7 @@ async function loadUsers() {
   function msgRow(msg, color) {
     tbody.innerHTML = '';
     var tr = document.createElement('tr'); var td = document.createElement('td');
-    td.colSpan = 8;
+    td.colSpan = 9;
     td.style.cssText = 'color:' + (color||'var(--text3)') + ';text-align:center;padding:.8rem;';
     td.textContent = msg; tr.appendChild(td); tbody.appendChild(tr);
   }
@@ -5846,6 +5870,11 @@ async function loadUsers() {
       tdDur.style.cssText = CL + 'color:var(--blue);font-variant-numeric:tabular-nums;';
       tdDur.textContent = _uFmtDur(now - _uConnTimes[u.id]);
       tr.appendChild(tdDur);
+      // Idle (Time Limiter): minutes since the page last reported use
+      var tdIdle = document.createElement('td');
+      tdIdle.style.cssText = CL + 'font-variant-numeric:tabular-nums;font-size:.7rem;white-space:nowrap;';
+      _uIdleCell(tdIdle, u);
+      tr.appendChild(tdIdle);
       // Kick button
       var tdK = document.createElement('td');
       tdK.style.cssText = CL;
@@ -5982,6 +6011,86 @@ async function unbanUser(ip) {
     toast('Unban failed: ' + e.message, 'err');
   }
   loadBans();
+}
+
+// ── Time Limiter (Users page) ────────────────────────────────────────────
+var _idleLimitMin = 0;
+// The IDLE cell of the listener table: how long since the page last reported
+// use, and whether the Time Limiter can disconnect this listener at all.
+function _uIdleCell(td, u) {
+  var s = (typeof u.idle_s === 'number') ? u.idle_s : null;
+  if (s === null) { td.style.color = 'var(--text3)'; td.textContent = '--'; return; }
+  if (u.idle_lan) {
+    td.style.color = 'var(--text3)'; td.textContent = 'LAN';
+    td.title = 'This PC or the local network: never disconnected by the Time Limiter';
+    return;
+  }
+  if (s < 0) {
+    td.style.color = 'var(--text3)'; td.textContent = 'not counted';
+    td.title = 'This page does not report activity (an older page, the Desktop app, a tool): never disconnected by the Time Limiter';
+    return;
+  }
+  var m = Math.floor(s / 60);
+  td.textContent = m < 1 ? 'active' : (m + ' min');
+  var lim = _idleLimitMin * 60;
+  td.title = lim ? ('Disconnected after ' + _idleLimitMin + ' min without use') : 'Time Limiter off';
+  td.style.color = !lim ? 'var(--text2)' : (s >= lim * 0.75 ? 'var(--red)' : (s >= lim * 0.5 ? 'var(--amber)' : 'var(--green)'));
+}
+function _idleShow(d) {
+  var sel = document.getElementById('idle-min');
+  var st = document.getElementById('idle-status');
+  var rx = document.getElementById('idle-rx');
+  if (!sel || !st || !rx || !d) return;
+  if (d.ok === false) { st.style.color = 'var(--red)'; st.textContent = d.msg || 'failed'; return; }
+  var mins = function(n) { return n + (n === 1 ? ' minute' : ' minutes'); };
+  var v = String(d.min || 0);
+  if (!Array.prototype.some.call(sel.options, function(o) { return o.value === v; })) {
+    // A value from a receiver's own config file that is not one of the choices.
+    var o = document.createElement('option');
+    o.value = v; o.textContent = mins(d.min) + ' (config file)';
+    sel.appendChild(o);
+  }
+  sel.value = v;
+  _idleLimitMin = d.min || 0;
+  st.style.color = 'var(--text3)';
+  st.textContent = d.min ? ('On: ' + mins(d.min)) : 'Off';
+  rx.innerHTML = '';
+  (d.receivers || []).forEach(function(r) {
+    var div = document.createElement('div');
+    if (r.min === null || r.min === undefined) {
+      div.style.color = 'var(--amber)';
+      div.textContent = 'Receiver on port ' + r.port + ': not answering, or its build has no Time Limiter yet (recompile.sh --both and restart it).';
+    } else if (r.min !== (d.min || 0)) {
+      div.style.color = 'var(--amber)';
+      div.textContent = 'Receiver on port ' + r.port + ': ' + (r.min ? mins(r.min) : 'off') + ' (it gets the saved value within a minute)';
+    } else {
+      div.textContent = 'Receiver on port ' + r.port + ': ' + (r.min ? mins(r.min) : 'off');
+    }
+    rx.appendChild(div);
+  });
+}
+async function loadIdleLimit() {
+  try {
+    var r = await fetch('/admin/api/idle-limit', {cache: 'no-store'});
+    _idleShow(await r.json());
+  } catch (e) {}
+}
+async function saveIdleLimit() {
+  var sel = document.getElementById('idle-min');
+  if (!sel) return;
+  try {
+    var r = await fetch('/admin/api/idle-limit', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({min: parseInt(sel.value, 10) || 0})
+    });
+    var d = await r.json();
+    _idleShow(d);
+    if (d.ok !== false && typeof toast === 'function')
+      toast(d.min ? ('Time Limiter: ' + d.min + ' minutes') : 'Time Limiter off', 'ok');
+  } catch (e) {
+    var st = document.getElementById('idle-status');
+    if (st) { st.style.color = 'var(--red)'; st.textContent = 'save failed'; }
+  }
 }
 
 async function loadBans() {
@@ -9465,6 +9574,75 @@ def _ban_keeper():
                         _server_kick(ip, left)
         except Exception as e:
             logging.warning("ban keeper: %s", e)
+        # The Time Limiter's value goes along: a restarted receiver starts
+        # from its config file, the Users page's choice wins within a minute.
+        try:
+            saved, minutes = _idle_saved()
+            if saved:
+                for p in _sdr_ports():
+                    if _idle_call(p) not in (None, minutes):
+                        _idle_call(p, minutes)
+        except Exception as e:
+            logging.warning("time limiter keeper: %s", e)
+
+# ── Time Limiter ──────────────────────────────────────────────────────────────
+# Inactive listeners are disconnected by spectrumserver itself (idle_sweep in
+# src/websocket.cpp); this only chooses the limit. It is saved here as
+# idle_kick_min and sent to every receiver through its loopback-only /~~idle,
+# now and once a minute from _ban_keeper, so a receiver that restarted gets
+# it back. A station that never saved it here keeps whatever the receivers'
+# own [limits] idle_kick_min says.
+IDLE_CHOICES = (0, 15, 30, 60, 120)
+
+def _idle_saved():
+    """(saved: bool, minutes) as the Users page last saved it."""
+    cfg = load_admin_config()
+    if "idle_kick_min" not in cfg:
+        return (False, 0)
+    try:
+        v = int(cfg.get("idle_kick_min") or 0)
+    except Exception:
+        v = 0
+    return (True, v if v in IDLE_CHOICES else 0)
+
+def _idle_call(port, minutes=None):
+    """Ask one receiver for (or set) its limit. Minutes, or None if no answer."""
+    import urllib.request
+    url = "http://127.0.0.1:%d/~~idle" % int(port)
+    if minutes is not None:
+        url += "?min=%d" % int(minutes)
+    try:
+        with urllib.request.urlopen(url, timeout=3) as resp:
+            d = json.loads(resp.read().decode())
+        return int(d["min"]) if d.get("ok") else None
+    except Exception:
+        return None
+
+def _idle_push(minutes):
+    return [{"port": p, "min": _idle_call(p, minutes)} for p in _sdr_ports()]
+
+@app.route("/admin/api/idle-limit", methods=["GET", "POST"])
+@login_required
+def api_idle_limit():
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        try:
+            minutes = int(data.get("min") or 0)
+        except Exception:
+            minutes = -1
+        if minutes not in IDLE_CHOICES:
+            return jsonify({"ok": False, "msg": "choose Off, 15, 30, 60 or 120 minutes"})
+        cfg = load_admin_config()
+        cfg["idle_kick_min"] = minutes
+        save_admin_config(cfg)
+        return jsonify({"ok": True, "min": minutes, "receivers": _idle_push(minutes)})
+    saved, minutes = _idle_saved()
+    rx = [{"port": p, "min": _idle_call(p)} for p in _sdr_ports()]
+    if not saved:
+        # Never saved here: show what the main receiver runs with.
+        live = [r["min"] for r in rx if r["min"] is not None]
+        minutes = live[0] if live else 0
+    return jsonify({"ok": True, "min": minutes, "receivers": rx})
 
 def start_ban_keeper():
     threading.Thread(target=_ban_keeper, name="ban-keeper", daemon=True).start()

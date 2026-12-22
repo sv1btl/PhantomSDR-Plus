@@ -1142,6 +1142,13 @@ void AudioClient::release_wide_locked() {
     iq_scale = 1;
 }
 
+void AudioClient::on_activity_message() {
+    const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+    idle_last_ms.store(now > 0 ? now : 1, std::memory_order_release);
+    idle_warned.store(false, std::memory_order_release);
+}
+
 void AudioClient::on_iq_width_message(int khz) {
     int want = khz >= 48 ? 4 : khz >= 24 ? 2 : 1;
     want = std::min(want, g_iq_wide_max_scale.load());

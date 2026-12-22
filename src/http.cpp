@@ -825,6 +825,36 @@ void broadcast_server::on_http(connection_hdl hdl) {
             return;
         }
 
+        // ── /~~idle[?min=<n>] — the Time Limiter, loopback only ─────────────
+        // Without min: report the current limit. With it: set it (0 = off).
+        // The admin panel's Users page calls this for every receiver.
+        if (path_only == "/~~idle") {
+            const std::string peer =
+                normalize_client_ip(con->get_remote_endpoint());
+            con->append_header("Content-Type", "application/json");
+            con->append_header("Cache-Control", "no-store");
+            if (!is_loopback_ip(peer) || relayed()) {
+                con->set_status(websocketpp::http::status_code::forbidden);
+                con->set_body("{\"ok\":false,\"msg\":\"forbidden\"}");
+                return;
+            }
+            const std::string min = get_query_param(resource, "min");
+            if (!min.empty()) {
+                int m = -1;
+                try { m = std::stoi(min); } catch (...) {}
+                if (m < 0 || m > 1440) {
+                    con->set_status(websocketpp::http::status_code::bad_request);
+                    con->set_body("{\"ok\":false,\"msg\":\"min must be 0..1440\"}");
+                    return;
+                }
+                set_idle_kick_min(m);
+            }
+            con->set_status(websocketpp::http::status_code::ok);
+            con->set_body("{\"ok\":true,\"min\":" +
+                          std::to_string(idle_kick_min()) + "}");
+            return;
+        }
+
         if (path_only == "/~~kick") {
             const std::string peer =
                 normalize_client_ip(con->get_remote_endpoint());

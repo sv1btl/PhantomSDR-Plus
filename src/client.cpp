@@ -64,6 +64,23 @@ struct glz::meta<userid_cmd>
 // /audio, the socket a /users row is made from. "locator" is still read (and
 // ignored): pages from the 5.3.0 development builds send it, and glaze refuses
 // a message with an unknown key.
+// "activity": the listener touched the page (mouse, keys, touch, wheel, a CAT
+// knob). Sent at most every 30 s, and once when the audio socket opens, which
+// is what puts this session under the Time Limiter at all: a page that never
+// sends it (an older build, a diversity partner, a tool) is never timed out.
+struct activity_cmd {
+    std::optional<int> n;
+};
+
+template <>
+struct glz::meta<activity_cmd>
+{
+    using T = activity_cmd;
+    static constexpr auto value = object(
+        "n", &T::n
+    );
+};
+
 struct identity_cmd {
     std::string name;
     std::string locator;
@@ -264,7 +281,8 @@ struct glz::meta<set_codec_cmd>
 using msg_variant = std::variant<window_cmd, demodulation_cmd, userid_cmd, mute_cmd, chat_cmd,
                                   noise_gate_enable_cmd, noise_gate_preset_cmd, agc_enable_cmd,
                                   codec_caps_cmd, set_codec_cmd, agc_speed_cmd, identity_cmd,
-                                  decoder_cmd, diversity_cmd, iq_width_cmd, audio_scale_cmd>;
+                                  decoder_cmd, diversity_cmd, iq_width_cmd, audio_scale_cmd,
+                                  activity_cmd>;
 
 template <>
 struct glz::meta<msg_variant>
@@ -286,7 +304,8 @@ struct glz::meta<msg_variant>
         "decoder",
         "diversity",
         "iq_width",
-        "audio_scale"
+        "audio_scale",
+        "activity"
     };
 };
 
@@ -350,6 +369,9 @@ void Client::on_message(std::string &msg) {
             },
             [&](iq_width_cmd &cmd) {
                 on_iq_width_message(cmd.khz);
+            },
+            [&](activity_cmd &) {
+                on_activity_message();
             }
         },
         msg_parsed);
@@ -369,6 +391,7 @@ void Client::on_identity_message(std::string &) {}
 void Client::on_decoder_message(std::string &) {}
 void Client::on_diversity_message(std::string &, std::string &) {}
 void Client::on_iq_width_message(int) {}
+void Client::on_activity_message() {}
 void Client::on_mute(bool mute) { this->mute = mute; }
 
 // Default empty implementations for noise gate and AGC (AudioClient will override)

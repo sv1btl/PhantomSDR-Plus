@@ -10,6 +10,7 @@
 
 #include <chrono>
 #include <map>
+#include <set>
 
 // ---------------------------------------------------------------------------
 // Adaptive throttling
@@ -517,6 +518,85 @@ size_t broadcast_server::kick_ip(const std::string &ip_raw, int ban_s) {
         std::cout << "Kicked " << ip << ": " << closed << " socket(s) closed, "
                   << "refused for " << ban_s << "s" << std::endl;
     return closed;
+}
+
+// ── Time Limiter ─────────────────────────────────────────────────────────────
+static constexpr uint16_t CLOSE_IDLE = 4005;
+
+void broadcast_server::set_idle_kick_min(int min) {
+    if (min < 0) min = 0;
+    if (min > 1440) min = 1440;
+    const int before = idle_kick_s.exchange(min * 60);
+    if (before != min * 60)
+        std::cout << "Time Limiter: "
+                  << (min > 0 ? "inactive listeners are disconnected after " +
+                                    std::to_string(min) + " min"
+                              : std::string("off"))
+                  << std::endl;
+}
+
+void broadcast_server::idle_sweep() {
+    const int limit_s = idle_kick_s.load();
+    if (limit_s <= 0) return;
+    // The warning goes out a minute before (half the limit if that is shorter,
+    // which only a hand-set test value can be).
+    const int warn_s = std::min(60, limit_s / 2);
+    const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+
+    std::vector<std::pair<connection_hdl, int>> warn;   // hdl, seconds left
+    std::vector<std::shared_ptr<AudioClient>>  expire;
+    {
+        std::scoped_lock lk(signal_slice_mtx);
+        for (auto &[slice, c] : signal_slices) {
+            if (c->disconnecting.load(std::memory_order_acquire)) continue;
+            if (c->is_internal_tap.load(std::memory_order_acquire)) continue;
+            const int64_t last = c->idle_last_ms.load(std::memory_order_acquire);
+            if (last <= 0) continue;                  // page never opted in
+            if (is_local_network_ip(normalize_client_ip(c->ip_address)))
+                continue;                             // this PC / its LAN
+            const int64_t idle_ms = now - last;
+            if (idle_ms >= (int64_t)limit_s * 1000) {
+                expire.push_back(c);
+            } else if (idle_ms >= (int64_t)(limit_s - warn_s) * 1000 &&
+                       !c->idle_warned.exchange(true)) {
+                warn.emplace_back(c->hdl,
+                    (int)(((int64_t)limit_s * 1000 - idle_ms + 999) / 1000));
+            }
+        }
+    }
+
+    for (auto &[hdl, left] : warn) {
+        send_text_packet(hdl, {"{\"idle\":{\"warn\":" + std::to_string(left) +
+                               ",\"limit\":" + std::to_string(limit_s) + "}}"});
+    }
+    if (expire.empty()) return;
+
+    const int min = std::max(1, limit_s / 60);
+    const std::string reason = "no activity for " + std::to_string(min) +
+                               (min == 1 ? " minute" : " minutes");
+    std::set<std::string> user_ids;
+    for (auto &c : expire) {
+        websocketpp::lib::error_code ec;
+        m_server.close(c->hdl, CLOSE_IDLE, reason, ec);
+        if (!c->user_id.empty()) user_ids.insert(c->user_id);
+        std::cout << "Time Limiter: " << normalize_client_ip(c->ip_address)
+                  << " disconnected (" << reason << ")" << std::endl;
+    }
+    // The same page's waterfall socket goes with it (matched on the user id
+    // the page sends on both sockets).
+    if (user_ids.empty()) return;
+    std::vector<connection_hdl> wf;
+    for (size_t i = 0; i < waterfall_slices.size(); i++) {
+        std::scoped_lock lk(waterfall_slice_mtx[i]);
+        for (auto &[slice, w] : waterfall_slices[i])
+            if (w && !w->user_id.empty() && user_ids.count(w->user_id))
+                wf.push_back(w->hdl);
+    }
+    for (auto &h : wf) {
+        websocketpp::lib::error_code ec;
+        m_server.close(h, CLOSE_IDLE, reason, ec);
+    }
 }
 
 bool broadcast_server::unban_ip(const std::string &ip_raw) {

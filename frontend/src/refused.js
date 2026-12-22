@@ -15,6 +15,12 @@ const REFUSED_CLOSE_CODE = 4003
 // stays frozen.
 const KICKED_CLOSE_CODE = 4001
 
+// The close code of the Time Limiter (CLOSE_IDLE in src/websocket.cpp): the
+// listener stopped using the page for longer than the sysop allows. Terminal
+// like the others, but the page says so and offers "Connect again": nothing
+// is banned.
+const IDLE_CLOSE_CODE = 4005
+
 // Rejection reason when the server turned a connection away. A page can tell
 // this apart from an ordinary connection failure and say why, instead of
 // sitting half-initialised with no explanation. Nothing retries on it: see
@@ -34,13 +40,21 @@ export class ConnectionRefused extends Error {
 export function defaultReason (code) {
   return code === KICKED_CLOSE_CODE
     ? 'disconnected by the sysop'
-    : 'too many connections from your address'
+    : code === IDLE_CLOSE_CODE
+      ? 'no activity for too long'
+      : 'too many connections from your address'
 }
 
 // True when a CloseEvent is terminal: the server turned this connection away
 // (per-IP limit) or the sysop kicked it. Either way, retrying is wrong.
 export function isRefusal (evt) {
-  return !!evt && (evt.code === REFUSED_CLOSE_CODE || evt.code === KICKED_CLOSE_CODE)
+  return !!evt && (evt.code === REFUSED_CLOSE_CODE || evt.code === KICKED_CLOSE_CODE ||
+    evt.code === IDLE_CLOSE_CODE)
+}
+
+// True when a CloseEvent is the Time Limiter's (inactive listener).
+export function isIdle (evt) {
+  return !!evt && evt.code === IDLE_CLOSE_CODE
 }
 
 // True when a CloseEvent is specifically an admin kick.

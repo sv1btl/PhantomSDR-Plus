@@ -187,8 +187,7 @@ if (typeof window !== "undefined") {
   );
   window.addEventListener("pointerdown", () => (lastInputWasKeyboard = false), true);
   // Any input of this page's own user (a screen reader's double tap is a
-  // bare click): a window opened just after it was opened HERE, not by
-  // another page of the shared screen (Rigstation, lib/rigShare.js).
+  // bare click): a window opened just after it was opened by the user.
   for (const ev of ["keydown", "pointerdown", "click", "touchend"])
     window.addEventListener(ev, () => (lastUserInputAt = Date.now()), true);
 }

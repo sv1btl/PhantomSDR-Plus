@@ -50,7 +50,7 @@
                           key
                             ? 'bg-blue-600 pressed scale-95'
                             : 'bg-gray-700 hover:bg-gray-600'}"
-                          title={mode === "RADE2" ? "Start the RADE V2 (beta) decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                          title={mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
                           on:click={() => onRade(mode)}
                         >
                           {label}
@@ -65,7 +65,7 @@
                       : 'grid-cols-3 sm:grid-cols-6'} gap-2 w-full max-w-md"
                   >
                     {#each iqAvailable ? [...MODES, "IQ"] : MODES as mode}
-                      <button title={MODE_TITLES[mode]}
+                      <button title={MODE_TITLES[mode]} aria-pressed={demodulation === mode}
                         on:click={() => onSelect(mode)}
                         class="retro-button text-xs font-bold {mode === 'QUAM' &&
                         cquamPilotDetected

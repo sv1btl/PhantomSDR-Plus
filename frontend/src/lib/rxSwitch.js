@@ -9,7 +9,6 @@
 //
 // A normal page load is still used when:
 //   - main.js did not register (the /mobile page, the Desktop app's own copy),
-//   - the page said no (a Rigstation: its page talks to the radio),
 //   - the address is on another site (a receiver on another machine),
 //   - ?rxswitch=reload was given (kept for the tab, to compare the two),
 //   - SAFETY_RELOAD_AFTER in-place switches were made (a fresh page now and
@@ -20,7 +19,6 @@ const OPT_OUT_KEY = 'phantom.rxswitch'
 
 let switcher = null // main.js: async (url) => void, replaces the page
 let beforeSwitch = null // App.svelte: stops what must not outlive the page
-let allowed = true // App.svelte: false on a Rigstation
 let switches = 0
 
 try {
@@ -42,15 +40,9 @@ export function onBeforeRxSwitch (fn) {
   }
 }
 
-/** App.svelte: whether this page may switch in place at all. */
-export function allowInPlaceSwitch (yes) {
-  allowed = !!yes
-}
-
 /** Why going to `url` needs a page load, or "" when it can be done in place. */
 export function whyNotInPlace (url) {
   if (!switcher) return 'this page cannot switch in place (/mobile or Desktop copy)'
-  if (!allowed) return 'Rigstation page'
   if (switches >= SAFETY_RELOAD_AFTER) return `safety reload after ${SAFETY_RELOAD_AFTER} switches`
   try {
     if (sessionStorage.getItem(OPT_OUT_KEY) === 'reload') return '?rxswitch=reload is set for this tab'

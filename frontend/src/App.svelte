@@ -74,7 +74,7 @@
   import { fade, fly, scale } from "svelte/transition";
   import copy from "copy-to-clipboard";
   import { withRx, rx } from "./lib/rx";
-  import { goToReceiver, receiverLinkClick, onBeforeRxSwitch, allowInPlaceSwitch } from "./lib/rxSwitch.js";
+  import { goToReceiver, receiverLinkClick, onBeforeRxSwitch } from "./lib/rxSwitch.js";
   import { AprsMap } from "./lib/aprsMap.js";
   import HfdlPanel from "./lib/HfdlPanel.svelte";
   import DscPanel from "./lib/DscPanel.svelte";
@@ -175,6 +175,7 @@
   import sstvSplashUrl from "./assets/SSTV.png";
   import DiversityPanel from "./lib/DiversityPanel.svelte";
   import { ConnectionRefused } from "./refused.js";
+  import { startIdleWatch } from "./lib/idleWatch.js";
   import {
     init,
     audio,
@@ -234,15 +235,6 @@
   import VideoAreaSelector from "./lib/VideoAreaSelector.svelte";
   import { connectCatSyncAny, buildDefaultSources } from "./lib/catsync.js";
   import CatUsbPanel from "./lib/CatUsbPanel.svelte";
-  import RigPanel from "./lib/RigPanel.svelte";
-  import FtxTxPanel from "./lib/FtxTxPanel.svelte";
-  import DigiTxPanel from "./lib/DigiTxPanel.svelte";
-  import RadeTxPanel from "./lib/RadeTxPanel.svelte";
-  import { startRigRemoteSync } from "./lib/rigRemoteSync.js";
-  import SstvTxPanel from "./lib/SstvTxPanel.svelte";
-  import WsprTxPanel from "./lib/WsprTxPanel.svelte";
-  import Js8TxPanel from "./lib/Js8TxPanel.svelte";
-  import FaxTxPanel from "./lib/FaxTxPanel.svelte";
   import RigScopeStrip from "./lib/RigScopeStrip.svelte";
   import {
     findRigPreset,
@@ -779,6 +771,8 @@
         catRigHz = freqHz;
         catRigMode = mode;
         if (!catSyncEnabled) return;
+        // Turning the rig's knob is using the receiver (Time Limiter).
+        if (freqChanged || modeChanged) _idlePoke();
         catApplyRigToPage(freqHz, mode, freqChanged, modeChanged);
       },
       onFilter: (low, high) => {
@@ -2546,11 +2540,10 @@
   onDestroy(() => clearInterval(_receiverListTimer));
 
   // Another receiver of this station opens in place, without a page reload
-  // (lib/rxSwitch.js), except on a Rigstation, whose page drives the radio.
+  // (lib/rxSwitch.js).
   // Before the page is taken down: the last view of this receiver is saved
   // (pagehide does not fire), and the decoder and the mode identifier are
   // switched off so none of their workers outlive the page.
-  $: allowInPlaceSwitch(!rigStation);
   onDestroy(
     onBeforeRxSwitch(() => {
       try { saveRxView(); } catch (e) {}
@@ -7560,7 +7553,6 @@
 
     // If m is close to current frequency (< 1000 Hz), it's wheel - don't recalculate!
     // If m is far from current frequency (> 1000 Hz), it's click - recalculate!
-    // (a finger drag on the Rigstation's phone page follows the finger: no snap)
     const isWheel = frequencyChange < 1000 || !!passband.detail.drag;
 
     if (!isWheel) {
@@ -7644,8 +7636,6 @@
   // Entering new frequency into the textbox
   function handleFrequencyChange(event) {
     const frequencyHz = event.detail;
-    // Rig station: outside the scope's span the rig itself has to move.
-    if (rigRetune(frequencyHz)) return;
 
     // CAT sync, Phantom -> rig (TCI): only when "CAT Sync" is switched on, and
     // only when this change did not come from the rig itself (no echo).
@@ -8254,8 +8244,7 @@
   // waterfall's local SNR under 3 dB); with a station on frequency the
   // squelch stays open until it goes quiet, then the threshold is set, so
   // nobody already heard is muted. Leaving FM switches it off again unless
-  // the listener has touched SQ since. Not on the Rigstation pages (the
-  // radio has its own squelch).
+  // the listener has touched SQ since.
   let _fmAutoSqTimer = null;
   let _fmAutoSqOn = false; // the squelch is on because FM turned it on
   let _fmAutoSqWait = 0;
@@ -8294,7 +8283,7 @@
   function _fmAutoSquelch(mode) {
     const prev = _fmPrevDemod;
     _fmPrevDemod = mode;
-    if (rigStation || !audio || mode === prev) return;
+    if (!audio || mode === prev) return;
     if (mode === "FM") {
       if (squelchEnable) return; // already on: the listener's own threshold stays
       if (_fmAutoSqTimer) clearTimeout(_fmAutoSqTimer);
@@ -8664,18 +8653,14 @@
       ? Number(audio.analog_smeter_offset)
       : 0;
     powerDb += analogSmeterOffset;
-    // Rig station (Desktop PhantomSDR+ with the transceiver as the receiver):
-    // the power already IS the rig's own meter in dBm, so no visual gain and
-    // no display offset - the meters must read what the rig reads.
-    const rigMeter = !!(audio && audio.settings && audio.settings.rig_station);
-    const visualGain = rigMeter ? 1.0 : 1.1; // 👈 every 0.10 = 5 dbm
+    const visualGain = 1.1; // 👈 every 0.10 = 5 dbm
     const minDb = -130;
     powerDb = minDb + (powerDb - minDb) * visualGain;
     // Same dBm without visualGain, for getRadioState().
     smeterDbmFlat = audio.getPowerDb() + analogSmeterOffset;
     try {
       // SMeterDigital/SMeterAnalog print _lastPowerDb + 5 (VISUAL_DBM_OFFSET).
-      window._lastPowerDb = rigMeter ? powerDb - 5 : powerDb;
+      window._lastPowerDb = powerDb;
       // The dBm every meter prints (_lastPowerDb + their 5 dB display offset);
       // the needle and the bars go to this figure on their printed scales.
       smeterShownDbm = window._lastPowerDb + 5;
@@ -9131,102 +9116,6 @@
     copy(link);
   }
 
-  // True on a Desktop PhantomSDR+ rig station (server settings.rig_station).
-  let rigStation = false;
-  // A rig station opened over the network (a browser, not the Desktop app):
-  // the page keeps itself and the rig in step (lib/rigRemoteSync.js).
-  let _rigRemoteSyncStop = null;
-  $: if (rigStation && !_rigRemoteSyncStop && typeof navigator !== "undefined" && !/Electron\//.test(navigator.userAgent)) {
-    _rigRemoteSyncStop = startRigRemoteSync();
-  }
-  // Rig station: a frequency outside the span this page was given (the rig
-  // scope's edges) is sent to the rig instead - over CI-V by the Desktop app's
-  // local server - with this band plan's mode for it. The rig's scope then
-  // moves and the server reloads the page on the new span, at the rig's new
-  // frequency. Returns true when it took the request. One at a time: the
-  // rig sync echoes the new frequency back before the reload.
-  let _rigRetuneUntil = 0;
-  let _rigWidened = false;
-  function rigRetune(hz) {
-    if (!rigStation || !audio || !Number.isFinite(audio.baseFreq)) return false;
-    const f = Math.round(Number(hz));
-    if (!Number.isFinite(f) || f <= 0) return false;
-    const lo = audio.baseFreq, hi = audio.baseFreq + audio.totalBandwidth;
-    if (f >= lo && f <= hi) return false;
-    const now = Date.now();
-    if (now < _rigRetuneUntil) return true;
-    _rigRetuneUntil = now + 4000;
-    fetch("/rig/set", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key: "tune", value: f, mode: _bandDefaultModeAt(f) }),
-    }).catch(() => { _rigRetuneUntil = 0; });
-    return true;
-  }
-
-  function _rigSaveResume() {
-    if (!rigStation) return;
-    try {
-      sessionStorage.setItem("rigResume", JSON.stringify({
-        t: Date.now(), dec: decoderOn ? selectedDecoder : null,
-      }));
-    } catch (_) {}
-  }
-  function _rigResumeDecoder() {
-    let j = null;
-    try {
-      j = JSON.parse(sessionStorage.getItem("rigResume") || "null");
-      sessionStorage.removeItem("rigResume");
-    } catch (_) { return; }
-    if (!j || !j.dec || j.dec === "none" || Date.now() - j.t > 30000) return;
-    // After the page has settled on the rig's frequency and mode.
-    setTimeout(() => {
-      selectedDecoder = j.dec;
-      decoderOn = true;
-      activateSelectedDecoder();
-    }, 800);
-  }
-
-  // Rig station: the radio's FIL1/2/3 in the IF Filters popup (the RIG panel
-  // has them too). Read while the popup is open; a click switches the radio,
-  // and the rig sync then carries its new width to the passband.
-  let rigFil = { filter: null, bw: null };
-  let _rigFilTimer = null;
-  async function _rigFilPoll() {
-    try {
-      const j = await (await fetch("/rig/state", { cache: "no-store" })).json();
-      rigFil = { filter: j.filter ?? null, bw: (j.rig && j.rig.bw) || null };
-    } catch (_) {}
-  }
-  $: if (rigStation && showIFPopup) {
-    if (!_rigFilTimer) { _rigFilPoll(); _rigFilTimer = setInterval(_rigFilPoll, 1500); }
-  } else if (_rigFilTimer) {
-    clearInterval(_rigFilTimer);
-    _rigFilTimer = null;
-  }
-  async function rigSetFil(f) {
-    rigFil = { ...rigFil, filter: f };
-    try {
-      await fetch("/rig/set", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: "filter", value: f }),
-      });
-    } catch (_) {}
-    setTimeout(_rigFilPoll, 400);
-  }
-
-  // The rig panel spans exactly what the control panels row below it spans
-  // (#middle-column, wider than the column both sit in and centred in it).
-  function matchNextWidth(node) {
-    const next = node.nextElementSibling;
-    if (!next) return {};
-    const apply = () => { node.style.width = next.getBoundingClientRect().width + "px"; };
-    const ro = new ResizeObserver(apply);
-    ro.observe(next);
-    apply();
-    return { destroy: () => ro.disconnect() };
-  }
   let bookmarks = writable([]);
   let newBookmarkName = "";
   let newBookmarkLabel = "";
@@ -9790,6 +9679,32 @@
   // its per-IP limit. Nothing is retried in that case (see audio.js), so the
   // page has to say why instead of sitting half-initialised forever.
   let connectionRefused = "";
+  // Time Limiter (lib/idleWatch.js): idleWarnLeft counts down the seconds the
+  // receiver gave in its warning (0 = no warning shown); idleClosedReason is
+  // set once it has disconnected this page for inactivity.
+  let idleWatch = null;
+  let idleWarnLeft = 0;
+  let _idleWarnTimer = null;
+  let idleClosedReason = "";
+  function _idlePoke() {
+    try { idleWatch && idleWatch.poke(); } catch (e) {}
+  }
+  function _idleClearWarn() {
+    idleWarnLeft = 0;
+    if (_idleWarnTimer) { clearInterval(_idleWarnTimer); _idleWarnTimer = null; }
+  }
+  function _idleShowWarn(secs) {
+    _idleClearWarn();
+    idleWarnLeft = Math.max(1, Math.round(secs));
+    _idleWarnTimer = setInterval(() => {
+      if (idleWarnLeft > 1) idleWarnLeft -= 1;
+      else _idleClearWarn();
+    }, 1000);
+  }
+  onDestroy(() => {
+    _idleClearWarn();
+    try { idleWatch && idleWatch.stop(); } catch (e) {}
+  });
   onMount(async () => {
     // The audio socket ending mid-session — a kick, the server stopping, the
     // network going — is the end of this session: nothing reopens it. The
@@ -9799,6 +9714,12 @@
     audio.onConnectionChange = (state) => {
       if (state === "connected") return;
       try { waterfall.stop(); } catch (e) {}
+      try { idleWatch && idleWatch.stop(); } catch (e) {}
+      _idleClearWarn();
+      // The Time Limiter's close is the one ending that says why, so the
+      // listener knows they can simply connect again (a kick stays silent).
+      if (state === "refused" && audio.idleTimedOut)
+        idleClosedReason = audio.refusedReason || "no activity for too long";
     };
     loadWaterfallDirection();
     startTopFrequencyBarSync();
@@ -9831,6 +9752,12 @@
       }
       throw e;
     }
+
+    // Time Limiter: report real use of the page to the receiver.
+    idleWatch = startIdleWatch(audio, {
+      onWarn: (secs) => _idleShowWarn(secs),
+      onClear: () => _idleClearWarn(),
+    });
 
     // Start geo label polling for waterfall client pills
     await _fetchClientGeo();
@@ -9882,8 +9809,6 @@
     showUsernameInput = isAnonymousName(username);
 
     demodulation = audio.settings.defaults.modulation;
-    // Desktop PhantomSDR+ "rig station": the transceiver is the receiver.
-    rigStation = !!audio.settings.rig_station;
 
     const updateParameters = (linkParameters) => {
       frequencyInputComponent.setFrequency(linkParameters.frequency);
@@ -9927,13 +9852,6 @@
     const linkParameters = parseLink(location.search.slice(1));
     updateParameters(linkParameters);
     applyArrival(linkParameters);
-    // Rig station: the page reloads whenever the rig's scope span changes
-    // (band change, a preset on another band). Keep the running decoder
-    // across that reload.
-    if (rigStation) {
-      window.addEventListener("pagehide", _rigSaveResume);
-      _rigResumeDecoder();
-    }
 
     // Refresh all the controls to the initial value
     updatePassband();
@@ -9952,11 +9870,6 @@
     // Push the buffer setting into the engine too. Without this the control
     // showed a value that had never been applied, and on a handset the x2
     // default above would not have taken effect at all.
-    // A rig station (Desktop PhantomSDR+) starts at x2: its audio comes from
-    // the transceiver's sound card through the app, and on Windows it arrives
-    // less evenly than a server's stream - a 20 ms cushion left short regular
-    // gaps there, x2 removed them.
-    if (rigStation && audioBufferDelay < 2) audioBufferDelay = 2;
     handleAudioBufferDelayMove(audioBufferDelay);
     updateLink();
 
@@ -10109,6 +10022,9 @@
       if (!isFinite(f)) return false;
       if (!frequencyInputComponent || !frequencyInputComponent.setFrequency)
         return false;
+      // A rig knob through the CATsync Tool counts as using the receiver.
+      if (frequencyInputComponent.getFrequency &&
+          frequencyInputComponent.getFrequency() !== Math.round(f)) _idlePoke();
       frequencyInputComponent.setFrequency(Math.round(f));
       // handleFrequencyChange reports the change to the CATsync Tool itself.
       handleFrequencyChange({ detail: Math.round(f) });
@@ -10129,25 +10045,6 @@
     // after catsync_setMode, which resets the passband to the mode default.
     window.catsync_getBandwidth = function () {
       if (!audio || !audio.getAudioRange) return null;
-      // Rig station: an Icom keeps a narrow SSB filter centred on 1500 Hz,
-      // while a decoder's passband sits around its own tones (e.g. 1000 Hz
-      // for RTTY), so sending only the width would filter the tones away.
-      // While a decoder owns the receiver in USB/LSB the rig stays wide
-      // (3 kHz, once) and the width is not synced; the decoders filter for
-      // themselves. CW is fine: the rig centres CW filters on the pitch.
-      if (rigStation && _decoderOwnsReceiver() &&
-          (demodulation === "USB" || demodulation === "LSB")) {
-        if (!_rigWidened) {
-          _rigWidened = true;
-          fetch("/rig/set", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: "width", value: 3000 }),
-          }).catch(() => {});
-        }
-        return null;
-      }
-      _rigWidened = false;
       const [l, , r] = audio.getAudioRange().map(FFTOffsetToFrequency);
       return Math.round(r - l);
     };
@@ -10686,7 +10583,6 @@
   // change): the step whose span is nearest to it, on the same scale as
   // _zoomHalfSpan, so the next slider move zooms on from the band instead
   // of from the whole receiver. Only the slider moves: the view stays.
-  // (Rigstation and the receiver page alike.)
   function _syncZoomSliderToView(l, r) {
     if (!waterfall || !(r > l)) return;
     const full = waterfall.waterfallMaxSize / 2;
@@ -10841,14 +10737,6 @@
   function handleBandChange(newBand) {
     if (newBand === currentBand) forgetBandFrequency(bandArray[newBand]);   // second click: back to the band default
     const rememberedFreq = rememberedBandFrequency(bandArray[newBand]);
-    // Rig station: another band means retuning the rig (the page reloads on
-    // the rig's new scope span); the same place this page would have chosen.
-    if (rigStation) {
-      const b = bandArray[newBand];
-      const target = Number(rememberedFreq) || Number(b.initFreq) ||
-        (Number(b.startFreq) + Number(b.endFreq)) / 2;
-      if (rigRetune(target)) return;
-    }
     let centerFreq = parseFloat(
       (bandArray[newBand].endFreq - bandArray[newBand].startFreq) / 2 +
         bandArray[newBand].startFreq,
@@ -11265,7 +11153,7 @@
     // Prevent mouseup event from firing
     waterfallDragTotal += 2;
   }
-  // On a phone (the receiver page and the Rigstation alike): the tuned
+  // On a phone: the tuned
   // frequency stays in the middle of the view. Every change of frequency (a tap, digits, a band, the rig's own
   // knob) slides the view, same width, so the passband is centred (not past
   // the receiver's edges); a finger drag on the waterfall or on the strips
@@ -11695,6 +11583,45 @@
     on:enter={commitFreqKeypad}
     on:close={() => (showFreqKeypad = false)}
   />
+{/if}
+
+{#if idleWarnLeft > 0 && !idleClosedReason}
+  <div
+    class="fixed left-1/2 top-4 z-[9998] -translate-x-1/2 rounded-lg border border-yellow-600 bg-custom-dark px-5 py-3 text-center text-gray-200 shadow-xl"
+    role="alert"
+  >
+    <p class="mb-2 text-sm">
+      Are you still there? This receiver disconnects inactive listeners in
+      {idleWarnLeft} s.
+    </p>
+    <button title="Stay connected"
+      class="rounded bg-gray-700 px-4 py-1 text-sm hover:bg-gray-600"
+      on:click={_idlePoke}>I'm here</button
+    >
+  </div>
+{/if}
+
+{#if idleClosedReason}
+  <div
+    class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4"
+  >
+    <div
+      class="max-w-md rounded-lg border border-gray-600 bg-custom-dark p-6 text-center text-gray-200 shadow-xl"
+      role="alertdialog"
+    >
+      <h2 class="mb-3 text-lg font-semibold">Disconnected</h2>
+      <p class="mb-4 text-sm">
+        This receiver disconnected you after {idleClosedReason.replace(/^no activity for /, "")} without activity.
+      </p>
+      <p class="mb-4 text-xs text-gray-400">
+        You can connect again at any time.
+      </p>
+      <button title="Load the page and connect again"
+        class="rounded bg-gray-700 px-4 py-2 text-sm hover:bg-gray-600"
+        on:click={() => window.location.reload()}>Connect again</button
+      >
+    </div>
+  </div>
 {/if}
 
 {#if connectionRefused}
@@ -13037,13 +12964,6 @@ Shift + Ctrl + Wheel = snap to .00 KHz"
                 </div>
               </div>
 
-              {#if rigStation}
-                <div class="flex rounded pt-2 pb-0.5" style="box-sizing: border-box; flex-shrink: 0;" use:matchNextWidth>
-                  <div class="px-6 py-4 flex-1 bg-gray-800 border border-gray-700 rounded-lg screw-panel">
-                    <RigPanel />
-                  </div>
-                </div>
-              {/if}
 
               <!-- Audio Begins -->
 
@@ -14273,7 +14193,7 @@ Slider: share of denoised audio, the rest is the original"
                                     : 'grid-cols-4 sm:grid-cols-7'} gap-2 w-full max-w-md"
                                 >
                                   {#each modeButtons as mode}
-                                    <button title={MODE_TITLES[mode]}
+                                    <button title={MODE_TITLES[mode]} aria-pressed={demodulation === mode}
                                       class="retro-button {mode === 'QUAM' &&
                                       cquamPilotDetected
                                         ? 'text-green-400 font-bold'
@@ -14313,7 +14233,7 @@ Slider: share of denoised audio, the rest is the original"
                                       key
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
-                                      title={mode === "RADE2" ? "Start the RADE V2 (beta) decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                                      title={mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
                                       on:click={() => launchRadeDecoder(mode)}
                                     >
                                       {label}
@@ -14512,28 +14432,6 @@ Slider: share of denoised audio, the rest is the original"
                                     {/each}
                                   </div>
                                 </div>
-                                <!-- Rig station: the radio's own FIL1/FIL2/FIL3 -->
-                                {#if rigStation}
-                                  <div class="w-full mt-4 border-t border-gray-600 pt-3">
-                                    <div class="flex items-center justify-between mb-2">
-                                      <span class="text-gray-400 text-xs">Radio filter</span>
-                                      <span class="value-display text-gray-300 text-xs whitespace-nowrap">
-                                        {#if rigFil.bw}{rigFil.bw >= 1000 ? (rigFil.bw / 1000).toFixed(1) + " kHz" : rigFil.bw + " Hz"}{:else}&nbsp;{/if}
-                                      </span>
-                                    </div>
-                                    <div class="grid grid-cols-3 gap-2">
-                                      {#each [1, 2, 3] as f}
-                                        <button
-                                          class="retro-button text-sm text-white font-bold h-8 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {rigFil.filter === f
-                                            ? 'bg-blue-600 pressed scale-95'
-                                            : 'bg-gray-700 hover:bg-gray-600'}"
-                                          title="The radio's FIL{f}"
-                                          on:click={() => rigSetFil(f)}
-                                        >FIL{f}</button>
-                                      {/each}
-                                    </div>
-                                  </div>
-                                {/if}
                                 <!-- IF Filter bandwidth slider -->
                                 <div
                                   class="w-full mt-4 border-t border-gray-600 pt-3"
@@ -15150,9 +15048,6 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </div>
                       <FtxSpectrum {audio} />
-                      {#if rigStation && (ft8Enabled || ft4Enabled)}
-                        <FtxTxPanel mode={ft4Enabled ? "FT4" : "FT8"} />
-                      {/if}
                       <div
                         class="flex items-center gap-2 text-xs text-gray-300 mb-1"
                       >
@@ -15365,9 +15260,6 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
-                    {#if rigStation}
-                    <Js8TxPanel submode={js8Submode} />
-                  {/if}
                   {/if}
 
                   <!-- CW Decoder Window -->
@@ -15575,9 +15467,6 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
-                    {#if rigStation}
-                    <WsprTxPanel />
-                  {/if}
                   {/if}
 
                   <!-- HF FAX / WEFAX Decoder Panel -->
@@ -15885,9 +15774,6 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </p>
                     </div>
-                    {#if rigStation}
-                    <FaxTxPanel />
-                  {/if}
                   {/if}
                   <!-- END HF FAX Panel -->
 
@@ -16000,9 +15886,6 @@ Slider: share of denoised audio, the rest is the original"
                         ></canvas>
                       </div>
                     </div>
-                    {#if rigStation}
-                    <SstvTxPanel />
-                  {/if}
                   {/if}
 
                   <!-- ── NAVTEX / SITOR-B Decoder Panel ───────────────────── -->
@@ -16260,7 +16143,7 @@ Slider: share of denoised audio, the rest is the original"
                                 : 'bg-yellow-400 animate-pulse'
                               : 'bg-red-500'}"
                           ></span>
-                          RADE {radeVersion === 2 ? "V2 (beta)" : "v1"} &nbsp;·&nbsp; {demodulation === "RADEL"
+                          RADE {radeVersion === 2 ? "V2" : "v1"} &nbsp;·&nbsp; {demodulation === "RADEL"
                             ? "RADEL (LSB)"
                             : demodulation === "RADE2"
                             ? "RADE2 (USB)"
@@ -16339,7 +16222,7 @@ Slider: share of denoised audio, the rest is the original"
 
                       <!-- Hint -->
                       <p class="text-gray-500 text-xs mt-2 leading-relaxed">
-                        FreeDV RADE {radeVersion === 2 ? "V2 (beta)" : "v1"} · decoded server-side by
+                        FreeDV RADE {radeVersion === 2 ? "V2" : "v1"} · decoded server-side by
                         <code class="text-gray-400">rade_helper.py</code> →
                         <code class="text-gray-400">{radeVersion === 2 ? "rade_c radae_rx --v2" : "radae_rxe.py"}</code> →
                         <code class="text-gray-400">lpcnet_demo</code><br />
@@ -16357,10 +16240,6 @@ Slider: share of denoised audio, the rest is the original"
                         >.
                       </p>
 
-                      <!-- Rig station: RADE voice transmit (recording or live) -->
-                      {#if rigStation}
-                        <RadeTxPanel version={radeVersion} />
-                      {/if}
                       <!-- FreeDV Reporter toggle -->
                       <div class="mt-3 flex items-center justify-end gap-2">
                         <button title={"Live list of FreeDV stations\n(qso.freedv.org)"}
@@ -16521,10 +16400,6 @@ Slider: share of denoised audio, the rest is the original"
                         {#key fskInServices}
                         <AlePanel embedded bind:this={alePanelRef} scope={fskInServices ? "util" : "ham"} dialKhz={Number(frequency) || 0} onTune={aleTune} />
                         {/key}
-                        <!-- Rig station: ALE soundings and calls (amateur net only, not SERVICES) -->
-                        {#if rigStation && !fskInServices}
-                          <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
-                        {/if}
                       {:else}
                       <!-- Broadcast schedule countdown -->
                       {#if fskScheduleRows.length > 0}
@@ -17376,10 +17251,6 @@ Slider: share of denoised audio, the rest is the original"
                       </div>
                       {/if}
 
-                      <!-- Rig station: transmit in the FLDIGI window's mode, on its frequency -->
-                      {#if rigStation && fskEnabled && !fskAsService}
-                        <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
-                      {/if}
 
                       <!-- APRS map: right under the decoded text, the same
                            width and height, minimisable to its title bar. -->
@@ -18268,8 +18139,7 @@ Slider: share of denoised audio, the rest is the original"
               </div>
             </div>
 
-            <!-- No chat on a rig station: nobody else is on it. -->
-            {#if siteChatEnabled && !rigStation}
+            {#if siteChatEnabled}
               <!--Beginn of Chatbox -->
               <!--To disable Chatbox: Delte Code from here to .. -->
 
@@ -18881,13 +18751,6 @@ Slider: share of denoised audio, the rest is the original"
                 </div>
               </div>
 
-              {#if rigStation}
-                <div class="flex rounded pt-2 pb-0.5" style="box-sizing: border-box; flex-shrink: 0;" use:matchNextWidth>
-                  <div class="px-6 py-4 flex-1 bg-gray-800 border border-gray-700 rounded-lg screw-panel">
-                    <RigPanel />
-                  </div>
-                </div>
-              {/if}
 
               <!-- Audio Begins -->
 
@@ -19354,7 +19217,7 @@ Slider: share of denoised audio, the rest is the original"
                                     : 'grid-cols-4 sm:grid-cols-7'} gap-2 w-full max-w-md"
                                 >
                                   {#each modeButtons as mode}
-                                    <button title={MODE_TITLES[mode]}
+                                    <button title={MODE_TITLES[mode]} aria-pressed={demodulation === mode}
                                       class="retro-button {mode === 'QUAM' &&
                                       cquamPilotDetected
                                         ? 'text-green-400 font-bold'
@@ -19394,7 +19257,7 @@ Slider: share of denoised audio, the rest is the original"
                                       key
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
-                                      title={mode === "RADE2" ? "Start the RADE V2 (beta) decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                                      title={mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
                                       on:click={() => launchRadeDecoder(mode)}
                                     >
                                       {label}
@@ -19593,28 +19456,6 @@ Slider: share of denoised audio, the rest is the original"
                                     {/each}
                                   </div>
                                 </div>
-                                <!-- Rig station: the radio's own FIL1/FIL2/FIL3 -->
-                                {#if rigStation}
-                                  <div class="w-full mt-4 border-t border-gray-600 pt-3">
-                                    <div class="flex items-center justify-between mb-2">
-                                      <span class="text-gray-400 text-xs">Radio filter</span>
-                                      <span class="value-display text-gray-300 text-xs whitespace-nowrap">
-                                        {#if rigFil.bw}{rigFil.bw >= 1000 ? (rigFil.bw / 1000).toFixed(1) + " kHz" : rigFil.bw + " Hz"}{:else}&nbsp;{/if}
-                                      </span>
-                                    </div>
-                                    <div class="grid grid-cols-3 gap-2">
-                                      {#each [1, 2, 3] as f}
-                                        <button
-                                          class="retro-button text-sm text-white font-bold h-8 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {rigFil.filter === f
-                                            ? 'bg-blue-600 pressed scale-95'
-                                            : 'bg-gray-700 hover:bg-gray-600'}"
-                                          title="The radio's FIL{f}"
-                                          on:click={() => rigSetFil(f)}
-                                        >FIL{f}</button>
-                                      {/each}
-                                    </div>
-                                  </div>
-                                {/if}
                                 <!-- IF Filter bandwidth slider -->
                                 <div
                                   class="w-full mt-4 border-t border-gray-600 pt-3"
@@ -20686,9 +20527,6 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </div>
                       <FtxSpectrum {audio} />
-                      {#if rigStation && (ft8Enabled || ft4Enabled)}
-                        <FtxTxPanel mode={ft4Enabled ? "FT4" : "FT8"} />
-                      {/if}
                       <div
                         class="flex items-center gap-2 text-xs text-gray-300 mb-1"
                       >
@@ -20901,9 +20739,6 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
-                    {#if rigStation}
-                    <Js8TxPanel submode={js8Submode} />
-                  {/if}
                   {/if}
 
                   <!-- CW Decoder Window -->
@@ -21111,9 +20946,6 @@ Slider: share of denoised audio, the rest is the original"
                         {/if}
                       </div>
                     </div>
-                    {#if rigStation}
-                    <WsprTxPanel />
-                  {/if}
                   {/if}
 
                   <!-- HF FAX / WEFAX Decoder Panel -->
@@ -21421,9 +21253,6 @@ Slider: share of denoised audio, the rest is the original"
                         >
                       </p>
                     </div>
-                    {#if rigStation}
-                    <FaxTxPanel />
-                  {/if}
                   {/if}
                   <!-- END HF FAX Panel -->
 
@@ -21536,9 +21365,6 @@ Slider: share of denoised audio, the rest is the original"
                         ></canvas>
                       </div>
                     </div>
-                    {#if rigStation}
-                    <SstvTxPanel />
-                  {/if}
                   {/if}
 
                   <!-- ── NAVTEX / SITOR-B Decoder Panel ───────────────────── -->
@@ -21796,7 +21622,7 @@ Slider: share of denoised audio, the rest is the original"
                                 : 'bg-yellow-400 animate-pulse'
                               : 'bg-red-500'}"
                           ></span>
-                          RADE {radeVersion === 2 ? "V2 (beta)" : "v1"} &nbsp;·&nbsp; {demodulation === "RADEL"
+                          RADE {radeVersion === 2 ? "V2" : "v1"} &nbsp;·&nbsp; {demodulation === "RADEL"
                             ? "RADEL (LSB)"
                             : demodulation === "RADE2"
                             ? "RADE2 (USB)"
@@ -21875,7 +21701,7 @@ Slider: share of denoised audio, the rest is the original"
 
                       <!-- Hint -->
                       <p class="text-gray-500 text-xs mt-2 leading-relaxed">
-                        FreeDV RADE {radeVersion === 2 ? "V2 (beta)" : "v1"} · decoded server-side by
+                        FreeDV RADE {radeVersion === 2 ? "V2" : "v1"} · decoded server-side by
                         <code class="text-gray-400">rade_helper.py</code> →
                         <code class="text-gray-400">{radeVersion === 2 ? "rade_c radae_rx --v2" : "radae_rxe.py"}</code> →
                         <code class="text-gray-400">lpcnet_demo</code><br />
@@ -21893,10 +21719,6 @@ Slider: share of denoised audio, the rest is the original"
                         >.
                       </p>
 
-                      <!-- Rig station: RADE voice transmit (recording or live) -->
-                      {#if rigStation}
-                        <RadeTxPanel version={radeVersion} />
-                      {/if}
                       <!-- FreeDV Reporter toggle -->
                       <div class="mt-3 flex items-center justify-end gap-2">
                         <button title={"Live list of FreeDV stations\n(qso.freedv.org)"}
@@ -22057,10 +21879,6 @@ Slider: share of denoised audio, the rest is the original"
                         {#key fskInServices}
                         <AlePanel embedded bind:this={alePanelRef} scope={fskInServices ? "util" : "ham"} dialKhz={Number(frequency) || 0} onTune={aleTune} />
                         {/key}
-                        <!-- Rig station: ALE soundings and calls (amateur net only, not SERVICES) -->
-                        {#if rigStation && !fskInServices}
-                          <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
-                        {/if}
                       {:else}
                       <!-- Broadcast schedule countdown -->
                       {#if fskScheduleRows.length > 0}
@@ -22912,10 +22730,6 @@ Slider: share of denoised audio, the rest is the original"
                       </div>
                       {/if}
 
-                      <!-- Rig station: transmit in the FLDIGI window's mode, on its frequency -->
-                      {#if rigStation && fskEnabled && !fskAsService}
-                        <DigiTxPanel getCfg={_fskEffectiveConfig} variant={fskVariant} {pskMode} />
-                      {/if}
 
                       <!-- APRS map: right under the decoded text, the same
                            width and height, minimisable to its title bar. -->
@@ -23377,8 +23191,7 @@ Slider: share of denoised audio, the rest is the original"
               </div>
             </div>
 
-            <!-- No chat on a rig station: nobody else is on it. -->
-            {#if siteChatEnabled && !rigStation}
+            {#if siteChatEnabled}
               <!--Beginn of Chatbox -->
               <!--To disable Chatbox: Delte Code from here to .. -->
 

@@ -1,5 +1,4 @@
 import { createDecoder, firdes_kaiser_lowpass } from './lib/wrappers'
-import { countBytes } from './lib/netStats.js'
 import { DiversityCombiner } from './diversity'
 import { RemoteSource } from './remoteSource'
 import { KiwiSource } from './kiwiSource'
@@ -7,7 +6,7 @@ import { UberSource } from './uberSource'
 import { WebSdrSource } from './webSdrSource'
 import { sideServiceBase, sideServiceWhere } from './lib/sideService'
 import { siteRade, siteDrm } from './siteInfo.js'
-import { ConnectionRefused, isRefusal, isKick, defaultReason } from './refused'
+import { ConnectionRefused, isRefusal, isKick, isIdle, defaultReason } from './refused'
 import { loadRnnoise, RNNOISE_FRAME, RNNOISE_RATE, RNNOISE_DELAY } from './lib/rnnoise'
 // Opus ML decoder — loaded ON DEMAND, not at startup.
 //
@@ -123,18 +122,6 @@ import { js8Period, js8CaptureSamples,
 // ── Decoder Web Worker ────────────────────────────────────────────────────
 // All heavy decoding (FT8, FT4, WSPR) runs off the main thread so audio
 // playback and the UI never freeze at slot boundaries.
-// Rig station audio: packet.data is Float32 mono bytes (see _buildDecoder).
-class PcmPassDecoder {
-  decode(encoded) {
-    if (!encoded || !encoded.byteLength) return new Float32Array(0);
-    const n = Math.floor(encoded.byteLength / 4);
-    const out = new Float32Array(n);
-    out.set(new Float32Array(encoded.buffer.slice(encoded.byteOffset, encoded.byteOffset + n * 4)));
-    return out;
-  }
-  free() {}
-}
-
 const _decoderWorker = new Worker(
   new URL('./decoder.worker.js', import.meta.url),
   { type: 'module' }
@@ -1414,6 +1401,7 @@ _handleSocketTerminal(kind, evt) {
   if (refused) {
     this.refusedCode   = evt.code
     this.kicked        = isKick(evt)
+    this.idleTimedOut  = isIdle(evt)
     this.refusedReason = (evt.reason || defaultReason(evt.code))
     this._stopped = true
   }
@@ -3194,12 +3182,7 @@ setAGC(newAGCSpeed) {
       this.decoder = null;
     }
 
-    if (codec === 'pcm') {
-      // Rig station (Desktop PhantomSDR+): the local stand-in server sends the
-      // transceiver's own audio as plain Float32 mono at audio_max_sps, already
-      // at the level the decoders expect. No codec, no resampling.
-      this.decoder = new PcmPassDecoder();
-    } else if (codec === 'opus') {
+    if (codec === 'opus') {
       // Use WASM-based Opus ML decoder for raw Opus frames.  Build it at the
       // current channel count (2 for C-QUAM) up front so we don't create a mono
       // decoder and immediately rebuild it stereo via setChannels().
@@ -3309,7 +3292,7 @@ setAGC(newAGCSpeed) {
   // stereo is active, the configured default — normally FLAC — otherwise).
   // No-op if the codec is unchanged.  A brief audio gap at the swap is expected.
   switchCodec(codec) {
-    const c = (codec === 'opus') ? 'opus' : (codec === 'pcm') ? 'pcm' : 'flac';
+    const c = (codec === 'opus') ? 'opus' : 'flac';
     if (!this.settings) this.settings = {};
     if (this.settings.audio_compression === c) return;
     if (!this.audioCtx) {
@@ -4124,7 +4107,6 @@ setAGC(newAGCSpeed) {
   }
 
   socketMessage(event) {
-    countBytes('audio', event.data)
     // Arrival time before any work, so decode cost does not count as jitter.
     this._arrivalAt = performance.now() / 1000;
     if (event.data instanceof ArrayBuffer) {
@@ -4214,7 +4196,21 @@ setAGC(newAGCSpeed) {
       }
 
       this.decode(packet.data, packet.scale);
+    } else if (typeof event.data === 'string') {
+      // Text frames after basic_info: the Time Limiter's warning,
+      // {"idle":{"warn":<seconds left>,"limit":<seconds>}} (src/websocket.cpp
+      // idle_sweep). Anything else is ignored, as before.
+      let msg = null
+      try { msg = JSON.parse(event.data) } catch (_) {}
+      if (msg && msg.idle && typeof this.onIdleNotice === 'function') {
+        try { this.onIdleNotice(msg.idle) } catch (e) { console.warn('[Audio] onIdleNotice threw:', e) }
+      }
     }
+  }
+
+  // Time Limiter: the listener used the page (lib/idleWatch.js decides when).
+  sendActivity() {
+    this._safeSend({ cmd: 'activity' })
   }
 
   // scale: the packet's "scale" label -- the server sends mono FLAC at that
@@ -5438,13 +5434,6 @@ _updateCTCSSGate(rawPcm) {
   _ftxRenderSpot(mode, message, baseLocation) {
     const row = document.createElement('div');
     row.classList.add('glass-message', 'ftx-grid', 'p-2', 'rounded-lg', 'text-sm');
-    // For the rig station's reply-on-double-click.
-    row.dataset.ftxText = message.text || '';
-    row.dataset.ftxSnr = Number.isFinite(message.snr) ? String(Math.round(message.snr)) : '';
-    row.dataset.ftxFreq = Number.isFinite(message.freq) ? String(Math.round(message.freq)) : '';
-    row.dataset.ftxSlot = String(this._ftxCurSlot || 0);
-    row.dataset.ftxMode = mode;
-
     const cell = (classes, text) => {
       const d = document.createElement('div');
       if (classes) d.classList.add(...classes);
@@ -5520,16 +5509,6 @@ _updateCTCSSGate(rawPcm) {
     // the bootstrap sweep counts, so it must not be lost to the render bail-out
     // below.
     this._ftxAutoCalibrate(mode, decodedMessages || []);
-
-    // The slot these decodes came from (they arrive during the next one), for
-    // anyone listening - the rig station's FT8/FT4 transmit sequencer.
-    const P = mode === 'FT4' ? 7.5 : mode === 'FT2' ? 3.75 : 15;
-    this._ftxCurSlot = (Math.floor(Date.now() / 1000 / P) - 1) * P;
-    try {
-      window.dispatchEvent(new CustomEvent('ftx-decodes', {
-        detail: { mode, slotStart: this._ftxCurSlot, messages: decodedMessages || [] }
-      }));
-    } catch (e) { /* no listener is fine */ }
 
     const list = document.getElementById('ft8MessagesList');
     if (!list || !decodedMessages || decodedMessages.length === 0) return;

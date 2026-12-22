@@ -1,5 +1,4 @@
 import getColormap, { computeColormapArray } from './lib/colormaps.js'
-import { countBytes } from './lib/netStats.js'
 import { JitterBuffer, createWaterfallDecoder } from './lib/wrappers.js'
 import Denque from 'denque'
 import 'core-js/actual/set-immediate'
@@ -445,7 +444,6 @@ export default class SpectrumWaterfall {
   }
 
   socketMessage(event) {
-    countBytes('waterfall', event.data)
     if (event.data instanceof ArrayBuffer) {
       this.enqueueSpectrogram(event.data)
     }

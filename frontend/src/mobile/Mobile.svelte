@@ -35,6 +35,7 @@
   import { volumeToGain, initialVolume, saveVolume } from '../lib/volume.js'
   import { srFeed, announce, describeSignal } from '../lib/a11y.js'
   import WfTicker from '../lib/WfTicker.svelte'
+  import { startIdleWatch } from '../lib/idleWatch.js'
 
   // ── Header ───────────────────────────────────────────────────────────────
   // Plain text, no links — same source the desktop App.svelte imports.
@@ -312,6 +313,25 @@
   let audioLinkTimer = null
   // Reason text when the server refused this session outright (per-IP limit).
   let refusedReason = ''
+  // Time Limiter (lib/idleWatch.js): seconds left in the receiver's warning
+  // (0 = none), and the reason once it has disconnected this page.
+  let idleWatch = null
+  let idleWarnLeft = 0
+  let idleWarnTimer = null
+  let idleClosedReason = ''
+  function idleClearWarn () {
+    idleWarnLeft = 0
+    if (idleWarnTimer) { clearInterval(idleWarnTimer); idleWarnTimer = null }
+  }
+  function idleShowWarn (secs) {
+    idleClearWarn()
+    idleWarnLeft = Math.max(1, Math.round(secs))
+    idleWarnTimer = setInterval(() => {
+      if (idleWarnLeft > 1) idleWarnLeft -= 1
+      else idleClearWarn()
+    }, 1000)
+  }
+  function idlePoke () { try { idleWatch && idleWatch.poke() } catch (e) {} }
 
   // ── Chat ─────────────────────────────────────────────────────────────────
   let chatSocket = null
@@ -460,11 +480,21 @@
 
     audio.onConnectionChange = (state) => {
       if (audioLinkTimer) { clearTimeout(audioLinkTimer); audioLinkTimer = null }
+      if (state !== 'connected') {
+        try { idleWatch && idleWatch.stop() } catch (e) {}
+        idleClearWarn()
+      }
       if (state === 'refused') {
         // A kick shows nothing: the sysop ended the session, the page simply
-        // stops. Only a per-IP refusal gets a banner, because that one the
-        // listener can act on.
+        // stops. A per-IP refusal gets a banner, because that one the
+        // listener can act on, and so does the Time Limiter's close, so the
+        // listener knows they can connect again.
         refusedReason = audio.refusedReason || 'too many connections from your address'
+        if (audio.idleTimedOut) {
+          idleClosedReason = audio.refusedReason || 'no activity for too long'
+          audioLink = 'idle'
+          return
+        }
         audioLink = audio.kicked ? 'kicked' : 'refused'
         return
       }
@@ -473,6 +503,9 @@
       // what to do rather than promising a reconnect that is not coming.
       audioLink = (state === 'connected') ? 'connected' : 'lost'
     }
+
+    // Time Limiter: report real use of the page to the receiver.
+    idleWatch = startIdleWatch(audio, { onWarn: idleShowWarn, onClear: idleClearWarn })
 
     startUsersPoll()
     startDiagPoll()
@@ -486,6 +519,8 @@
     if (usersTimer) clearInterval(usersTimer)
     if (diagTimer) clearInterval(diagTimer)
     if (audioLinkTimer) clearTimeout(audioLinkTimer)
+    idleClearWarn()
+    try { idleWatch && idleWatch.stop() } catch (e) {}
     if (smeterRaf) cancelAnimationFrame(smeterRaf)
     try { chatSocket && chatSocket.close() } catch (e) {}
     try { whoChannel && whoChannel.close() } catch (e) {}
@@ -1393,11 +1428,9 @@
 
   // The dBm the main page's meters print: the power plus analog_smeter_offset,
   // through the same 1.1 visual gain anchored at -130 dBm, plus their 5 dB
-  // display offset (App.svelte _smeterTick). A rig station prints its own
-  // meter unchanged.
+  // display offset (App.svelte _smeterTick).
   function shownDbm (raw) {
     const p = raw + (Number(audio.analog_smeter_offset) || 0)
-    if (audio.settings && audio.settings.rig_station) return p
     return -130 + (p + 130) * 1.1 + 5
   }
 
@@ -1484,7 +1517,19 @@
       <button class="tap-start" on:click={handleStart}>Tap to start audio</button>
     {/if}
 
-    {#if audioLink !== 'connected' && audioLink !== 'kicked'}
+    {#if idleWarnLeft > 0 && audioLink === 'connected'}
+      <div class="link-banner" role="alert">
+        Are you still there? This receiver disconnects inactive listeners in {idleWarnLeft} s.
+        <button class="idle-btn" on:click={idlePoke}>I'm here</button>
+      </div>
+    {/if}
+
+    {#if audioLink === 'idle'}
+      <div class="link-banner" role="alert">
+        This receiver disconnected you after {idleClosedReason.replace(/^no activity for /, '')} without activity. You can connect again at any time.
+        <button class="idle-btn" on:click={() => window.location.reload()}>Connect again</button>
+      </div>
+    {:else if audioLink !== 'connected' && audioLink !== 'kicked'}
       <div class="link-banner">
         {audioLink === 'refused'
           ? `Receiver refused the connection: ${refusedReason}. Close other tabs on this receiver and reload.`
@@ -2319,6 +2364,10 @@
   /* The all-clear reads green rather than orange — it is reporting that the
      gap is over, not that something is still wrong. */
   .link-banner.ok { background: #10361f; border-color: #1f6b3a; color: #b8ecc8; }
+  .idle-btn {
+    display: block; margin: 8px auto 0; padding: 6px 16px; border-radius: 7px;
+    background: #2a2f36; border: 1px solid #d1741f; color: #ffe6cc; font-size: 0.85rem;
+  }
   .diag { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.68rem; line-height: 1.5; word-break: break-word; }
   .diag b { color: #9fd0ee; }
 

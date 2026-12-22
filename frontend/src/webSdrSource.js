@@ -40,7 +40,7 @@
  */
 
 import { WebSdrCodec } from './webSdrCodec.js'
-import siteInfo, { siteSysop, siteRelay, siteCallsign } from './siteInfo.js'
+import { siteSysop, siteRelay } from './siteInfo.js'
 import { sideServiceBase } from './lib/sideService.js'
 
 const CONNECT_TIMEOUT_MS = 12000
@@ -58,13 +58,9 @@ const DEFAULT_RELAY_PORT = 8898
 // visitor's chat name would be. Naming the station rather than the software
 // is the point: an operator glancing at that list should see a real callsign
 // they could write to, matching the relay's User-Agent.
-// A Rigstation lists only its callsign (Settings -> Operator), never the
-// operator's name: "SV1BTL-Rigstation".
 // Read when a source is made: the receiver can change without a page reload.
 function listedName () {
-  return siteInfo.siteRigstation
-    ? (siteCallsign ? `${siteCallsign}-Rigstation` : 'PhantomSDR+ Rigstation')
-    : [String(siteSysop || '').trim(), 'PhantomSDR+ diversity'].filter(Boolean).join(' ')
+  return [String(siteSysop || '').trim(), 'PhantomSDR+ diversity'].filter(Boolean).join(' ')
 }
 
 // WebSDR has one SSB/CW mode and lets the passband decide the sideband.

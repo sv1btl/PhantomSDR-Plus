@@ -1,1612 +1,1657 @@
 [
-    {
-      "frequency": 77500,
-      "name": "DCF77",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 100000,
-      "name": "LORAN",
-      "mode": "AM"
-    },
-    {
-      "frequency": 129100,
-      "name": "DCF42 (DE)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 135800,
-      "name": "SXV",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 136000,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 139000,
-      "name": "DCF42 (DE)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 147300,
-      "name": "DWD DDH47",
-      "mode": "RTTY-WX"
-    },
-    {
-      "frequency": 474200,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 490000,
-      "name": "NAVTEX",
-      "mode": "NAVTEX"
-    },
-    {
-      "frequency": 518000,
-      "name": "NAVTEX",
-      "mode": "NAVTEX"
-    },
-    {
-      "frequency": 1836600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 1840000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 1843000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 1846000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 1870000,
-      "name": "FreeDV",
-      "mode": "RADEL"
-    },
-    {
-      "frequency": 1876000,
-      "name": "Volmet",
-      "mode": "USB"
-    },
-    {
-      "frequency": 2174500,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 2182000,
-      "name": "Int Rescue",
-      "mode": "USB"
-    },
-    {
-      "frequency": 2618500,
-      "name": "FAX GYA",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 2680000,
-      "name": "4XZ (ISR)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 2730000,
-      "name": "Olympia Radio",
-      "mode": "USB"
-    },
-    {
-        "frequency": 2737000,
-        "name": "RUS AF HQ Morse (REA4)",
-        "mode": "MORSE"
-    },
-    {
-      "frequency": 2789000,
-      "name": "Messina (IT)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 2789000,
-      "name": "Hellas Radio",
-      "mode": "USB"
-    },
-    {
-      "frequency": 2799000,
-      "name": "Hellas Radio",
-      "mode": "USB"
-    },
-    {
-      "frequency": 2830000,
-      "name": "Olympia Radio",
-      "mode": "USB"
-    },
-    {
-      "frequency": 2941000,
-      "name": "Rostov VOLMET (RU)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 2986000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 2998000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 3016000,
-      "name": "HFDL Johannesburg",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 3205000,
-      "name": "DRM KCBS (Korea)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 3216000,
-      "name": "The Squeaky Wheel (S32) - Night",
-      "mode": "USB"
-    },
-    {
-      "frequency": 3455000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 3560000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 3568600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 3573000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 3575000,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 3578000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 3578000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 3580150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-      "frequency": 3583000,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 3590000,
-      "name": "RTTY",
-      "mode": "RTTY"
-    },
-    {
-      "frequency": 3625000,
-      "name": "FreeDV",
-      "mode": "RADEL"
-    },
-    {
-      "frequency": 3735000,
-      "name": "SSTV",
-      "mode": "SSTV"
-    },
-    {
-      "frequency": 3740000,
-      "name": "3740",
-      "mode": "LSB"
-    },
-    {
-      "frequency": 3750000,
-      "name": "3750",
-      "mode": "LSB"
-    },
-    {
-      "frequency": 3767000,
-      "name": "FreeDV",
-      "mode": "RADEL"
-    },
-    {
-      "frequency": 3770000,
-      "name": "3770",
-      "mode": "LSB"
-    },
-    {
-      "frequency": 3785000,
-      "name": "3785",
-      "mode": "LSB"
-    },
-    {
-      "frequency": 3855000,
-      "name": "FAX DDH/DDK",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 3900000,
-      "name": "HFDL Reykjavik",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 3955000,
-      "name": "DRM BBC WS (EU)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 4209500,
-      "name": "NAVTEX Heraklion",
-      "mode": "NAVTEX"
-    },
-    {
-      "frequency": 4210000,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 4125000,
-      "name": "RUS AF HQ Morse Secondary (REA4)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 4182000,
-      "name": "RUS AF Tactical Secondary",
-      "mode": "USB"
-    },
-        {
-      "frequency": 4280000,
-      "name": "PBB RTTY (Holland)",
-      "mode": "RTTY"
-    },
-        {
-      "frequency": 4224000,
-      "name": "RUS AF Tactical (Monolith)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 4292000,
-      "name": "RUS AF Khabarovsk Morse (RHC71)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 4310000,
-      "name": "The Goose",
-      "mode": "USB"
-    },
-        {
-      "frequency": 4325000,
-      "name": "RUS Navy HQ Morse (RIW)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 4331000,
-      "name": "4XZ (ISR)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 4361500,
-      "name": "(TU)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 4405000,
-      "name": "Instambul Marine Weather",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 4482900,
-      "name": "FAX SVJ4",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 4557700,
-      "name": "D beacon Rostov",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 4582000,
-      "name": "DDK2",
-      "mode": "RTTY-WX"
-    },
-    {
-      "frequency": 4610000,
-      "name": "FAX GYA",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 4625000,
-      "name": "The Buzzer",
-      "mode": "USB"
-    },
-    {
-      "frequency": 4681000,
-      "name": "HFDL Johannesburg",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 5336000,
-      "name": "FAX RBW41",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 5357000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 5360000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 5363000,
-      "name": "5363",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5364700,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 5366500,
-      "name": "FreeDV",
-      "mode": "RADEL"
-    },
-    {
-      "frequency": 5450000,
-      "name": "RAF Volmet (UK)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5473000,
-      "name": "The Squeaky Wheel (S32) - Day",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5448000,
-      "name": "The Pip (S30) - Day",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5505000,
-      "name": "RAF Volmet (UK)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5529000,
-      "name": "HFDL Johannesburg",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 5544000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 5547000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 5583000,
-      "name": "HFDL/HFACARS",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5616000,
-      "name": "Int. Air Traffic ctr.",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5622000,
-      "name": "HFDL Krasnoyarsk",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 5649000,
-      "name": "Int. Air Traffic ctr.",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5670000,
-      "name": "Int. Air Traffic ctr.",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5680000,
-      "name": "Int Rescue",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5680500,
-      "name": "Int. Air Traffic ctr.",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5715000,
-      "name": "NATO RTTY",
-      "mode": "USB"
-    },
-    {
-      "frequency": 5720000,
-      "name": "HFDL Reykjavik",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 5830000,
-      "name": "Radio Mystery (Pirate)",
-      "mode": "AM"
-    },
-    {
-      "frequency": 5895000,
-      "name": "The Ferry (Pirate)",
-      "mode": "AM"
-    },
-    {
-      "frequency": 5910000,
-      "name": "DRM RRI (EU)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 6030000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 6140000,
-      "name": "DRM KCBS (Korea)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 6250000,
-      "name": "Japanese Slot Machine",
-      "mode": "USB"
-    },
-    {
-      "frequency": 6314000,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 6417000,
-      "name": "Japanese Slot Machine",
-      "mode": "USB"
-    },
-    {
-      "frequency": 6445000,
-      "name": "Japanese Slot Machine",
-      "mode": "USB"
-    },
-    {
-      "frequency": 6445500,
-      "name": "FAX RBW41",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 6529000,
-      "name": "HFDL Canarias",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 6532000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 6596000,
-      "name": "HFDL Krasnoyarsk",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 6607000,
-      "name": "4XZ (ISR)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 6617000,
-      "name": "Rostov Volmet",
-      "mode": "USB"
-    },
-    {
-      "frequency": 6646000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 6685000,
-      "name": "RUS AF Tactical Day-Channel",
-      "mode": "USB"
-    },
-    {
-      "frequency": 6712000,
-      "name": "HFDL Reykjavik",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 6825000,
-      "name": "M51",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 6832000,
-      "name": "SINPO",
-      "mode": "USB"
-    },
-    {
-      "frequency": 6911000,
-      "name": "Russian Ticking Clock",
-      "mode": "USB"
-    },
-    {
-      "frequency": 7030000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 7038600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 7040000,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 7040150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-      "frequency": 7043000,
-      "name": "RTTY",
-      "mode": "RTTY"
-    },
-    {
-      "frequency": 7047500,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 7062000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 7072500,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 7074000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 7078000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 7087000,
-      "name": "FreeDV",
-      "mode": "RADEL"
-    },
-    {
-      "frequency": 7171000,
-      "name": "SSTV",
-      "mode": "SSTV"
-    },
-    {
-      "frequency": 7177000,
-      "name": "FreeDV",
-      "mode": "RADEL"
-    },
-    {
-      "frequency": 7197000,
-      "name": "7197",
-      "mode": "LSB"
-    },
-    {
-      "frequency": 7425000,
-      "name": "DRM RNZ Pacific (Pacific)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 7646000,
-      "name": "DWD DDH7",
-      "mode": "RTTY-WX"
-    },
-    {
-      "frequency": 7880000,
-      "name": "FAX DDH/DDK",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 7908800,
-      "name": "FAX RBW41",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 8039000,
-      "name": "MeteoFax Northwood, U.K GYA",
-      "mode": "USB"
-    },
-    {
-      "frequency": 8040000,
-      "name": "FAX GYA",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 8106900,
-      "name": "FAX SVJ4",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 8416500,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 8424000,
-      "name": "De SV0 (Pirgos, GR)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 8430000,
-      "name": "TAH Instambul",
-      "mode": "USB"
-    },
-    {
-      "frequency": 8444000,
-      "name": "FAX RBW41",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 8566600,
-      "name": "Weather RTTY (FR)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 8588000,
-      "name": "Japanese Slot Machine",
-      "mode": "USB"
-    },
-    {
-      "frequency": 8812000,
-      "name": "Marine Ch. 832",
-      "mode": "USB"
-    },
-    {
-      "frequency": 8834000,
-      "name": "HFDL Johannesburg",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 8843000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 8885000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 8886000,
-      "name": "HFDL Krasnoyarsk",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 8888000,
-      "name": "Volmet",
-      "mode": "USB"
-    },
-    {
-      "frequency": 8942000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 8948000,
-      "name": "HFDL Canarias",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 8977000,
-      "name": "HFDL Reykjavik",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 9570000,
-      "name": "DRM RRI (EU)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 9655000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 9780000,
-      "name": "DRM RNZ Pacific (Pacific)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 9996000,
-      "name": "RWM",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 10000000,
-      "name": "WWV",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 10030000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 10081000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 10087000,
-      "name": "HFDL Krasnoyarsk",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 10100800,
-      "name": "DWD DDK9",
-      "mode": "RTTY-WX"
-    },
-    {
-      "frequency": 10108000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 10116000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 10130000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 10136000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 10138700,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 10140000,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 10142150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-      "frequency": 10143000,
-      "name": "RTTY",
-      "mode": "RTTY"
-    },
-    {
-      "frequency": 10144000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 10147600,
-      "name": "HF APRS",
-      "mode": "APRS"
-    },
-    {
-      "frequency": 11039000,
-      "name": "DWD DDH9",
-      "mode": "RTTY-WX"
-    },
-    {
-      "frequency": 11086500,
-      "name": "FAX GYA",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 11184000,
-      "name": "HFDL Reykjavik",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 11321000,
-      "name": "HFDL Johannesburg",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 11348000,
-      "name": "HFDL Canarias",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 11384000,
-      "name": "HFDL Shannon",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 11615000,
-      "name": "DRM Music 4 Joy (Africa)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 11690000,
-      "name": "DRM RNZ Pacific (Pacific)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 11695000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 11710000,
-      "name": "DRM Music 4 Joy (EU)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 12579000,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 12654000,
-      "name": "TAH (TR)",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 13128000,
-      "name": "Marine Ch. 1218",
-      "mode": "USB"
-    },
-    {
-      "frequency": 13264000,
-      "name": "Shannon Volmet (IRL)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 13303000,
-      "name": "HFDL Canarias",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 13312000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 13321000,
-      "name": "HFDL Johannesburg/Krasnoyarsk",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 13419000,
-      "name": "Russian RTTY Mazielka (X06)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 13690000,
-      "name": "DRM RRI (EU)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13730000,
-      "name": "DRM Music 4 Joy (Africa)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13750000,
-      "name": "DRM RRI (EU)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13790000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13810000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13825000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13835000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13840000,
-      "name": "DRM RNZ Pacific (Pacific)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 13882500,
-      "name": "FAX DDH/DDK",
-      "mode": "FAX"
-    },
-    {
-      "frequency": 14060000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 14070150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-        "frequency": 14071500,
-        "name": "Olivia",
-        "mode": "OLIVIA"
-    },
-    {
-        "frequency": 14072000,
-        "name": "Olivia",
-        "mode": "OLIVIA"
-    },
-    {
-        "frequency": 14072500,
-        "name": "Olivia",
-        "mode": "OLIVIA"
-    },
-    {
-        "frequency": 14073000,
-        "name": "Olivia",
-        "mode": "OLIVIA"
-    },
-    {
-        "frequency": 14073500,
-        "name": "Olivia",
-        "mode": "OLIVIA"
-    },
-    {
-      "frequency": 14074000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 14078000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 14080000,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 14083000,
-      "name": "RTTY",
-      "mode": "RTTY"
-    },
-    {
-      "frequency": 14084000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 14095600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 14108500,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 14230000,
-      "name": "SSTV",
-      "mode": "SSTV"
-    },
-    {
-      "frequency": 14233000,
-      "name": "SSTV",
-      "mode": "SSTV"
-    },
-    {
-      "frequency": 14236000,
-      "name": "FreeDV",
-      "mode": "RADEU"
-    },
-    {
-      "frequency": 14467300,
-      "name": "DWD DDH8",
-      "mode": "RTTY-WX"
-    },
-    {
-      "frequency": 15025000,
-      "name": "HFDL Reykjavik",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 15180000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 15777000,
-      "name": "Russian RTTY Mazielka (X06)",
-      "mode": "USB"
-    },
-    {
-      "frequency": 15785000,
-      "name": "DRM funklust (EU)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 16806500,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 17575000,
-      "name": "DRM BBC WS (India)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17580000,
-      "name": "DRM RRI (S.America)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17670000,
-      "name": "DRM Music 4 Joy (Asia)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17680000,
-      "name": "DRM RRI (India)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17720000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17760000,
-      "name": "DRM RRI (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17770000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17790000,
-      "name": "DRM RRI (India)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17830000,
-      "name": "DRM CNR-1 (China)",
-      "mode": "DRM"
-    },
-    {
-      "frequency": 17912000,
-      "name": "HFDL Krasnoyarsk",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 17922000,
-      "name": "HFDL Johannesburg",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 17928000,
-      "name": "HFDL Canarias",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 17967000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 17985000,
-      "name": "HFDL Reykjavik",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 18086000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 18099000,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 18100000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 18100150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-      "frequency": 18104000,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 18104000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 18104600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 18118000,
-      "name": "FreeDV",
-      "mode": "RADEU"
-    },
-    {
-      "frequency": 19680500,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 21060000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 21072500,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 21074000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 21078000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 21080150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-      "frequency": 21083000,
-      "name": "RTTY",
-      "mode": "RTTY"
-    },
-    {
-      "frequency": 21094600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 21140000,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 21144000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 21313000,
-      "name": "FreeDV",
-      "mode": "RADEU"
-    },
-    {
-      "frequency": 21340000,
-      "name": "SSTV",
-      "mode": "SSTV"
-    },
-    {
-      "frequency": 21949000,
-      "name": "HFDL Johannesburg",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 21955000,
-      "name": "HFDL Canarias",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 21982000,
-      "name": "HFDL Bahrain",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 21990000,
-      "name": "HFDL Krasnoyarsk",
-      "mode": "HFDL"
-    },
-    {
-      "frequency": 22376000,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 24906000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 24915000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 24919000,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 24920150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-      "frequency": 24922000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 24922500,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 24923000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 24924600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 24933000,
-      "name": "FreeDV",
-      "mode": "RADEU"
-    },
-    {
-      "frequency": 26100500,
-      "name": "SITOR MSI",
-      "mode": "SITOR"
-    },
-    {
-      "frequency": 26965000,
-      "name": "1",
-      "mode": "FM"
-    },
-    {
-      "frequency": 26975000,
-      "name": "2",
-      "mode": "FM"
-    },
-    {
-      "frequency": 26985000,
-      "name": "3",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27005000,
-      "name": "4",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27015000,
-      "name": "5",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27025000,
-      "name": "6",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27035000,
-      "name": "7",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27055000,
-      "name": "8",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27065000,
-      "name": "9",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27075000,
-      "name": "10",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27085000,
-      "name": "11",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27105000,
-      "name": "12",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27115000,
-      "name": "13",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27125000,
-      "name": "14",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27135000,
-      "name": "15",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27155000,
-      "name": "16",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27165000,
-      "name": "17",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27175000,
-      "name": "18",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27185000,
-      "name": "19",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27205000,
-      "name": "20",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27215000,
-      "name": "21",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27225000,
-      "name": "22",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27235000,
-      "name": "23",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27245000,
-      "name": "24",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27255000,
-      "name": "25",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27265000,
-      "name": "26",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27275000,
-      "name": "27",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27285000,
-      "name": "28",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27295000,
-      "name": "29",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27305000,
-      "name": "30",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27315000,
-      "name": "31",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27325000,
-      "name": "32",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27335000,
-      "name": "33",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27345000,
-      "name": "34",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27355000,
-      "name": "35",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27365000,
-      "name": "36",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27375000,
-      "name": "37",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27385000,
-      "name": "38",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27395000,
-      "name": "39",
-      "mode": "FM"
-    },
-    {
-      "frequency": 27405000,
-      "name": "40",
-      "mode": "FM"
-    },
-    {
-      "frequency": 28060000,
-      "name": "CW QRP",
-      "mode": "MORSE"
-    },
-    {
-      "frequency": 28074000,
-      "name": "FT8",
-      "mode": "FT8"
-    },
-    {
-      "frequency": 28078000,
-      "name": "JS8",
-      "mode": "JS8"
-    },
-    {
-      "frequency": 28083000,
-      "name": "RTTY",
-      "mode": "RTTY"
-    },
-    {
-      "frequency": 28120150,
-      "name": "PSK31",
-      "mode": "PSK31"
-    },
-    {
-      "frequency": 28122500,
-      "name": "Olivia",
-      "mode": "OLIVIA"
-    },
-    {
-      "frequency": 28124600,
-      "name": "WSPR",
-      "mode": "WSPR"
-    },
-    {
-      "frequency": 28180000,
-      "name": "FT4",
-      "mode": "FT4"
-    },
-    {
-      "frequency": 28184000,
-      "name": "FT2",
-      "mode": "FT2"
-    },
-    {
-      "frequency": 28330000,
-      "name": "FreeDV",
-      "mode": "RADEU"
-    },
-    {
-      "frequency": 28680000,
-      "name": "SSTV",
-      "mode": "SSTV"
-    },
-    {
-      "frequency": 29620000,
-      "name": "Repeater",
-      "mode": "FM"
-    },
-    {
-      "frequency": 29640000,
-      "name": "Repeater",
-      "mode": "FM"
-    },
-    {
-      "frequency": 29650000,
-      "name": "Repeater",
-      "mode": "FM"
-    },
-    {
-      "frequency": 29660000,
-      "name": "Repeater",
-      "mode": "FM"
-    }
+  {
+    "frequency": 77500,
+    "mode": "MORSE",
+    "name": "DCF77"
+  },
+  {
+    "frequency": 100000,
+    "mode": "AM",
+    "name": "LORAN"
+  },
+  {
+    "frequency": 129100,
+    "mode": "UMORSESB",
+    "name": "DCF49 (DE)"
+  },
+  {
+    "frequency": 135800,
+    "mode": "MORSE",
+    "name": "SXV"
+  },
+  {
+    "frequency": 136000,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 139000,
+    "mode": "MORSE",
+    "name": "DCF39 (DE)"
+  },
+  {
+    "frequency": 147300,
+    "mode": "RTTY-WX",
+    "name": "DWD DDH47"
+  },
+  {
+    "frequency": 472000,
+    "mode": "USB",
+    "name": "Ham LF>"
+  },
+  {
+    "frequency": 474200,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 479000,
+    "mode": "USB",
+    "name": "<Ham LF"
+  },
+  {
+    "frequency": 490000,
+    "mode": "NAVTEX",
+    "name": "NAVTEX"
+  },
+  {
+    "frequency": 518000,
+    "mode": "NAVTEX",
+    "name": "NAVTEX"
+  },
+  {
+    "frequency": 1836600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 1840000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 1843000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 1846000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 1850000,
+    "mode": "LSB",
+    "name": "1850"
+  },
+  {
+    "frequency": 1854000,
+    "mode": "MORSE",
+    "name": "1854"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 1867000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 1876000,
+    "mode": "USB",
+    "name": "Volmet"
+  },
+  {
+    "frequency": 2174500,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 2182000,
+    "mode": "USB",
+    "name": "Int Rescue"
+  },
+  {
+    "frequency": 2618500,
+    "mode": "FAX",
+    "name": "FAX GYA"
+  },
+  {
+    "frequency": 2680000,
+    "mode": "MORSE",
+    "name": "4XZ (ISR)"
+  },
+  {
+    "frequency": 2730000,
+    "mode": "USB",
+    "name": "Olympia Radio"
+  },
+  {
+    "frequency": 2737000,
+    "mode": "MORSE",
+    "name": "RUS AF HQ Morse (REA4)"
+  },
+  {
+    "frequency": 2789000,
+    "mode": "USB",
+    "name": "Messina (IT)"
+  },
+  {
+    "frequency": 2789000,
+    "mode": "USB",
+    "name": "Hellas Radio"
+  },
+  {
+    "frequency": 2799000,
+    "mode": "USB",
+    "name": "Hellas Radio"
+  },
+  {
+    "frequency": 2830000,
+    "mode": "USB",
+    "name": "Olympia Radio"
+  },
+  {
+    "frequency": 2941000,
+    "mode": "USB",
+    "name": "Rostov VOLMET (RU)"
+  },
+  {
+    "frequency": 2986000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 2998000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 3016000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg"
+  },
+  {
+    "frequency": 3205000,
+    "mode": "DRM",
+    "name": "DRM KCBS (Korea)"
+  },
+  {
+    "frequency": 3216000,
+    "mode": "USB",
+    "name": "The Squeaky Wheel (S32) - Night"
+  },
+  {
+    "frequency": 3455000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 3560000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 3568600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 3573000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 3575000,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 3578000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 3578000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 3580150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 3583000,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 3590000,
+    "mode": "RTTY",
+    "name": "RTTY"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 3622000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 3690000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 3764000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 3800000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 3855000,
+    "mode": "FAX",
+    "name": "FAX DDH/DDK"
+  },
+  {
+    "frequency": 3900000,
+    "mode": "HFDL",
+    "name": "HFDL Reykjavik"
+  },
+  {
+    "frequency": 4125000,
+    "mode": "MORSE",
+    "name": "RUS AF HQ Morse Secondary (REA4)"
+  },
+  {
+    "frequency": 4182000,
+    "mode": "USB",
+    "name": "RUS AF Tactical Secondary"
+  },
+  {
+    "frequency": 4209500,
+    "mode": "NAVTEX",
+    "name": "NAVTEX Heraklion"
+  },
+  {
+    "frequency": 4210000,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 4224000,
+    "mode": "USB",
+    "name": "RUS AF Tactical (Monolith)"
+  },
+  {
+    "frequency": 4280000,
+    "mode": "RTTY",
+    "name": "PBB RTTY (Holland)"
+  },
+  {
+    "frequency": 4292000,
+    "mode": "MORSE",
+    "name": "RUS AF Khabarovsk Morse (RHC71)"
+  },
+  {
+    "frequency": 4310000,
+    "mode": "USB",
+    "name": "The Goose"
+  },
+  {
+    "frequency": 4325000,
+    "mode": "MORSE",
+    "name": "RUS Navy HQ Morse (RIW)"
+  },
+  {
+    "frequency": 4331000,
+    "mode": "MORSE",
+    "name": "4XZ (ISR)"
+  },
+  {
+    "frequency": 4361500,
+    "mode": "USB",
+    "name": "(TU)"
+  },
+  {
+    "frequency": 4405000,
+    "mode": "SITOR",
+    "name": "Instambul Marine Weather"
+  },
+  {
+    "frequency": 4482900,
+    "mode": "FAX",
+    "name": "FAX SVJ4"
+  },
+  {
+    "frequency": 4557700,
+    "mode": "MORSE",
+    "name": "D beacon Rostov"
+  },
+  {
+    "frequency": 4582000,
+    "mode": "RTTY-WX",
+    "name": "DDK2"
+  },
+  {
+    "frequency": 4610000,
+    "mode": "FAX",
+    "name": "FAX GYA"
+  },
+  {
+    "frequency": 4625000,
+    "mode": "USB",
+    "name": "The Buzzer"
+  },
+  {
+    "frequency": 4681000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg"
+  },
+  {
+    "frequency": 5336000,
+    "mode": "FAX",
+    "name": "FAX RBW41"
+  },
+  {
+    "frequency": 5357000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 5360000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 5364700,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 5368500,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 5448000,
+    "mode": "USB",
+    "name": "The Pip (S30) - Day"
+  },
+  {
+    "frequency": 5450000,
+    "mode": "USB",
+    "name": "RAF Volmet (UK)"
+  },
+  {
+    "frequency": 5473000,
+    "mode": "USB",
+    "name": "The Squeaky Wheel (S32) - Day"
+  },
+  {
+    "frequency": 5505000,
+    "mode": "USB",
+    "name": "RAF Volmet (UK)"
+  },
+  {
+    "frequency": 5529000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg"
+  },
+  {
+    "frequency": 5544000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 5547000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 5583000,
+    "mode": "USB",
+    "name": "HFDL/HFACARS"
+  },
+  {
+    "frequency": 5616000,
+    "mode": "USB",
+    "name": "Int. Air Traffic ctr."
+  },
+  {
+    "frequency": 5622000,
+    "mode": "HFDL",
+    "name": "HFDL Krasnoyarsk"
+  },
+  {
+    "frequency": 5649000,
+    "mode": "USB",
+    "name": "Int. Air Traffic ctr."
+  },
+  {
+    "frequency": 5670000,
+    "mode": "USB",
+    "name": "Int. Air Traffic ctr."
+  },
+  {
+    "frequency": 5680000,
+    "mode": "USB",
+    "name": "Int Rescue"
+  },
+  {
+    "frequency": 5680500,
+    "mode": "USB",
+    "name": "Int. Air Traffic ctr."
+  },
+  {
+    "frequency": 5715000,
+    "mode": "USB",
+    "name": "NATO RTTY"
+  },
+  {
+    "frequency": 5720000,
+    "mode": "HFDL",
+    "name": "HFDL Reykjavik"
+  },
+  {
+    "frequency": 5830000,
+    "mode": "AM",
+    "name": "Radio Mystery (Pirate)"
+  },
+  {
+    "frequency": 5895000,
+    "mode": "AM",
+    "name": "The Ferry (Pirate)"
+  },
+  {
+    "frequency": 5955000,
+    "mode": "DRM",
+    "name": "DRM RRI (EU)"
+  },
+  {
+    "frequency": 6030000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 6110000,
+    "mode": "DRM",
+    "name": "DRM RRI (EU)"
+  },
+  {
+    "frequency": 6140000,
+    "mode": "DRM",
+    "name": "DRM KCBS (Korea)"
+  },
+  {
+    "frequency": 6250000,
+    "mode": "USB",
+    "name": "Japanese Slot Machine"
+  },
+  {
+    "frequency": 6314000,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 6417000,
+    "mode": "USB",
+    "name": "Japanese Slot Machine"
+  },
+  {
+    "frequency": 6445000,
+    "mode": "USB",
+    "name": "Japanese Slot Machine"
+  },
+  {
+    "frequency": 6445500,
+    "mode": "FAX",
+    "name": "FAX RBW41"
+  },
+  {
+    "frequency": 6529000,
+    "mode": "HFDL",
+    "name": "HFDL Canarias"
+  },
+  {
+    "frequency": 6532000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 6596000,
+    "mode": "HFDL",
+    "name": "HFDL Krasnoyarsk"
+  },
+  {
+    "frequency": 6607000,
+    "mode": "MORSE",
+    "name": "4XZ (ISR)"
+  },
+  {
+    "frequency": 6617000,
+    "mode": "USB",
+    "name": "Rostov Volmet"
+  },
+  {
+    "frequency": 6646000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 6675000,
+    "mode": "LSB",
+    "name": "6675"
+  },
+  {
+    "frequency": 6685000,
+    "mode": "USB",
+    "name": "RUS AF Tactical Day-Channel"
+  },
+  {
+    "frequency": 6712000,
+    "mode": "HFDL",
+    "name": "HFDL Reykjavik"
+  },
+  {
+    "frequency": 6825000,
+    "mode": "MORSE",
+    "name": "M51"
+  },
+  {
+    "frequency": 6832000,
+    "mode": "USB",
+    "name": "SINPO"
+  },
+  {
+    "frequency": 6911000,
+    "mode": "USB",
+    "name": "Russian Ticking Clock"
+  },
+  {
+    "frequency": 7030000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 7038600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 7040000,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 7040150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 7043000,
+    "mode": "RTTY",
+    "name": "RTTY"
+  },
+  {
+    "frequency": 7047500,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 7062000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 7072500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 7074000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 7078000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 7084000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 7174000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 7190000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 7225000,
+    "mode": "DRM",
+    "name": "DRM Music 4 Joy (EU)"
+  },
+  {
+    "frequency": 7285000,
+    "mode": "DRM",
+    "name": "DRM RNZ Pacific (Pacific)"
+  },
+  {
+    "frequency": 7646000,
+    "mode": "RTTY-WX",
+    "name": "DWD DDH7"
+  },
+  {
+    "frequency": 7880000,
+    "mode": "FAX",
+    "name": "FAX DDH/DDK"
+  },
+  {
+    "frequency": 7908800,
+    "mode": "FAX",
+    "name": "FAX RBW41"
+  },
+  {
+    "frequency": 8039000,
+    "mode": "USB",
+    "name": "MeteoFax Northwood, U.K GYA"
+  },
+  {
+    "frequency": 8040000,
+    "mode": "FAX",
+    "name": "FAX GYA"
+  },
+  {
+    "frequency": 8106900,
+    "mode": "FAX",
+    "name": "FAX SVJ4"
+  },
+  {
+    "frequency": 8416500,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 8424000,
+    "mode": "SITOR",
+    "name": "De SV0 (Pirgos, GR)"
+  },
+  {
+    "frequency": 8430000,
+    "mode": "USB",
+    "name": "TAH Instambul"
+  },
+  {
+    "frequency": 8444000,
+    "mode": "FAX",
+    "name": "FAX RBW41"
+  },
+  {
+    "frequency": 8566600,
+    "mode": "USB",
+    "name": "Weather RTTY (FR)"
+  },
+  {
+    "frequency": 8588000,
+    "mode": "USB",
+    "name": "Japanese Slot Machine"
+  },
+  {
+    "frequency": 8812000,
+    "mode": "USB",
+    "name": "Marine Ch. 832"
+  },
+  {
+    "frequency": 8834000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg"
+  },
+  {
+    "frequency": 8843000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 8885000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 8886000,
+    "mode": "HFDL",
+    "name": "HFDL Krasnoyarsk"
+  },
+  {
+    "frequency": 8888000,
+    "mode": "USB",
+    "name": "Volmet"
+  },
+  {
+    "frequency": 8942000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 8948000,
+    "mode": "HFDL",
+    "name": "HFDL Canarias"
+  },
+  {
+    "frequency": 8977000,
+    "mode": "HFDL",
+    "name": "HFDL Reykjavik"
+  },
+  {
+    "frequency": 9470000,
+    "mode": "DRM",
+    "name": "DRM RRI (China)"
+  },
+  {
+    "frequency": 9500000,
+    "mode": "DRM",
+    "name": "DRM RRI (S.America)"
+  },
+  {
+    "frequency": 9570000,
+    "mode": "DRM",
+    "name": "DRM RRI (EU)"
+  },
+  {
+    "frequency": 9655000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 9720000,
+    "mode": "DRM",
+    "name": "DRM RRI (EU)"
+  },
+  {
+    "frequency": 9810000,
+    "mode": "DRM",
+    "name": "DRM Music 4 Joy (Africa)"
+  },
+  {
+    "frequency": 9996000,
+    "mode": "MORSE",
+    "name": "RWM"
+  },
+  {
+    "frequency": 10000000,
+    "mode": "MORSE",
+    "name": "WWV"
+  },
+  {
+    "frequency": 10030000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 10081000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 10087000,
+    "mode": "HFDL",
+    "name": "HFDL Krasnoyarsk"
+  },
+  {
+    "frequency": 10100800,
+    "mode": "RTTY-WX",
+    "name": "DWD DDK9"
+  },
+  {
+    "frequency": 10108000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 10116000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 10130000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 10136000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 10138700,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 10140000,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 10142150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 10143000,
+    "mode": "RTTY",
+    "name": "RTTY"
+  },
+  {
+    "frequency": 10144000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 10147600,
+    "mode": "APRS",
+    "name": "HF APRS"
+  },
+  {
+    "frequency": 11039000,
+    "mode": "RTTY-WX",
+    "name": "DWD DDH9"
+  },
+  {
+    "frequency": 11086500,
+    "mode": "FAX",
+    "name": "FAX GYA"
+  },
+  {
+    "frequency": 11184000,
+    "mode": "HFDL",
+    "name": "HFDL Reykjavik"
+  },
+  {
+    "frequency": 11321000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg"
+  },
+  {
+    "frequency": 11348000,
+    "mode": "HFDL",
+    "name": "HFDL Canarias"
+  },
+  {
+    "frequency": 11384000,
+    "mode": "HFDL",
+    "name": "HFDL Shannon"
+  },
+  {
+    "frequency": 11690000,
+    "mode": "DRM",
+    "name": "DRM RNZ Pacific (Pacific)"
+  },
+  {
+    "frequency": 11695000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 12579000,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 12654000,
+    "mode": "MORSE",
+    "name": "TAH (TR)"
+  },
+  {
+    "frequency": 13128000,
+    "mode": "USB",
+    "name": "Marine Ch. 1218"
+  },
+  {
+    "frequency": 13264000,
+    "mode": "USB",
+    "name": "Shannon Volmet (IRL)"
+  },
+  {
+    "frequency": 13303000,
+    "mode": "HFDL",
+    "name": "HFDL Canarias"
+  },
+  {
+    "frequency": 13312000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 13321000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg/Krasnoyarsk"
+  },
+  {
+    "frequency": 13419000,
+    "mode": "USB",
+    "name": "Russian RTTY Mazielka (X06)"
+  },
+  {
+    "frequency": 13650000,
+    "mode": "DRM",
+    "name": "DRM Music 4 Joy (Asia)"
+  },
+  {
+    "frequency": 13730000,
+    "mode": "DRM",
+    "name": "DRM Music 4 Joy (Africa)"
+  },
+  {
+    "frequency": 13790000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 13825000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 13835000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 13840000,
+    "mode": "DRM",
+    "name": "DRM RNZ Pacific (Pacific)"
+  },
+  {
+    "frequency": 13882500,
+    "mode": "FAX",
+    "name": "FAX DDH/DDK"
+  },
+  {
+    "frequency": 14060000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 14070150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 14071500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 14072000,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 14072500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 14072500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 14073000,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 14073500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 14074000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 14078000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 14080000,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 14083000,
+    "mode": "RTTY",
+    "name": "RTTY"
+  },
+  {
+    "frequency": 14084000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 14095600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 14108500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 14230000,
+    "mode": "SSTV",
+    "name": "SSTV"
+  },
+  {
+    "frequency": 14233000,
+    "mode": "SSTV",
+    "name": "SSTV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 14236000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 14240000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 14467300,
+    "mode": "RTTY-WX",
+    "name": "DWD DDH8"
+  },
+  {
+    "frequency": 15025000,
+    "mode": "HFDL",
+    "name": "HFDL Reykjavik"
+  },
+  {
+    "frequency": 15250000,
+    "mode": "DRM",
+    "name": "DRM RRI (India)"
+  },
+  {
+    "frequency": 15290000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 15777000,
+    "mode": "USB",
+    "name": "Russian RTTY Mazielka (X06)"
+  },
+  {
+    "frequency": 15785000,
+    "mode": "DRM",
+    "name": "DRM funklust (EU)"
+  },
+  {
+    "frequency": 16806500,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 17575000,
+    "mode": "DRM",
+    "name": "DRM BBC WS (India)"
+  },
+  {
+    "frequency": 17605000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17650000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17660000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17700000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17710000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17720000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17770000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17830000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17870000,
+    "mode": "DRM",
+    "name": "DRM CNR-1 (China)"
+  },
+  {
+    "frequency": 17912000,
+    "mode": "HFDL",
+    "name": "HFDL Krasnoyarsk"
+  },
+  {
+    "frequency": 17922000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg"
+  },
+  {
+    "frequency": 17928000,
+    "mode": "HFDL",
+    "name": "HFDL Canarias"
+  },
+  {
+    "frequency": 17967000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 17985000,
+    "mode": "HFDL",
+    "name": "HFDL Reykjavik"
+  },
+  {
+    "frequency": 18086000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 18099000,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 18100000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 18100150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 18104000,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 18104000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 18104600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 18118000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 19680500,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 21060000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 21072500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 21074000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 21078000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 21080150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 21083000,
+    "mode": "RTTY",
+    "name": "RTTY"
+  },
+  {
+    "frequency": 21094600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 21140000,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 21144000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 21313000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 21340000,
+    "mode": "SSTV",
+    "name": "SSTV"
+  },
+  {
+    "frequency": 21470000,
+    "mode": "DRM",
+    "name": "DRM RRI (India)"
+  },
+  {
+    "frequency": 21949000,
+    "mode": "HFDL",
+    "name": "HFDL Johannesburg"
+  },
+  {
+    "frequency": 21955000,
+    "mode": "HFDL",
+    "name": "HFDL Canarias"
+  },
+  {
+    "frequency": 21982000,
+    "mode": "HFDL",
+    "name": "HFDL Bahrain"
+  },
+  {
+    "frequency": 21990000,
+    "mode": "HFDL",
+    "name": "HFDL Krasnoyarsk"
+  },
+  {
+    "frequency": 22376000,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 24906000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 24915000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 24919000,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 24920150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 24922000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 24922500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 24923000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "frequency": 24924600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 24933000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 26100500,
+    "mode": "SITOR",
+    "name": "SITOR MSI"
+  },
+  {
+    "frequency": 26965000,
+    "mode": "FM",
+    "name": "1"
+  },
+  {
+    "frequency": 26975000,
+    "mode": "FM",
+    "name": "2"
+  },
+  {
+    "frequency": 26985000,
+    "mode": "FM",
+    "name": "3"
+  },
+  {
+    "frequency": 27005000,
+    "mode": "FM",
+    "name": "4"
+  },
+  {
+    "frequency": 27015000,
+    "mode": "FM",
+    "name": "5"
+  },
+  {
+    "frequency": 27025000,
+    "mode": "FM",
+    "name": "6"
+  },
+  {
+    "frequency": 27035000,
+    "mode": "FM",
+    "name": "7"
+  },
+  {
+    "frequency": 27055000,
+    "mode": "FM",
+    "name": "8"
+  },
+  {
+    "frequency": 27065000,
+    "mode": "FM",
+    "name": "9"
+  },
+  {
+    "frequency": 27075000,
+    "mode": "FM",
+    "name": "10"
+  },
+  {
+    "frequency": 27085000,
+    "mode": "FM",
+    "name": "11"
+  },
+  {
+    "frequency": 27105000,
+    "mode": "FM",
+    "name": "12"
+  },
+  {
+    "frequency": 27115000,
+    "mode": "FM",
+    "name": "13"
+  },
+  {
+    "frequency": 27125000,
+    "mode": "FM",
+    "name": "14"
+  },
+  {
+    "frequency": 27135000,
+    "mode": "FM",
+    "name": "15"
+  },
+  {
+    "frequency": 27155000,
+    "mode": "FM",
+    "name": "16"
+  },
+  {
+    "frequency": 27165000,
+    "mode": "FM",
+    "name": "17"
+  },
+  {
+    "frequency": 27175000,
+    "mode": "FM",
+    "name": "18"
+  },
+  {
+    "frequency": 27185000,
+    "mode": "FM",
+    "name": "19"
+  },
+  {
+    "frequency": 27205000,
+    "mode": "FM",
+    "name": "20"
+  },
+  {
+    "frequency": 27215000,
+    "mode": "FM",
+    "name": "21"
+  },
+  {
+    "frequency": 27225000,
+    "mode": "FM",
+    "name": "22"
+  },
+  {
+    "frequency": 27235000,
+    "mode": "FM",
+    "name": "23"
+  },
+  {
+    "frequency": 27245000,
+    "mode": "FM",
+    "name": "24"
+  },
+  {
+    "frequency": 27255000,
+    "mode": "FM",
+    "name": "25"
+  },
+  {
+    "frequency": 27265000,
+    "mode": "FM",
+    "name": "26"
+  },
+  {
+    "frequency": 27275000,
+    "mode": "FM",
+    "name": "27"
+  },
+  {
+    "frequency": 27285000,
+    "mode": "FM",
+    "name": "28"
+  },
+  {
+    "frequency": 27295000,
+    "mode": "FM",
+    "name": "29"
+  },
+  {
+    "frequency": 27305000,
+    "mode": "FM",
+    "name": "30"
+  },
+  {
+    "frequency": 27315000,
+    "mode": "FM",
+    "name": "31"
+  },
+  {
+    "frequency": 27325000,
+    "mode": "FM",
+    "name": "32"
+  },
+  {
+    "frequency": 27335000,
+    "mode": "FM",
+    "name": "33"
+  },
+  {
+    "frequency": 27345000,
+    "mode": "FM",
+    "name": "34"
+  },
+  {
+    "frequency": 27355000,
+    "mode": "FM",
+    "name": "35"
+  },
+  {
+    "frequency": 27365000,
+    "mode": "FM",
+    "name": "36"
+  },
+  {
+    "frequency": 27375000,
+    "mode": "FM",
+    "name": "37"
+  },
+  {
+    "frequency": 27385000,
+    "mode": "FM",
+    "name": "38"
+  },
+  {
+    "frequency": 27395000,
+    "mode": "FM",
+    "name": "39"
+  },
+  {
+    "frequency": 27405000,
+    "mode": "FM",
+    "name": "40"
+  },
+  {
+    "frequency": 28060000,
+    "mode": "MORSE",
+    "name": "CW QRP"
+  },
+  {
+    "frequency": 28074000,
+    "mode": "FT8",
+    "name": "FT8"
+  },
+  {
+    "frequency": 28078000,
+    "mode": "JS8",
+    "name": "JS8"
+  },
+  {
+    "frequency": 28083000,
+    "mode": "RTTY",
+    "name": "RTTY"
+  },
+  {
+    "frequency": 28120150,
+    "mode": "PSK31",
+    "name": "PSK31"
+  },
+  {
+    "frequency": 28122500,
+    "mode": "OLIVIA",
+    "name": "Olivia"
+  },
+  {
+    "frequency": 28124600,
+    "mode": "WSPR",
+    "name": "WSPR"
+  },
+  {
+    "frequency": 28180000,
+    "mode": "FT4",
+    "name": "FT4"
+  },
+  {
+    "frequency": 28184000,
+    "mode": "FT2",
+    "name": "FT2"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 28330000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 28680000,
+    "mode": "SSTV",
+    "name": "SSTV"
+  },
+  {
+    "color": "#4ade80",
+    "frequency": 28720000,
+    "mode": "RADE2",
+    "name": "FreeDV"
+  },
+  {
+    "frequency": 29620000,
+    "mode": "FM",
+    "name": "Repeater"
+  },
+  {
+    "frequency": 29640000,
+    "mode": "FM",
+    "name": "Repeater"
+  },
+  {
+    "frequency": 29650000,
+    "mode": "FM",
+    "name": "Repeater"
+  },
+  {
+    "frequency": 29660000,
+    "mode": "FM",
+    "name": "Repeater"
+  }
 ]

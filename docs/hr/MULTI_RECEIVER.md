@@ -106,7 +106,7 @@ url      = "http://vas.host:9000/?rx=vhf"
 | `id` | Kratko ime za `?rx=`; slova, znamenke, `-` i `_` |
 | `name` | Tekst na gumbu prijemnika |
 | `port` | `[server] port` njegovog spectrumservera |
-| `host` | Neobavezno; gdje radi taj spectrumserver (zadano `127.0.0.1`) |
+| `host` | Neobavezno; gdje radi taj spectrumserver (zadano `127.0.0.1`); vidi [Dva računala, jedna adresa](TWO_COMPUTERS.md) |
 | `default` | Prijemnik za zahtjeve koji ne navode nijedan; najviše jedan |
 | `launcher` | Njegov `start-*.sh`, za `start-all.sh`; izostavite za prijemnik koji ovo računalo ne pokreće |
 | `instance` | Ime njegove instance; izostavite za glavni prijemnik |
@@ -194,7 +194,7 @@ Softver ne postavlja ograničenje; hardver da. Uskopojasni prijemnici su skromni
 
 - **Dva sticka istog modela imaju isti serijski broj.** Svaki RTL-SDR Blog V4 javlja `00000001`. Dajte svakome vlastiti s `rtl_eeprom -s <serijski>` (s po jednim priključenim stickom) i navedite ga u `instance.env` (`RX_ARGS="-d <serijski> …"`), inače nakon ponovnog pokretanja stickovi mogu zamijeniti prijemnike.
 - **Kiwi klijenti ne mogu birati prijemnik.** KiwiSDR klijent bira golu adresu i port; preko proxyja uvijek završi na zadanom prijemniku. Na ostalima držite `[kiwi_emulation]` isključenim.
-- **Kolačići vrijede po hostu, ne po portu.** Posjetitelj koji je koristio drugi prijemnik na `:9000` nosi `rx=vhf` i na `:9001`. Zato stranica odlučuje koji je prijemnik prema `siteReceiverId`, nikada prema kolačiću.
+- **Kolačići vrijede po hostu, ne po portu.** Posjetitelj koji je koristio drugi prijemnik na `:9000` nosi `rx=vhf` i na `:9001`. Zato stranica ističe vlastiti gumb najprije prema `?rx=`, zatim prema `siteReceiverId`, a kolačić gleda samo iza proxyja koji ga je postavio.
 - **Unosi u imenicima.** Dajte svakom prijemniku vlastito ime u `[websdr]`, a na prijemniku iza proxyja postavite `[websdr] public_port` na port koji koriste slušatelji, inače unos oglašava unutarnji.
 - **Izgradnja frontenda nakratko prikazuje „Not Found".** `frontend/dist` se ponovno gradi na mjestu, pa tijekom nekoliko sekundi izgradnje stranica nedostaje na svakom prijemniku.
 - **Ništa ne pokreće prijemnike pri pokretanju računala**, osim ako to sami ne uredite. Nakon ponovnog pokretanja `./start-all.sh` vraća ih sve.

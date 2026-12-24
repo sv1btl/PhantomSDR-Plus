@@ -111,7 +111,7 @@ RADE v1 wird stets über SSB übertragen. FreeDV betreibt RADE **auf jedem Band 
 
 ## RADE V2 — RADE2
 
-**RADE V2** ist die neue Wellenform von FreeDV 3.0: etwa 800 Hz breit statt 1500 Hz, ohne Pilotsymbole und bei niedrigem SNR etwa 3 dB empfindlicher. Bisher senden sie nur Stationen, die FreeDV 3.0 testen, und das Signal kann sich vor der Veröffentlichung noch ändern. PhantomSDR-Plus dekodiert sie neben RADE V1:
+**RADE V2** ist die neue Wellenform von FreeDV 3.0: etwa 800 Hz breit statt 1500 Hz, ohne Pilotsymbole und bei niedrigem SNR etwa 3 dB empfindlicher. Sie ist eine stabile FreeDV-Betriebsart. PhantomSDR-Plus dekodiert sie neben RADE V1:
 
 | Taste | Version | Seitenband | Filter |
 |---|---|---|---|
@@ -127,7 +127,7 @@ V2 wird auf dem Server von FreeDVs C-Portierung **rade_c** dekodiert (`rade_rx_i
 - Unterhalb von etwa **−2 dB SNR** wird der V2-Ton stummgeschaltet und das Panel zeigt „Searching for signal…“ — außer die letzten 2 Sekunden sehen nach echtem V2 aus (der Decoder sieht sein Signal die meiste Zeit und seine Frequenzschätzung bleibt ruhig); dann spielt er bis etwa **−6 dB**. Auf belebten LSB-Telefoniefrequenzen, in USB gehört (40 m), kann V2 auf gewöhnliche Stimmen einrasten und unverständlichen Ton spielen; diese wirken nie ruhig und bleiben daher stumm. `RADE_V2_MIN_SNR` und `RADE_V2_WEAK_SNR` legen die beiden Schwellen fest.
 - Zwischen den Durchgängen kehrt das Panel zu „Searching for signal…“ zurück.
 
-**Wenn FreeDV 3.0 erscheint**, `./update_rade.sh` ausführen — oder auf dem Dashboard des Admin-Panels **⬆ UPDATE RADE V2 DECODER** drücken —, dann verwenden neue RADE2-Verbindungen die neue Version. Es holt und baut FreeDVs neuestes rade_c, behält den funktionierenden Decoder (und legt ihn zurück, falls der neue sich nicht bauen lässt) und baut die Webseite neu; der Server wird nicht neu gebaut und kein Empfänger neu gestartet. `./update_rade.sh --revert` (oder **↩ PREVIOUS RADE V2 DECODER**) kehrt zu dem Decoder zurück, den das letzte Update ersetzt hat. Dasselbe Update holt schon vorher die Korrekturen von rade_c: Das Update vom 17. November 2026 brachte den Abstimmhinweis und verhindert, dass V2 auf einer um einen Träger verstimmten Station einrastet.
+**Um den Decoder auf den neuesten Stand zu bringen**, `./update_rade.sh` ausführen — oder auf dem Dashboard des Admin-Panels **⬆ UPDATE RADE V2 DECODER** drücken —, dann verwenden neue RADE2-Verbindungen die neue Version. Es holt und baut FreeDVs neuestes rade_c, behält den funktionierenden Decoder (und legt ihn zurück, falls der neue sich nicht bauen lässt) und baut die Webseite neu; der Server wird nicht neu gebaut und kein Empfänger neu gestartet. `./update_rade.sh --revert` (oder **↩ PREVIOUS RADE V2 DECODER**) kehrt zu dem Decoder zurück, den das letzte Update ersetzt hat. Dasselbe Update holt schon vorher die Korrekturen von rade_c: Das Update vom 17. November 2026 brachte den Abstimmhinweis und verhindert, dass V2 auf einer um einen Träger verstimmten Station einrastet.
 
 ---
 

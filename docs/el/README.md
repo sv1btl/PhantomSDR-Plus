@@ -295,6 +295,7 @@ analog_smeter_offset=5  # και τα δύο όργανα και η ένδειξ
 - **[CONNECTION_LIMITS.md](CONNECTION_LIMITS.md)** – εγχειρίδιο διαχειριστή για τα όρια συνδέσεων: προστασία ενός δημόσιου δέκτη από πλημμύρα συνδέσεων
 - **[MULTI_RECEIVER.md](MULTI_RECEIVER.md)** – εγχειρίδιο διαχειριστή για πολλούς δέκτες σε έναν υπολογιστή: instances, `receivers.toml`, η επιλογή δέκτη και το `start-all.sh`
 - **[HTTPS.md](HTTPS.md)** - Ασφαλής πρόσβαση: ο δέκτης μέσω https:// με τον Caddy και δωρεάν πιστοποιητικό Let's Encrypt, το `setup-https.sh`, η λειτουργία τοπικού δικτύου, και δικός σας reverse proxy (nginx, Nginx Proxy Manager, Apache, Traefik)
+- **[TWO_COMPUTERS.md](TWO_COMPUTERS.md)** - Εγχειρίδιο διαχειριστή για δύο υπολογιστές PhantomSDR-Plus πίσω από μία δημόσια διεύθυνση, με http ή μόνο με https
 - **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** – δομή καταλόγων και οργάνωση του κώδικα
 - **[EDITING_VARIANTS.md](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/el/EDITING_VARIANTS.md)** – πώς να επεξεργαστείτε τις παραλλαγές του frontend (S-meter και διάταξη) και να τις ξαναχτίσετε
 

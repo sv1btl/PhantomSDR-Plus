@@ -293,6 +293,7 @@ The needle and the bars go to that dBm on their printed scales: S1 = −121 dBm,
 - **[CONNECTION_LIMITS.md](CONNECTION_LIMITS.md)** - Sysop manual for connection limits: protecting a public receiver from connection floods
 - **[MULTI_RECEIVER.md](MULTI_RECEIVER.md)** - Sysop manual for running several receivers on one computer: instances, `receivers.toml`, the receiver picker and `start-all.sh`
 - **[HTTPS.md](HTTPS.md)** - Secure access: serving the receiver over https:// with Caddy and a free Let's Encrypt certificate, `setup-https.sh`, the local-network mode, and your own reverse proxy (nginx, Nginx Proxy Manager, Apache, Traefik)
+- **[TWO_COMPUTERS.md](TWO_COMPUTERS.md)** - Sysop manual for two PhantomSDR-Plus computers behind one public address, over http or https only
 - **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** - Directory structure and code organization
 - **[EDITING_VARIANTS.md](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/EDITING_VARIANTS.md)** - How to edit the frontend variants (S-meter and layout) and rebuild them
 

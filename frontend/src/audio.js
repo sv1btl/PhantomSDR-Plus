@@ -7584,11 +7584,22 @@ js8Pending() {
     this._radeVersion  = version === 2 ? 2 : 1;
     var helperUri = uri || sideServiceBase(siteRade, 8074).ws;
 
+    // Switching V1 <-> V2 (or sideband) closes the old helper socket and opens
+    // a new one at once. The old socket's events can still arrive after the
+    // new one is up: its late onclose used to clear decodeRADE and report
+    // "disconnected", so the new decoder got no audio and never locked. Every
+    // handler below therefore ignores a socket that is no longer the current one.
+    if (this._radeSocket) {
+      try { this._radeSocket.close(); } catch (e) {}
+      this._radeSocket = null;
+    }
+
     try {
       var ws = new WebSocket(helperUri);
       ws.binaryType = 'arraybuffer';
 
       ws.onopen = () => {
+        if (this._radeSocket !== ws) { try { ws.close(); } catch (e) {} return; }
         // Report the ACTUAL delivered audio rate, not the nominal configured
         // one. audioOutputSps == audioMaxSps is fixed regardless of fft_size;
         // trueAudioSps is the real fft-bin-quantized rate the channelizer
@@ -7627,6 +7638,7 @@ js8Pending() {
       };
 
       ws.onmessage = (event) => {
+        if (this._radeSocket !== ws) return;   // a replaced socket's last frames
         if (event.data instanceof ArrayBuffer) {
           // Binary frame = decoded f32 PCM speech @ 16000 Hz (from lpcnet_demo)
           this._radePlayPCM(new Float32Array(event.data));
@@ -7640,15 +7652,17 @@ js8Pending() {
       };
 
       ws.onerror = () => {
+        if (this._radeSocket !== ws) return;
         console.warn('[RADE] sidecar socket error');
         if (this._radeCallback)
           this._radeCallback({ type: 'error', msg: 'RADE sidecar unreachable — is rade_helper.py running ' + sideServiceWhere(siteRade, 8074) + '?' });
       };
 
       ws.onclose = () => {
+        if (this._radeSocket !== ws) return;   // replaced or disabled: not ours to report
         this._radeReady = false;
         this.decodeRADE = false;
-        if (this._radeSocket === ws) this._radeSocket = null;
+        this._radeSocket = null;
         console.log('[RADE] socket closed');
         if (this._radeCallback)
           this._radeCallback({ type: 'status', connected: false });

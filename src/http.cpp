@@ -809,7 +809,7 @@ void broadcast_server::on_http(connection_hdl hdl) {
                 normalize_client_ip(con->get_remote_endpoint());
             con->append_header("Content-Type", "application/json");
             con->append_header("Cache-Control", "no-store");
-            if (!is_loopback_ip(peer) || relayed()) {
+            if (!is_trusted_peer(peer) || relayed()) {
                 con->set_status(websocketpp::http::status_code::forbidden);
                 con->set_body("{\"ok\":false,\"msg\":\"forbidden\"}");
                 return;
@@ -833,7 +833,7 @@ void broadcast_server::on_http(connection_hdl hdl) {
                 normalize_client_ip(con->get_remote_endpoint());
             con->append_header("Content-Type", "application/json");
             con->append_header("Cache-Control", "no-store");
-            if (!is_loopback_ip(peer) || relayed()) {
+            if (!is_trusted_peer(peer) || relayed()) {
                 con->set_status(websocketpp::http::status_code::forbidden);
                 con->set_body("{\"ok\":false,\"msg\":\"forbidden\"}");
                 return;
@@ -860,7 +860,7 @@ void broadcast_server::on_http(connection_hdl hdl) {
                 normalize_client_ip(con->get_remote_endpoint());
             con->append_header("Content-Type", "application/json");
             con->append_header("Cache-Control", "no-store");
-            if (!is_loopback_ip(peer) || relayed()) {
+            if (!is_trusted_peer(peer) || relayed()) {
                 con->set_status(websocketpp::http::status_code::forbidden);
                 con->set_body("{\"ok\":false,\"msg\":\"forbidden\"}");
                 return;

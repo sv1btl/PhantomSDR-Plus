@@ -36,6 +36,15 @@ bool is_loopback_ip(const std::string &ip);
 // already passed through normalize_client_ip().
 bool is_local_network_ip(const std::string &ip);
 
+// The public computer of a two-computer station: [server] trusted_proxy in
+// the config, one address or several separated by commas (empty = none).
+// A TCP peer at one of these addresses is the proxy.py of the computer that
+// faces the internet: its X-Forwarded-For names the real visitor, and it may
+// ask for the listener list, kick, unban and set the Time Limiter, just as a
+// caller on this machine may. is_trusted_peer() is true for loopback too.
+void set_trusted_proxies(const std::string &list);
+bool is_trusted_peer(const std::string &ip);
+
 // Canonical key for one remote host: port stripped and the IPv4-mapped IPv6
 // wrapper unwrapped, so "::ffff:1.2.3.4:5678" and "1.2.3.4:5678" collapse to
 // the same "1.2.3.4". Without the unwrap a client could be counted twice by

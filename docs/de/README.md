@@ -295,6 +295,7 @@ Zeiger und Balken gehen zu diesem dBm-Wert auf ihrer aufgedruckten Skala: S1 = �
 - **[CONNECTION_LIMITS.md](CONNECTION_LIMITS.md)** - Sysop-Handbuch für Verbindungslimits: einen öffentlichen Empfänger vor Verbindungsfluten schützen
 - **[MULTI_RECEIVER.md](MULTI_RECEIVER.md)** - Sysop-Handbuch für mehrere Empfänger auf einem Rechner: Instanzen, `receivers.toml`, die Empfängerauswahl und `start-all.sh`
 - **[HTTPS.md](HTTPS.md)** - Sicherer Zugang: den Empfänger über https:// mit Caddy und einem kostenlosen Let's-Encrypt-Zertifikat anbieten, `setup-https.sh`, der Modus für das lokale Netz und Ihr eigener Reverse Proxy (nginx, Nginx Proxy Manager, Apache, Traefik)
+- **[TWO_COMPUTERS.md](TWO_COMPUTERS.md)** - Sysop-Handbuch für zwei PhantomSDR-Plus-Rechner hinter einer öffentlichen Adresse, über http oder nur über https
 - **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** – Verzeichnisstruktur und Codeorganisation
 - **[EDITING_VARIANTS.md](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/EDITING_VARIANTS.md)** – wie man die Frontend-Varianten (S-Meter und Layout) bearbeitet und neu baut
 

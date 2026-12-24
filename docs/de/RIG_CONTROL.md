@@ -76,17 +76,42 @@ Geschwindigkeit und CI-V-Adresse sind die Werkseinstellungen, die die Anwendung 
 |---|---|---|---|
 | **Icom CI-V** | IC-7300, IC-7300MK2, IC-7610, IC-705, IC-9700, IC-905, IC-7760, IC-7851, IC-7100, IC-7410, IC-9100, IC-7600, IC-7200, IC-7700, IC-7000, IC-7800, IC-756PROIII, IC-756PROII, IC-R8600 und jedes andere CI-V-Gerät | 19200 | CI-V-Adresse je Modell vorbelegt (IC-7300 `94`, IC-705 `A4`, IC-9700 `A2`, IC-7610 `98` …) |
 | | IC-746PRO, IC-718, IC-R75 | 9600 | |
+| | IC-756PRO, IC-756, IC-746, IC-706/MkII/MkIIG * | 19200 | CI-V-Buchse, USB-CI-V-Kabel |
+| | IC-775, IC-738, IC-737 * | 9600 | CI-V-Buchse, USB-CI-V-Kabel |
+| | IC-765, IC-761, IC-751/A, IC-735, IC-725 * | 1200 | CI-V-Buchse, USB-CI-V-Kabel |
 | **Xiegu** (CI-V) | G90, X6100 | 19200 | Adresse `70`; im Gerätemenü prüfen |
 | **Yaesu neues CAT** | FTDX101D/MP, FTDX10, FT-710, FT-991/A, FT-891, FTDX5000, FTDX3000, FTDX1200, FT-950, FT-2000, FT-450/450D | 38400 | |
 | **Yaesu klassisches CAT** | FT-817/818, FT-857/857D, FT-897/897D | 38400 | 2 Stoppbits; stimmt in 10-Hz-Schritten ab |
+| | FT-847 * | 57600 | 2 Stoppbits |
 | **Kenwood** | TS-990S, TS-890S, TS-590S/SG | 115200 | |
 | | TS-480, TS-2000, TS-870S | 57600 | |
+| | TS-570D/S * | 9600 | RTS/CTS |
+| | TS-850S, TS-450S/690S, TS-790, TS-940S * | 4800 | 2 Stoppbits, RTS/CTS |
+| | TS-950S/SDX, TS-440S, TS-140S/680S, TS-50S * | 4800 | 2 Stoppbits |
 | **Elecraft** | K4, K3/K3S, KX3, KX2 | 38400 | Filterbreite wird synchronisiert |
 | **Kenwood-kompatibel** | FlexRadio SmartSDR CAT (virtueller Port), QRP Labs QMX/QMX+/QDX, (tr)uSDX, Lab599 Discovery TX-500, andere Kenwood-kompatible Geräte | 9600–38400 | |
+
+\* In Desktop PhantomSDR+ 7.0.0 oder neuer. Diese älteren Geräte folgen den Unterlagen der Hersteller und Hamlib und wurden noch nicht an einem echten Funkgerät erprobt. Von den mit * markierten Icom melden nur IC-756PRO und IC-746 das Senden, daher wirkt die **Stummschaltung beim Senden** bei den anderen nicht; IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725 synchronisieren auch die Filterbreite nicht. Sie werden zuerst mit der im Fenster eingestellten Geschwindigkeit versucht, nicht mit 115200.
 
 **Zuerst die höchste Geschwindigkeit (Desktop 6.0).** Ein Icom wird zuerst mit 115200 Baud verbunden, dann mit der im Fenster eingestellten Geschwindigkeit, dann mit 19200, 9600, 38400, 57600 und 4800; die Geschwindigkeit, die antwortet, wird behalten. Ein Gerät mit *CI-V USB Baud Rate* auf *Auto* behält die erste Geschwindigkeit nach dem Einschalten, und der Wasserfall des Funkgeräts braucht die schnelle. Auch Hamlib versucht zuerst 115200 für IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610 und IC-7760.
 
 Ein Gerät, das kompatibel sein müsste, aber mit einem integrierten Treiber nicht spricht, funktioniert meist mit **Hamlib**, das mit weit mehr Varianten zurechtkommt.
+
+#### Kabel für Funkgeräte ohne USB-Anschluss
+
+Die Funkgeräte der Verbindung **Built-in** ohne eigenen USB-Anschluss und das Kabel, das jedes braucht. Wählen Sie das Funkgerät in **Rig → Rig control...**: Das Fenster zeigt denselben Hinweis und trägt die übliche Geschwindigkeit und die Stoppbits ein.
+
+| Funkgeräte | Kabel |
+|---|---|
+| Icom ohne USB: IC-7000, IC-7700, IC-7800, IC-756 / PRO / PROII / PROIII, IC-746 / PRO, IC-718, IC-706 / MkII / MkIIG, IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725, IC-R75 | Ein USB-CI-V-Kabel oder Icoms CT-17 an der Buchse REMOTE (CI-V). |
+| Yaesu FT-817/818, FT-857/D, FT-897/D | Ein dafür gebautes USB-CAT-Kabel (Typ CT-62). **Nie ein einfaches RS-232-Kabel:** Die Buchse hat TTL-Pegel. |
+| Yaesu FT-847 | Ein gerades USB-RS-232-Kabel (kein Nullmodem) an der CAT-Buchse. |
+| Kenwood TS-2000, TS-480, TS-870S, TS-570D/S | Ein gerades USB-RS-232-Kabel mit allen neun Adern am COM-Anschluss. |
+| Kenwood TS-850S, TS-450S/690S, TS-950S/SDX, TS-790 | Ein USB-RS-232-Kabel **und** Kenwoods IF-232C oder ein TTL-Pegelwandler an der Buchse ACC1. **Nie ein einfaches RS-232-Kabel allein.** |
+| Kenwood TS-940S, TS-440S, TS-140S/680S | Wie in der Zeile darüber und zusätzlich Kenwoods interne Schnittstellenplatine (Reihe IF-10). |
+| Kenwood TS-50S | Die Schnittstelle beschreibt das Handbuch des Funkgeräts; 4800 Baud, 2 Stoppbits. |
+
+**Icom am USB.** Ist das Funkgerät aus Ihren Einstellungen nicht angeschlossen, aber genau ein Icom, das die Anwendung erkennt, verbindet sie sich mit diesem, speichert es und sagt es. Steht **CI-V USB Echo Back** im Funkgerät auf ON, stellt die Anwendung es in dessen Menü auf OFF (IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-7610), weil die Verbindung damit abbrechen kann.
 
 ---
 
@@ -96,7 +121,7 @@ Ein Gerät, das kompatibel sein müsste, aber mit einem integrierten Treiber nic
 |---|---|
 | **Serial port** | Die Schnittstelle des Funkgeräts. USB-Adapter und Geräte mit USB-Anschluss stehen oben. **Other / network address...** nimmt eine Schnittstelle an, die nicht in der Liste steht — `COM7`, `/dev/ttyUSB1` — oder `tcp://host:port` für eine serielle Schnittstelle, die per ser2net o. Ä. über das Netzwerk bereitgestellt wird. |
 | **Speed (baud)** | Genau das, was im CAT-/CI-V-Baudraten-Menü des Funkgeräts steht. Eine falsche Rate sieht aus wie ein Gerät, das nie antwortet. |
-| **Stop bits** | 1 für fast alles; 2 für die Familie FT-817/857/897. |
+| **Stop bits** | 1 für fast alles; 2 für die Familie FT-817/857/897, das FT-847 und die Kenwood-Geräte mit 4800 Baud. |
 | **CI-V address** | Nur Icom, hexadezimal (`94`, nicht `148`). Muss zum CI-V-Adressmenü des Geräts passen. |
 | **DTR / RTS** | **Aus** lassen, sofern Ihr Interface sie nicht braucht. Viele CAT-Kabel tasten auf einer dieser Leitungen den Sender oder setzen das Gerät zurück. |
 | **Hardware flow control** | Aus lassen, außer das Handbuch verlangt RTS/CTS. |
@@ -205,7 +230,7 @@ Es braucht eine Geräteverbindung, die den Sendezustand meldet — alle integrie
 |---|---|
 | **Rig control...** | Öffnet das Fenster Rig control |
 | **Connect / Disconnect** *Gerätename* | Startet oder beendet die Synchronisierung; bei Hamlib auch `rigctld` |
-| **Power on / Power off...** (Desktop 6.0) | Schaltet das Funkgerät über CAT ein und verbindet, oder (nach Rückfrage) schaltet es aus und gibt es frei. Nicht über flrig, nicht für Elecraft |
+| **Power on / Power off...** (Desktop 6.0) | Schaltet das Funkgerät über CAT ein und verbindet, oder (nach Rückfrage) schaltet es aus und gibt es frei. Nicht über flrig, nicht für Elecraft, das FT-847 oder die oben mit * markierten älteren Icom |
 | **Show rig waterfall and S-meter** (Desktop 6.0) | Zeigt oder verbirgt Wasserfall und S-Meter des Funkgeräts am oberen Rand des Empfängerfensters - angeboten, solange ein Funkgerät verbunden ist |
 | **Rig to receiver / Receiver to rig / Both directions** | Richtung der Synchronisierung |
 | **Sync filter width** | Ein / aus |
@@ -218,11 +243,11 @@ Es braucht eine Geräteverbindung, die den Sendezustand meldet — alle integrie
 
 *Rig → Show rig waterfall and S-meter* (angeboten, solange ein Funkgerät verbunden ist) - oder die gleichnamige Schaltfläche im Fenster Rig control - legt einen Streifen über den oberen Rand des Empfängerfensters, über die Seite der Station. Die Seite rückt nach unten und behält ihr eigenes Layout.
 
-- **Der Wasserfall** ist das Spektrumskop Ihres Transceivers selbst, wie das Gerät es über CAT sendet: ein Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, über die Verbindung **Built-in** oder **Icom LAN / WiFi**. Über Hamlib oder flrig zeigt der Streifen nur das S-Meter, weil `rigctld` und flrig den Scope-Datenstrom nicht weitergeben können.
+- **Der Wasserfall** ist das Spektrumskop Ihres Transceivers selbst, wie das Gerät es über CAT sendet: ein Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, über die Verbindung **Built-in** oder **Icom LAN / WiFi**. Über Hamlib oder flrig zeigt der Streifen nur das S-Meter, weil `rigctld` und flrig den Scope-Datenstrom nicht weitergeben können. Über die Verbindung **Built-in** zeigt auch das Yaesu FT-710 seinen eigenen Wasserfall.
 - **Die Farben** sind die der Station: Bei einer PhantomSDR-Plus-Station nutzt der Streifen das in der Seite gewählte Farbschema und folgt ihm, wenn Sie es ändern. Andere Empfänger (UberSDR, KiwiSDR, WebSDR) bekommen das Standard-Farbschema von PhantomSDR, sodass der Streifen auf jeder Station gleich aussieht. Der Regler **Brightness** davor bestimmt, wie viel vom Band Farbe bekommt: links bleiben schwache Signale dunkel, rechts kommen sie hinzu und dann das Rauschen. Der Regler **Contrast** bestimmt, wie stark Signale aus dem Rauschen hervortreten; er wird gespeichert.
 - **Ein Klick** auf den Streifen stimmt das Funkgerät dorthin ab; der Empfänger folgt über die Synchronisation. Die rote Linie ist die Frequenz des Funkgeräts.
 - **▴ ▾** machen den Streifen niedriger oder höher, **✕** blendet ihn aus.
-- **Das S-Meter** ist das des Funkgeräts, gezeichnet wie das digitale S-Meter von PhantomSDR: cyanfarbene Segmente bis S9, rote darüber, auf der Skala S1 … +60 dB, mit dem Wert daneben; *TX* in Rot während des Sendens.
+- **Das S-Meter** ist das des Funkgeräts, gezeichnet wie das digitale S-Meter von PhantomSDR: cyanfarbene Segmente bis S9, rote darüber, auf der Skala S1 … +60 dB, mit dem Wert daneben; *TX* in Rot während des Sendens. Über die Verbindung **Built-in** haben es Icom-, Yaesu- und Kenwood-Geräte, außer IC-775, IC-765, IC-761, IC-738, IC-737, IC-735 und IC-725. Die Kenwood-Geräte, die FT-817-Familie und das FT-847 brauchen Desktop 7.0.0.
 
 Ein IC-7300 sendet selbst mit Scope-Geschwindigkeit FAST etwa 4 Durchläufe pro Sekunde über CI-V; das ist die Grenze des Geräts, und der Streifen läuft dazwischen flüssig. Das Scope braucht die schnelle CI-V-Geschwindigkeit: Stellen Sie *CI-V USB Baud Rate* am Gerät auf 115200 oder *Auto*.
 
@@ -244,7 +269,7 @@ sudo usermod -aG dialout $USER
 sudo apt install libhamlib-utils
 ```
 
-Das `.deb`-Paket von Desktop PhantomSDR+ empfiehlt es, daher bringt `sudo apt install ./phantomsdr-plus-desktop_6.0.0_amd64.deb` es mit; `dpkg -i` installiert empfohlene Pakete nicht. Die integrierten Treiber und flrig brauchen kein Hamlib.
+Das `.deb`-Paket von Desktop PhantomSDR+ empfiehlt es, daher bringt `sudo apt install ./phantomsdr-plus-desktop_7.0.0_amd64.deb` es mit; `dpkg -i` installiert empfohlene Pakete nicht. Die integrierten Treiber und flrig brauchen kein Hamlib.
 
 ## Windows
 

@@ -1,15 +1,15 @@
-# PhantomSDR-Plus WebSDR (version 6.3.0, December 14th, 2026)
+# PhantomSDR-Plus WebSDR (version 6.4.0, December 23rd, 2026)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-cyan.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![Version](https://img.shields.io/badge/version-6.3.0-cyan.svg)](https://github.com/sv1btl/PhantomSDR-Plus)
+[![Version](https://img.shields.io/badge/version-6.4.0-cyan.svg)](https://github.com/sv1btl/PhantomSDR-Plus)
 
-**Maintained by SV1BTL.** The current version is 6.3.0, and the project lives at
+**Maintained by SV1BTL.** The current version is 6.4.0, and the project lives at
 **https://github.com/sv1btl/PhantomSDR-Plus** — that is the one to clone, link to
 and report issues against.
 
 PhantomSDR-Plus is licensed under the GPL v3 with the [additional terms](ADDITIONAL_TERMS.md) its section 7 allows: copies and forks must keep the "original from github.com/sv1btl/PhantomSDR-Plus" line visible on the receiver page and on /mobile.
 
-🌐 **Website: [phantomsdr.psychomed.gr](https://phantomsdr.psychomed.gr)** — what PhantomSDR-Plus does, the decoders, the Desktop PhantomSDR+ app, and the documentation PDFs in seven languages.
+🌐 **Website: [phantomsdr.psychomed.gr](https://phantomsdr.psychomed.gr)** — what PhantomSDR-Plus does, the decoders, the Desktop PhantomSDR+ app, and the Quick Guide PDFs in seven languages.
 
 🎬 **Video tutorial: [PhantomSDR-Plus 6.0.0 — Complete Tutorial](https://youtu.be/3264VTtlPvg)** — every function of the receiver in 25 minutes, recorded live on the SV1BTL station, with subtitles in English, Ελληνικά, Deutsch, Français, Español, Русский and Hrvatski.
 
@@ -17,17 +17,15 @@ PhantomSDR-Plus is licensed under the GPL v3 with the [additional terms](ADDITIO
 
 ## Note: Tested on Debian 12 (Bookworm), Debian 13 (Trixie), Ubuntu 22.04, Ubuntu 24.04.
 
-**What's new in v.6.3.0**
+**What's new in v.6.4.0**
 
-* **The Zoom slider follows To Band, the band buttons, the zoom buttons and the mouse wheel, and the frequency stays centred on a phone.** **To Band** now also moves the **Zoom** slider to the band's view, so the next move of the slider zooms on from the band instead of from the receiver's whole range. The band buttons move the slider the same way, and **In** / **Out** move it one step each (**Max** = ×20, **Min** = ×1), and the mouse wheel or a pinch moves it to the nearest step, so the slider always shows the zoom. On a phone the tuned frequency stays in the middle of the waterfall: a tap, typed digits, a band button or a link slides the view, at the zoom you chose, so the new frequency is centred, and a finger drag on the waterfall turns the frequency like a knob, the band sliding under the fixed indicator. The desktop layout is unchanged.
-* **In FM the squelch switches on by itself.** Picking FM lights **SQ** with the threshold 2 dB above the channel's noise, as SQ sets it on an empty channel; with a station already on frequency it stays open until the channel goes quiet. Another mode switches it off again unless you pressed SQ or moved its slider. The simplified /mobile page does the same, telling an empty channel by its FM hiss.
-* **RADE V1 as loud as RADE V2.** RADE V1 speech is now brought to the same steady level as V2, so the two come out within half a dB of each other instead of V1 playing about 5 dB quieter; a quiet V1 station is lifted by up to 24 dB. The level is set with `RADE_TARGET_DB` (default −16, 0 switches it off); the older `RADE_V2_TARGET_DB` is still read.
-* **RADE V2 is no longer labelled "beta".** The RADE panel, the RADE2 buttons, /mobile, the admin panel, the RADE sidecar, the installers and the documentation now say simply "RADE V2". Nothing in how V2 is decoded changes.
-* **A colour for each marker.** The **Markers** page has a **COLOUR** column: pick one from the list or any colour with the picker, and that marker shows in it on the waterfall (and on the Show All strip), with black or white text so it stays readable. **Default (yellow)** keeps the usual yellow; HFCC and decoder markers stay yellow. The table stays in frequency order: a new marker moves to its place once its frequency is typed, and **SORT BY FREQUENCY** sorts the list and saves it.
-* **A waterfall message for each receiver.** The admin panel's **Waterfall Message** page has a **RECEIVER** list: send a message to one receiver or to **All receivers**, so the HF and the 2 m receiver can carry different banners. Before, an extra receiver never showed the message at all. Each message is kept in that receiver's own file and stays after a restart until you clear it.
-* **The waterfall message as a ticker or written into the waterfall.** The **Waterfall Message** page has a **DISPLAY** list: the banner as before, a ticker moving across the top of the waterfall (tuning clicks pass through it), text written into the waterfall picture that scrolls away with the signals and comes back every minute, or the banner together with either. /mobile now shows the message too, as a banner or a ticker strip, and screen readers hear it once when it appears or changes.
-* **Peak hold on the S-meter.** A **Peak** window after NF shows the strongest level of the last moment in S-units (*S7*, *9+20*). On the analog meter a thin light-blue second needle holds each peak for a second and then falls slowly back; on the digital meter and on /mobile the segment of the peak stays lit for a second, white up to S9 and red above. On by default; a click on Peak switches it off or on, and the browser remembers it; with a screen reader, Alt+Shift+S says the peak too. The UPDATES buttons have spoken names, keep the keyboard focus and announce the start and the result.
+* **Time Limiter: idle listeners make room.** The admin panel's **Users** page has a **TIME LIMITER** card: **Off** (the default), 15, 30, 60 or 120 minutes. A listener who neither clicks, types, scrolls nor touches the page for that long gets a 60-second warning, then is disconnected with a **Connect again** button; nobody is banned and anyone may come back at once. A decoder running alone does not count as activity, and listeners on the same computer or the local network are never disconnected. The **IDLE** column on the Users page shows how long each listener has been idle. /mobile shows the warning and the button too. `idle_kick_min` under `[limits]` sets it in the config. See [Time Limiter](docs/ADMIN_PANEL_SETUP.md#step-4--kick-users-feature) in the Admin Panel guide.
+* **The waterfall message as a ticker or written into the waterfall, for each receiver.** The **Waterfall Message** page has a **RECEIVER** list (one receiver or **All receivers**, each keeping its own message after a restart) and a **DISPLAY** list: the banner as before, a ticker moving across the top of the waterfall (tuning clicks pass through it), text written into the waterfall picture that scrolls away with the signals and comes back every minute, or the banner together with either. /mobile now shows the message too, as a banner or a ticker strip, and screen readers hear it once when it appears or changes.
+* **Peak hold on the S-meter.** A **Peak** window after NF shows the strongest level of the last moment in S-units (*S7*, *9+20*). On the analog meter a light-blue second needle, shaped like the red one, holds each peak for a second and then falls slowly back; on the digital meter and on /mobile the segment of the peak stays lit for a second, white up to S9 and red above. On by default; a click on Peak switches it off or on, and the browser remembers it; with a screen reader, Alt+Shift+S says the peak too. The UPDATES buttons have spoken names, keep the keyboard focus and announce the start and the result.
 * **Update, report and step back from the admin panel.** The Dashboard's **UPDATES** card has **WHAT WOULD CHANGE**, **UPDATE PHANTOMSDR-PLUS**, **UPDATE RADE V2 DECODER** and, after an update, **PREVIOUS PHANTOMSDR-PLUS** / **PREVIOUS RADE V2 DECODER**. The job runs on its own while the update stops and restarts the panel; its log stays on the page, which reconnects by itself. The RADE update is the new `update_rade.sh`: the receivers keep running. `./update.sh --restore LAST` is now a complete way back (files, record, rebuild, restart). One step before the first update from the panel: `./setup_admin.sh --sudoers`.
+* **RADE on USB by default**, as in FreeDV, on every band: the FreeDV markers sit on the USB dials (7174 kHz, not 7177 kHz LSB), and a FreeDV Reporter station that reports no sideband starts **RADE-v1U**. **RADE-v1L** stays for a station that still transmits on LSB.
+* **Two computers behind one address.** `proxy.py` can also pass listeners to a receiver on another PhantomSDR-Plus computer of the same network, over http or https only: the new chapter [Two Computers, One Address](docs/TWO_COMPUTERS.md) gives every step. The button of the receiver you are on is now highlighted there too; before, a receiver on another computer could show the main one as active. With `trusted_proxy` in the second computer's config, that receiver sees each visitor's own address, so its **Users** tab and waterfall names show their own location, and the public computer's admin panel lists, kicks, bans and time-limits the listeners of both computers, on its map too.
+* **A lighter receiver page.** Code that only another program used has been taken out of the receiver page, so the page is smaller and loads faster; nothing you see changes. The magic-eye tuning indicator now explains itself in English.
 
 ------------------
 
@@ -50,16 +48,15 @@ We also provide a wide range of additional **features**:
 * **S-meters that read on their printed scales.** The analog needle, the digital bar and the /mobile bar go to the dBm figure printed beside them, on their own S1…S9…+60 labels (6 dB per S-unit up to S9 = −73 dBm, 20 dB per label above), so the figure, the needle and the bars always read the same. One setting, `analog_smeter_offset`, calibrates both meters; `smeter_offset` is no longer used. See [S-meter calibration](docs/README.md#s-meter-calibration).
 * The sysop's kick and the `X-Forwarded-For` header are trusted only from the same machine, and a request that a web server on that machine relays counts as the visitor it carries, so nobody can kick listeners or slip past the per-IP limits through the proxy — or through a reverse proxy of your own in front of it.
 * Optional server settings for multi-receiver stations: `[server] host`, `[server] html_fallback_root`, `[websdr] public_port`, and per-receiver `siteReceiverURL` / `siteAntennaURL` links.
-* A full-featured, password-protected Admin Panel for remote server management without requiring direct SSH access. It provides access to server logs, chat moderation, user messaging, chat-message deletion without restarting the server, user disconnection, command execution, file editing, and other administrative functions; its Users and Chat pages cover every receiver of the station, and its **Markers** page edits your own markers (`frequencylist/mymarkers.json`) and the station blacklist, shows the HFCC and EiBi status and updates them with **UPDATE NOW**.
+* A full-featured, password-protected Admin Panel for remote server management without requiring direct SSH access. It provides access to server logs, chat moderation, user messaging, chat-message deletion without restarting the server, user disconnection, command execution, file editing, and other administrative functions; its Users and Chat pages cover every receiver of the station, and its **Markers** page edits your own markers (`frequencylist/mymarkers.json`), each in a colour of its own and kept in frequency order, and the station blacklist, shows the HFCC and EiBi status and updates them with **UPDATE NOW**.
 * Integrated decoders for **FT8, FT4, FT2, JS8, CW (with CW Browser), QRSS Grabber, WSPR, HF FAX, SSTV, NAVTEX, an FLDIGI window with ALE 2G HAM, RTTY with RTTY Browser, PSK31/63/125 (BPSK/QPSK) and PSK Browser, Olivia and Contestia with Olivia Browser, FST4W, MFSK16/32/64 with MFSK Browser, MSK144, DominoEX, THOR, THROB, Hellschreiber, MT63, Packet (AX.25) and APRS (with a live map of the stations heard), SERVICES (HFDL aircraft messages with a live aircraft map, Maritime FSK / SITOR, Weather RTTY, Naval RTTY (PBB CARB), DSC, Time Signals, HF Selcall, ALE 2G, AQC-ALE, SITOR-A / ARQ-E / ARQ-E3, STANAG 4285, MIL-STD-188-110A and 3G ALE), DRM (digital broadcasting, decoded on the server) and FreeDV RADE V1 and V2**. RTTY, PSK31, FT8, FT4 and FT2 show a real SNR (the FT modes agree with WSJT-X), and RTTY has a squelch. The FLDIGI modes are ports of fldigi's own receivers, checked against real fldigi recordings, with no fldigi installed anywhere; Hellschreiber is shown as a picture that can be saved as a PNG. A frequency marker whose mode is a digital mode starts its decoder in one click. See the [decoder documentation](docs/DECODERS.md).
   * **SERVICES** — **AQC-ALE**, **FSK modes** (SITOR-A, ARQ-E, ARQ-E3), **STANAG 4285**, **MIL-STD-188-110A serial** and **3G ALE**, each with frequencies from public monitoring logs. STANAG 4285 finds its own rate and interleaver; checked on the air with the French Navy on 12857 kHz (600 bps long interleave). See [the decoder manual](docs/DECODERS.md#12-services).
 * A **channel scanner** on the tuning row: it sweeps the band — or exactly what the waterfall is showing — and stops on the first channel rising a chosen number of dB above the band noise floor, resumes by itself when the channel goes quiet, keeps the step on the mode's own channel grid, and can skip empty channels by reading the spectrum. Locked-out channels and settings live in the listener's browser.
 * A **Decoder ID** tool that identifies an unknown digital signal and offers the matching decoder in one click. Off by default.
 * Picking a digital mode sets both the sideband and the passband.
 * **DRM** is decoded on the station's server (ubersdr-drm) so it plays in every browser, xHE-AAC included, with a station selector from the DRM Reception Project schedule plus what this receiver has heard itself; **HFDL** (dumphfdl in WebAssembly, ported from PhantomSDR-ORSAT) comes with FlightAware links and an aircraft map. See the [decoder manual](docs/DECODERS.md).
-* **RADE V2**, the FreeDV 3.0 waveform, on the **RADE-v2U** button next to RADE-v1L and RADE-v1U, through FreeDV's rade_c on the server; V2 keeps playing down to about −6 dB SNR on a real V2 signal. Any other mode button switches RADE off. See the [RADE manual](docs/RADE_README.md#rade-v2--rade2).
+* **RADE V2**, the FreeDV 3.0 waveform, on the **RADE-v2U** button next to RADE-v1L and RADE-v1U, through FreeDV's rade_c on the server; V2 keeps playing down to about −6 dB SNR on a real V2 signal. V1 and V2 speech come out at the same level (`RADE_TARGET_DB`). Any other mode button switches RADE off. See the [RADE manual](docs/RADE_README.md#rade-v2--rade2).
   * **RADE V2 tuning hint.** When **RADE-v2U** hears a V2 station one carrier (about 62 Hz) off, the RADE panel says "V2 signal ~62 Hz off — tune up" (or down) with a **▲ Tune up 62 Hz** / **▼ Tune down 62 Hz** button, instead of "Searching for signal…"; /mobile shows the same on its RADE status line. It comes from the newest rade_c, which also no longer locks onto a station one carrier off and plays garbled sound. Shown only when the decoder reports it steadily for about two seconds, never for RADE V1 and not on ordinary voice. A station updates its decoder with `cd ~/rade_c && git pull && cmake --build build`. See [RADE V2](docs/RADE_README.md#rade-v2--rade2).
-  * **RADE on USB by default**, as in FreeDV, on every band: the FreeDV markers sit on the USB dials (7174 kHz, not 7177 kHz LSB), and a FreeDV Reporter station that reports no sideband starts **RADE-v1U**. **RADE-v1L** stays for a station that still transmits on LSB.
 * Decoders checked against WSJT-X, fldigi and real recordings: FT8/FT4/FT2 subtract each decoded station and decode again (88 % of what WSJT-X finds on real bands), WSPR decodes in three passes, the CW decoder has a **Pitch** slider, and **Decoder ID** recognises narrow modes far below its old +10 dB limit. Decoder buttons sit in two rows of six; HFDL, DRM and MORSE markers start their decoders. NAVTEX, HFDL, SERVICES, Signal ID and FSK are told the exact sample rate of the audio.
 * **IQ for listeners**, as on a KiwiSDR or UberSDR: an **IQ** button sends 12 kHz of the band as raw I/Q (24 or 48 kHz where the station offers it), recordings open tuned in HDSDR, SDR#, SDR++ and SDRuno, Kiwi clients get it with `SET mod=iq`, and an **IQ Demodulators** panel runs up to six receivers inside those 12 kHz in the browser. `iq = false` under `[server]` turns it off.
 * **Your name or callsign**, as on a WebSDR: it shows in Connected Users, on the map, in the chat and on your label under the waterfall; hovering over a label shows that listener's frequency and mode. The public users list and statistics show no IP addresses. **Tune** in the Users window copies another listener's frequency, mode, bandwidth and decoder, and the Users and Statistics windows show which decoder each listener runs.
@@ -93,7 +90,7 @@ We also provide a wide range of additional **features**:
   * AM and FM without breathing: AM and AM-S use an AGC that follows the carrier, not the audio peaks, so the volume no longer rises in every pause and frequency changes glide like an analog radio; FM gets a fixed gain set by the deviation.
   * Tuning exact to the dial: SSB, CW, AM, SAM, FM and IQ come out exactly on the dial frequency.
   * Transceiver-style AGC: Fast, Medium and Slow timed in the server for each listener, and Auto, the receiver's own; a running decoder holds it on Slow and says so.
-  * Automatic squelch.
+  * Automatic squelch; in FM it switches on by itself, 2 dB above the channel's noise (on /mobile too).
   * CTCSS tone squelch (FM), with a pop-up picker for the subtone.
   * Configurable buffer settings.
   * Auto Adj.: automatic waterfall brightness and contrast from the measured noise floor, the same with every colour map.
@@ -103,7 +100,7 @@ We also provide a wide range of additional **features**:
   * Band buttons remember your last frequency on each band; a second click returns to the band's default.
   * A cursor line with its MHz readout on both the spectrum and the waterfall.
   * Keyboard shortcuts, and screen-reader support (NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca): every window, decoder and pop-up opens as a named dialog that takes the focus and gives it back.
-  * Zoom slider with 20 even steps, from the whole receiver to a few kHz.
+  * Zoom slider with 20 even steps, from the whole receiver to a few kHz; it follows **To Band**, the band buttons, **In**/**Out** and the mouse wheel. On a phone the tuned frequency stays centred and a finger drag turns it like a knob.
   * **To Band** frames a band with 5 kHz to spare at each edge.
   * A volume slider that fades out smoothly to real silence at 0 %, remembered for each listener; the sysop sets the start volume of each receiver (**AT VOLUME**, or `volume` under `[input.defaults]`).
   * Enhanced mobile GUI.
@@ -523,7 +520,7 @@ Every release carries **`update-known.txt`**, the fingerprint of every version o
 For a machine you do not sit at: <br />
 ```
 bash update.sh --apply --yes   never asks; every file you have edited is KEPT
-bash update.sh --ref v6.3.0    a tag, branch or commit instead of the current tree
+bash update.sh --ref v6.4.0    a tag, branch or commit instead of the current tree
 ```
 
 **On a very old installation the rebuild may fail**, because `update.sh` updates files and not system packages. If the rebuild stops with a compiler or meson error, run `bash install.sh` — itself brought up to date by the same run — and your configuration survives that too. <br />
@@ -768,12 +765,15 @@ For detailed information about installation, usage, and the project structure, p
   - Reading the logs and counters
 
 - **[Several Receivers](docs/MULTI_RECEIVER.md)** - full sysop manual for running two or more receivers on one computer
-- **[Secure Access (HTTPS)](docs/HTTPS.md)** - serving the receiver over https:// with Caddy and a free Let's Encrypt certificate: `setup-https.sh`, the local-network mode, and your own reverse proxy (nginx, Nginx Proxy Manager, Apache, Traefik)
   - How the proxy picks a receiver, and the two ways to publish them
   - Adding a second receiver, step by step (an RTL-SDR for 2 m as the example)
   - `receivers.toml`, `start-all.sh` and the instance folders
   - The receiver picker, and each receiver's own page details
   - The S-meter above 30 MHz, security, and how many receivers fit
+
+- **[Secure Access (HTTPS)](docs/HTTPS.md)** - serving the receiver over https:// with Caddy and a free Let's Encrypt certificate: `setup-https.sh`, the local-network mode, and your own reverse proxy (nginx, Nginx Proxy Manager, Apache, Traefik)
+
+- **[Two Computers, One Address](docs/TWO_COMPUTERS.md)** - sysop manual for two PhantomSDR-Plus computers behind one public address, over http or https only
 
 ### 👥 For End Users:
 
@@ -796,9 +796,9 @@ For detailed information about installation, usage, and the project structure, p
 - **[Decoders](docs/DECODERS.md)** - Complete guide for using the decoders of the PhantomSDR
 - **[Appendix — Command Reference](docs/Appendix.md)** - Every command a sysop uses, with a one-line explanation and a link to where it is documented
 
-### 📄 Offline PDF editions:
+### 📄 Quick Guide (PDF):
 
-Every document above, in one printable file — sixteen chapters in reading order, closing with an Appendix of every command a sysop types, each linked to the page that explains it, with a linked table of contents and working cross-references. Handy for reading away from the machine, or for printing the parts you keep coming back to.
+The essentials in one short printable file of about 19 pages — installing and running a station, the admin panel, listening, the decoders, RADE and DRM, more receivers, protecting the station and troubleshooting — in thirteen short chapters with a linked table of contents. Every topic ends with a link to its full chapter here on GitHub. Handy for reading away from the machine, or for printing.
 
 | Language | Download |
 |---|---|
@@ -810,7 +810,7 @@ Every document above, in one printable file — sixteen chapters in reading orde
 | 🇭🇷 Hrvatski | **[PhantomSDR-Plus-Documentation-HR.pdf](docs/hr/PhantomSDR-Plus-Documentation-HR.pdf)** |
 | 🇷🇺 Русский | **[PhantomSDR-Plus-Documentation-RU.pdf](docs/ru/PhantomSDR-Plus-Documentation-RU.pdf)** |
 
-The PDFs are generated from the same Markdown files and are refreshed when the documentation changes, so they are only as current as the last build — the Markdown in `docs/` is always the authoritative version.
+The Quick Guide is also kept as Markdown — [docs/QUICK_GUIDE.md](docs/QUICK_GUIDE.md) and `docs/<language>/QUICK_GUIDE.md`. For every detail, read the full chapters listed above: the Markdown in `docs/` is always the authoritative version.
 
 ### 🎯 Quick Links:
 

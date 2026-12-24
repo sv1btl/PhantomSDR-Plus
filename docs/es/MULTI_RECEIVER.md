@@ -106,7 +106,7 @@ url      = "http://su.host:9000/?rx=vhf"
 | `id` | Nombre corto usado en `?rx=`; letras, dígitos, `-` y `_` |
 | `name` | El texto del botón del receptor |
 | `port` | El `[server] port` de su spectrumserver |
-| `host` | Opcional; dónde funciona ese spectrumserver (por defecto `127.0.0.1`) |
+| `host` | Opcional; dónde funciona ese spectrumserver (por defecto `127.0.0.1`); vea [Dos ordenadores, una dirección](TWO_COMPUTERS.md) |
 | `default` | El receptor para las peticiones que no nombran ninguno; como mucho uno |
 | `launcher` | Su `start-*.sh`, para `start-all.sh`; omítalo en un receptor que este ordenador no arranca |
 | `instance` | El nombre de su instancia; omítalo en el receptor principal |
@@ -194,7 +194,7 @@ El software no pone límite; el hardware sí. Los receptores de banda estrecha s
 
 - **Dos dispositivos del mismo modelo tienen el mismo número de serie.** Todo RTL-SDR Blog V4 indica `00000001`. Dé a cada uno el suyo con `rtl_eeprom -s <serie>` (con un solo dispositivo conectado cada vez) y nómbrelo en `instance.env` (`RX_ARGS="-d <serie> …"`), o tras un reinicio los dispositivos pueden intercambiarse los receptores.
 - **Los clientes Kiwi no pueden elegir receptor.** Un cliente KiwiSDR marca una dirección y un puerto sin más; a través del proxy siempre acaba en el receptor por defecto. Mantenga `[kiwi_emulation]` desactivado en los demás.
-- **Las cookies son por host, no por puerto.** Un visitante que usó el segundo receptor en `:9000` lleva `rx=vhf` también a `:9001`. Por eso una página decide qué receptor es a partir de `siteReceiverId`, nunca de la cookie.
+- **Las cookies son por host, no por puerto.** Un visitante que usó el segundo receptor en `:9000` lleva `rx=vhf` también a `:9001`. Por eso una página resalta su propio botón según `?rx=` primero, después según `siteReceiverId`, y solo mira la cookie detrás del proxy que la puso.
 - **Entradas en los directorios.** Dé a cada receptor su propio nombre en `[websdr]`, y en un receptor detrás del proxy ponga `[websdr] public_port` al puerto que usan los oyentes, o la entrada anunciará el interno.
 - **Una compilación del frontend muestra brevemente «Not Found».** `frontend/dist` se recompila en su sitio, así que durante unos segundos de la compilación la página falta en todos los receptores.
 - **Nada arranca los receptores al encender el ordenador**, salvo que usted lo prepare. Tras un reinicio, `./start-all.sh` los devuelve todos.

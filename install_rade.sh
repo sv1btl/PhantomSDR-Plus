@@ -488,7 +488,7 @@ fi
 # tree, so the V1 install above is never touched, and a failure here only
 # leaves V2 unavailable: V1 keeps working, so nothing in this step stops the
 # script. Re-running the installer updates it, which is also how a station
-# follows V2 to the final FreeDV 3.0 release.
+# gets the newest rade_c from FreeDV.
 section "Step 3b — rade_c (RADE V2)"
 RADE_C_DIR="$HOME/rade_c"
 RADE_C_BUILD=false

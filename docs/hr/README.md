@@ -295,6 +295,7 @@ Kazaljka i trake idu na taj dBm na svojoj otisnutoj skali: S1 = −121 dBm, S9 =
 - **[CONNECTION_LIMITS.md](CONNECTION_LIMITS.md)** - Priručnik za sysopa o ograničenjima veza: zaštita javnog prijemnika od poplave veza
 - **[MULTI_RECEIVER.md](MULTI_RECEIVER.md)** - Priručnik za sysopa o više prijemnika na jednom računalu: instance, `receivers.toml`, izbornik prijemnika i `start-all.sh`
 - **[HTTPS.md](HTTPS.md)** - Siguran pristup: prijemnik preko https:// s Caddyjem i besplatnim Let's Encrypt certifikatom, `setup-https.sh`, način rada za lokalnu mrežu te vlastiti reverse proxy (nginx, Nginx Proxy Manager, Apache, Traefik)
+- **[TWO_COMPUTERS.md](TWO_COMPUTERS.md)** - Priručnik za sysopa o dva PhantomSDR-Plus računala iza jedne javne adrese, preko http-a ili samo preko https-a
 - **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** – struktura direktorija i organizacija koda
 - **[EDITING_VARIANTS.md](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/EDITING_VARIANTS.md)** – kako uređivati varijante frontenda (S-metar i raspored) i ponovno ih izgraditi
 

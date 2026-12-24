@@ -76,17 +76,42 @@ La vitesse et l'adresse CI-V indiquées sont les valeurs d'usine que l'applicati
 |---|---|---|---|
 | **Icom CI-V** | IC-7300, IC-7300MK2, IC-7610, IC-705, IC-9700, IC-905, IC-7760, IC-7851, IC-7100, IC-7410, IC-9100, IC-7600, IC-7200, IC-7700, IC-7000, IC-7800, IC-756PROIII, IC-756PROII, IC-R8600 et tout autre poste CI-V | 19200 | Adresse CI-V préremplie par modèle (IC-7300 `94`, IC-705 `A4`, IC-9700 `A2`, IC-7610 `98` …) |
 | | IC-746PRO, IC-718, IC-R75 | 9600 | |
+| | IC-756PRO, IC-756, IC-746, IC-706/MkII/MkIIG * | 19200 | prise CI-V, câble USB CI-V |
+| | IC-775, IC-738, IC-737 * | 9600 | prise CI-V, câble USB CI-V |
+| | IC-765, IC-761, IC-751/A, IC-735, IC-725 * | 1200 | prise CI-V, câble USB CI-V |
 | **Xiegu** (CI-V) | G90, X6100 | 19200 | Adresse `70` ; vérifiez le menu |
 | **Yaesu nouveau CAT** | FTDX101D/MP, FTDX10, FT-710, FT-991/A, FT-891, FTDX5000, FTDX3000, FTDX1200, FT-950, FT-2000, FT-450/450D | 38400 | |
 | **Yaesu CAT classique** | FT-817/818, FT-857/857D, FT-897/897D | 38400 | 2 bits de stop ; s'accorde par pas de 10 Hz |
+| | FT-847 * | 57600 | 2 bits de stop |
 | **Kenwood** | TS-990S, TS-890S, TS-590S/SG | 115200 | |
 | | TS-480, TS-2000, TS-870S | 57600 | |
+| | TS-570D/S * | 9600 | RTS/CTS |
+| | TS-850S, TS-450S/690S, TS-790, TS-940S * | 4800 | 2 bits de stop, RTS/CTS |
+| | TS-950S/SDX, TS-440S, TS-140S/680S, TS-50S * | 4800 | 2 bits de stop |
 | **Elecraft** | K4, K3/K3S, KX3, KX2 | 38400 | La largeur de filtre est synchronisée |
 | **Compatibles Kenwood** | FlexRadio SmartSDR CAT (port virtuel), QRP Labs QMX/QMX+/QDX, (tr)uSDX, Lab599 Discovery TX-500, autres postes compatibles Kenwood | 9600–38400 | |
+
+\* Dans Desktop PhantomSDR+ 7.0.0 ou plus récent. Ces postes plus anciens suivent la documentation des constructeurs et Hamlib et n'ont pas encore été essayés sur un vrai poste. Parmi les Icom marqués *, seuls les IC-756PRO et IC-746 signalent l'émission, donc la **coupure en émission** ne fonctionne pas avec les autres ; les IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725 ne synchronisent pas non plus la largeur de filtre. Ils sont essayés d'abord à la vitesse réglée dans la fenêtre, pas à 115200.
 
 **La vitesse la plus rapide d'abord (Desktop 6.0).** Un Icom est connecté d'abord à 115200 bauds, puis à la vitesse réglée dans la fenêtre, puis à 19200, 9600, 38400, 57600 et 4800 ; la vitesse qui répond est conservée. Un poste dont le *CI-V USB Baud Rate* est sur *Auto* garde la première vitesse entendue après la mise sous tension, et le waterfall du poste a besoin de la rapide. Hamlib essaie aussi 115200 d'abord pour les IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610 et IC-7760.
 
 Un poste censé être compatible mais qui ne dialogue pas avec un pilote intégré fonctionne généralement avec **Hamlib**, qui s'accommode de bien plus de variantes.
+
+#### Câbles pour les postes sans port USB
+
+Les postes de la connexion **Built-in** qui n'ont pas de port USB, et le câble nécessaire à chacun. Choisissez le poste dans **Rig → Rig control...** : la fenêtre donne le même conseil et remplit la vitesse et les bits d'arrêt habituels.
+
+| Postes | Câble |
+|---|---|
+| Icom sans USB: IC-7000, IC-7700, IC-7800, IC-756 / PRO / PROII / PROIII, IC-746 / PRO, IC-718, IC-706 / MkII / MkIIG, IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725, IC-R75 | Un câble USB CI-V, ou le CT-17 d'Icom, sur la prise REMOTE (CI-V). |
+| Yaesu FT-817/818, FT-857/D, FT-897/D | Un câble USB CAT fait pour eux (type CT-62). **Jamais un simple câble RS-232 :** la prise est en niveaux TTL. |
+| Yaesu FT-847 | Un câble USB vers RS-232 droit (pas null-modem) sur la prise CAT. |
+| Kenwood TS-2000, TS-480, TS-870S, TS-570D/S | Un câble USB vers RS-232 droit avec les neuf broches, sur le port COM. |
+| Kenwood TS-850S, TS-450S/690S, TS-950S/SDX, TS-790 | Un câble USB vers RS-232 **et** l'IF-232C de Kenwood, ou un convertisseur de niveaux TTL, sur la prise ACC1. **Jamais un simple câble RS-232 seul.** |
+| Kenwood TS-940S, TS-440S, TS-140S/680S | Comme la ligne précédente, avec en plus la carte d'interface interne de Kenwood (série IF-10). |
+| Kenwood TS-50S | Voir le manuel du poste pour son interface ; 4800 bauds, 2 bits d'arrêt. |
+
+**Icom en USB.** Si le poste de vos réglages n'est pas branché et qu'un seul Icom reconnu par l'application l'est, elle se connecte à celui-ci, l'enregistre et le signale. Si **CI-V USB Echo Back** est sur ON dans le poste, l'application le met sur OFF dans son menu (IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-7610), car la connexion peut tomber à cause de lui.
 
 ---
 
@@ -96,7 +121,7 @@ Un poste censé être compatible mais qui ne dialogue pas avec un pilote intégr
 |---|---|
 | **Serial port** | Le port du poste. Les adaptateurs USB et les postes à port USB sont listés en premier. **Other / network address...** accepte un port absent de la liste — `COM7`, `/dev/ttyUSB1` — ou `tcp://hôte:port` pour un port série servi sur le réseau par ser2net ou équivalent. |
 | **Speed (baud)** | Exactement ce qu'indique le menu de débit CAT / CI-V du poste. Un débit erroné ressemble à un poste qui ne répond jamais. |
-| **Stop bits** | 1 pour presque tout ; 2 pour la famille FT-817/857/897. |
+| **Stop bits** | 1 pour presque tout ; 2 pour la famille FT-817/857/897, le FT-847 et les Kenwood à 4800 bauds. |
 | **CI-V address** | Icom uniquement, en hexadécimal (`94`, pas `148`). Doit correspondre au menu d'adresse CI-V. |
 | **DTR / RTS** | Laissez-les **désactivés** sauf si votre interface en a besoin. Beaucoup de câbles CAT déclenchent l'émetteur, ou réinitialisent le poste, sur l'une de ces lignes. |
 | **Hardware flow control** | Désactivé, sauf si le manuel demande RTS/CTS. |
@@ -205,7 +230,7 @@ Il faut une liaison qui signale l'état d'émission — tous les pilotes intégr
 |---|---|
 | **Rig control...** | Ouvre la fenêtre Rig control |
 | **Connect / Disconnect** *nom du poste* | Démarre ou arrête la synchronisation ; avec Hamlib, démarre ou arrête aussi `rigctld` |
-| **Power on / Power off...** (Desktop 6.0) | Allume le poste par CAT et se connecte, ou (après confirmation) l'éteint et le libère. Pas via flrig, pas pour Elecraft |
+| **Power on / Power off...** (Desktop 6.0) | Allume le poste par CAT et se connecte, ou (après confirmation) l'éteint et le libère. Pas via flrig, pas pour Elecraft, ni pour le FT-847, ni pour les Icom plus anciens marqués * ci-dessus |
 | **Show rig waterfall and S-meter** (Desktop 6.0) | Affiche ou masque le waterfall et le S-mètre du poste en haut de la fenêtre du récepteur - proposé tant qu'un poste est connecté |
 | **Rig to receiver / Receiver to rig / Both directions** | Sens de synchronisation |
 | **Sync filter width** | Oui / non |
@@ -218,11 +243,11 @@ Il faut une liaison qui signale l'état d'émission — tous les pilotes intégr
 
 *Rig → Show rig waterfall and S-meter* (proposé tant qu'un poste est connecté) - ou le bouton du même nom dans la fenêtre Rig control - place une bande en haut de la fenêtre du récepteur, au-dessus de la page de la station. La page descend pour faire de la place et garde sa propre mise en page.
 
-- **Le waterfall** est l'analyseur de spectre de votre transceiver lui-même, tel que le poste l'envoie par CAT : un Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, par la connexion **Built-in** ou **Icom LAN / WiFi**. Via Hamlib ou flrig la bande n'affiche que le S-mètre, car `rigctld` et flrig ne peuvent pas transmettre le flux du scope.
+- **Le waterfall** est l'analyseur de spectre de votre transceiver lui-même, tel que le poste l'envoie par CAT : un Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, par la connexion **Built-in** ou **Icom LAN / WiFi**. Via Hamlib ou flrig la bande n'affiche que le S-mètre, car `rigctld` et flrig ne peuvent pas transmettre le flux du scope. Avec la connexion **Built-in**, le Yaesu FT-710 montre lui aussi son propre waterfall.
 - **Les couleurs** sont celles de la station : sur une station PhantomSDR-Plus, la bande reprend le jeu de couleurs choisi dans la page et le suit quand vous le changez. Les autres récepteurs (UberSDR, KiwiSDR, WebSDR) reçoivent le jeu de couleurs par défaut de PhantomSDR, si bien que la bande a le même aspect sur toutes les stations. Le réglage **Brightness**, placé avant, fixe quelle part de la bande prend de la couleur : à gauche les signaux faibles restent sombres, à droite ils apparaissent, puis le bruit. Le réglage **Contrast** fixe à quel point les signaux ressortent du bruit ; il est mémorisé.
 - **Un clic** sur la bande accorde le poste à cet endroit ; le récepteur suit par la synchronisation. La ligne rouge est la fréquence du poste.
 - **▴ ▾** rendent la bande plus basse ou plus haute, **✕** la masque.
-- **Le S-mètre** est celui du poste, dessiné comme le S-mètre numérique de PhantomSDR : segments cyan jusqu'à S9, rouges au-dessus, sur l'échelle S1 … +60 dB, avec la valeur à côté ; *TX* en rouge pendant l'émission.
+- **Le S-mètre** est celui du poste, dessiné comme le S-mètre numérique de PhantomSDR : segments cyan jusqu'à S9, rouges au-dessus, sur l'échelle S1 … +60 dB, avec la valeur à côté ; *TX* en rouge pendant l'émission. Avec la connexion **Built-in**, les postes Icom, Yaesu et Kenwood l'ont, sauf les IC-775, IC-765, IC-761, IC-738, IC-737, IC-735 et IC-725. Les Kenwood, la famille FT-817 et le FT-847 demandent Desktop 7.0.0.
 
 Un IC-7300 envoie environ 4 balayages par seconde par CI-V même avec le scope en FAST ; c'est la limite du poste, et la bande défile en douceur entre eux. Le scope a besoin de la vitesse CI-V rapide : réglez le *CI-V USB Baud Rate* du poste sur 115200 ou *Auto*.
 
@@ -244,7 +269,7 @@ sudo usermod -aG dialout $USER
 sudo apt install libhamlib-utils
 ```
 
-Le paquet `.deb` de Desktop PhantomSDR+ le recommande, donc `sudo apt install ./phantomsdr-plus-desktop_6.0.0_amd64.deb` l'installe avec ; `dpkg -i` n'installe pas les paquets recommandés. Les pilotes intégrés et flrig n'ont pas besoin de Hamlib.
+Le paquet `.deb` de Desktop PhantomSDR+ le recommande, donc `sudo apt install ./phantomsdr-plus-desktop_7.0.0_amd64.deb` l'installe avec ; `dpkg -i` n'installe pas les paquets recommandés. Les pilotes intégrés et flrig n'ont pas besoin de Hamlib.
 
 ## Windows
 

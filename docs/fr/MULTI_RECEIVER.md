@@ -106,7 +106,7 @@ url      = "http://votre.hote:9000/?rx=vhf"
 | `id` | Nom court utilisé dans `?rx=` ; lettres, chiffres, `-` et `_` |
 | `name` | Le texte du bouton du récepteur |
 | `port` | Le `[server] port` de son spectrumserver |
-| `host` | Facultatif ; où tourne ce spectrumserver (par défaut `127.0.0.1`) |
+| `host` | Facultatif ; où tourne ce spectrumserver (par défaut `127.0.0.1`); voir [Deux ordinateurs, une adresse](TWO_COMPUTERS.md) |
 | `default` | Le récepteur des requêtes qui n'en nomment aucun ; un seul au plus |
 | `launcher` | Son `start-*.sh`, pour `start-all.sh` ; à omettre pour un récepteur que cet ordinateur ne démarre pas |
 | `instance` | Le nom de son instance ; à omettre pour le récepteur principal |
@@ -194,7 +194,7 @@ Le logiciel ne fixe aucune limite ; le matériel, si. Les récepteurs à bande �
 
 - **Deux clés du même modèle ont le même numéro de série.** Chaque RTL-SDR Blog V4 indique `00000001`. Donnez à chacune le sien avec `rtl_eeprom -s <série>` (une seule clé branchée à la fois) et nommez-le dans `instance.env` (`RX_ARGS="-d <série> …"`), sinon après un redémarrage les clés peuvent échanger leurs récepteurs.
 - **Les clients Kiwi ne peuvent pas choisir de récepteur.** Un client KiwiSDR appelle une simple adresse et un port ; à travers le proxy il aboutit toujours au récepteur par défaut. Laissez `[kiwi_emulation]` désactivé sur les autres.
-- **Les cookies valent par hôte, pas par port.** Un visiteur qui a utilisé le second récepteur sur `:9000` emporte aussi `rx=vhf` vers `:9001`. C'est pourquoi une page décide quel récepteur elle est d'après `siteReceiverId`, jamais d'après le cookie.
+- **Les cookies valent par hôte, pas par port.** Un visiteur qui a utilisé le second récepteur sur `:9000` emporte aussi `rx=vhf` vers `:9001`. C'est pourquoi une page met son propre bouton en évidence d'après `?rx=` d'abord, puis d'après `siteReceiverId`, et ne regarde le cookie que derrière le proxy qui l'a posé.
 - **Les entrées d'annuaire.** Donnez à chaque récepteur son propre nom dans `[websdr]`, et sur un récepteur derrière le proxy mettez `[websdr] public_port` au port qu'utilisent les auditeurs, sinon l'entrée annonce le port interne.
 - **Une compilation du frontend affiche brièvement « Not Found ».** `frontend/dist` est recompilé sur place ; pendant quelques secondes de compilation, la page manque sur chaque récepteur.
 - **Rien ne démarre les récepteurs au démarrage de l'ordinateur**, à moins que vous ne le prévoyiez. Après un redémarrage, `./start-all.sh` les ramène tous.

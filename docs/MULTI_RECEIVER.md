@@ -106,7 +106,7 @@ url      = "http://your.host:9000/?rx=vhf"
 | `id` | Short name used in `?rx=`; letters, digits, `-` and `_` |
 | `name` | The text on the receiver's button |
 | `port` | Its spectrumserver's `[server] port` |
-| `host` | Optional; where that spectrumserver runs (default `127.0.0.1`) |
+| `host` | Optional; where that spectrumserver runs (default `127.0.0.1`); see [Two Computers, One Address](TWO_COMPUTERS.md) |
 | `default` | The receiver for requests that name none; at most one |
 | `launcher` | Its `start-*.sh`, for `start-all.sh`; leave it out for a receiver this computer does not start |
 | `instance` | Its instance name; leave it out for the main receiver |
@@ -194,7 +194,7 @@ The software sets no limit; the hardware does. Narrowband receivers are cheap: a
 
 - **Two sticks of the same model have the same serial.** Every RTL-SDR Blog V4 reports `00000001`. Give each its own with `rtl_eeprom -s <serial>` (one stick plugged in at a time) and name it in `instance.env` (`RX_ARGS="-d <serial> …"`), or after a reboot the sticks may swap receivers.
 - **Kiwi clients cannot choose a receiver.** A KiwiSDR client dials a bare address and port; through the proxy it always lands on the default receiver. Keep `[kiwi_emulation]` off on the others.
-- **Cookies are per host, not per port.** A visitor who used the second receiver on `:9000` carries `rx=vhf` to `:9001` too. That is why a page decides which receiver it is from `siteReceiverId`, never from the cookie.
+- **Cookies are per host, not per port.** A visitor who used the second receiver on `:9000` carries `rx=vhf` to `:9001` too. That is why a page highlights its own button by `?rx=` first, then by `siteReceiverId`, and looks at the cookie only behind the proxy that set it.
 - **Directory listings.** Give each receiver its own name in `[websdr]`, and on a receiver behind the proxy set `[websdr] public_port` to the port listeners use, or the listing advertises the internal one.
 - **A frontend rebuild briefly shows "Not Found".** `frontend/dist` is rebuilt in place, so for a few seconds during a build the page is missing for every receiver.
 - **Nothing starts the receivers at boot** unless you arrange it. After a reboot, `./start-all.sh` brings them all back.

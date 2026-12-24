@@ -12,6 +12,46 @@
 // never shows that station's receivers as its own.
 import { siteInfo } from '../siteInfo.js'
 import { carryIdentity } from './identity'
+import { rx } from './rx'
+
+// The receiver the proxy's rx cookie named when this page loaded: a plain
+// address (no ?rx=) was routed by it. Read once, here, because another tab
+// may change the cookie later while this page stays on its receiver.
+const cookieRx = (() => {
+  try {
+    const m = /(?:^|;\s*)rx=([^;]*)/.exec(document.cookie)
+    return m ? decodeURIComponent(m[1]) : ''
+  } catch (e) {
+    return ''
+  }
+})()
+
+/**
+ * The id of the receiver this page is on, for the highlighted button. A
+ * receiver on another computer serves its own site_information.json, which
+ * may name no siteReceiverId (or one this list does not know), so that key
+ * alone would highlight the default receiver there. In order:
+ *   1. ?rx= — the proxy routed this page by it (only for its own list: with a
+ *      list from another address, ?rx= says nothing about this page)
+ *   2. siteReceiverId of the receiver's own page
+ *   3. the only receiver whose link is this page's own address, without ?rx=
+ *   4. the rx cookie the page was loaded with (same condition as 1)
+ *   5. the default receiver
+ */
+export function currentReceiver (receivers, { sameOrigin, rx, siteId, cookie, origin }) {
+  const known = (id) => !!id && receivers.some((r) => r.id === id)
+  if (sameOrigin && known(rx)) return rx
+  if (known(siteId)) return siteId
+  if (!sameOrigin) {
+    const here = receivers.filter((r) => {
+      const u = new URL(r.url)
+      return u.origin === origin && !u.searchParams.has('rx')
+    })
+    if (here.length === 1) return here[0].id
+  }
+  if (sameOrigin && known(cookie)) return cookie
+  return (receivers.find((r) => r.default) || receivers[0]).id
+}
 
 /**
  * Resolve to { receivers, current, sameOrigin } — receivers as listed (id,
@@ -63,10 +103,13 @@ export async function loadReceivers () {
     }
   }
 
-  const own = String(siteInfo.siteReceiverId || '')
-  const current =
-    (own && receivers.some((r) => r.id === own) && own) ||
-    (receivers.find((r) => r.default) || receivers[0]).id
+  const current = currentReceiver(receivers, {
+    sameOrigin,
+    rx,
+    siteId: String(siteInfo.siteReceiverId || ''),
+    cookie: cookieRx,
+    origin: location.origin,
+  })
   return { receivers, current, sameOrigin }
 }
 

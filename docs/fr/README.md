@@ -295,6 +295,7 @@ L'aiguille et les barres vont à ces dBm sur leur échelle imprimée : S1 = −1
 - **[CONNECTION_LIMITS.md](CONNECTION_LIMITS.md)** - Manuel du sysop pour les limites de connexion : protéger un récepteur public contre les afflux de connexions
 - **[MULTI_RECEIVER.md](MULTI_RECEIVER.md)** - Manuel du sysop pour plusieurs récepteurs sur un ordinateur : instances, `receivers.toml`, le sélecteur de récepteur et `start-all.sh`
 - **[HTTPS.md](HTTPS.md)** - Accès sécurisé : servir le récepteur en https:// avec Caddy et un certificat Let's Encrypt gratuit, `setup-https.sh`, le mode réseau local, et votre propre reverse proxy (nginx, Nginx Proxy Manager, Apache, Traefik)
+- **[TWO_COMPUTERS.md](TWO_COMPUTERS.md)** - Manuel du sysop pour deux ordinateurs PhantomSDR-Plus derrière une adresse publique, en http ou uniquement en https
 - **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** – structure des répertoires et organisation du code
 - **[EDITING_VARIANTS.md](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/EDITING_VARIANTS.md)** – comment modifier les variantes du frontend (S-mètre et disposition) et les reconstruire
 

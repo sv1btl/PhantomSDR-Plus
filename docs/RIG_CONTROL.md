@@ -76,17 +76,42 @@ The speed and CI-V address shown are the factory defaults the app fills in. **Th
 |---|---|---|---|
 | **Icom CI-V** | IC-7300, IC-7300MK2, IC-7610, IC-705, IC-9700, IC-905, IC-7760, IC-7851, IC-7100, IC-7410, IC-9100, IC-7600, IC-7200, IC-7700, IC-7000, IC-7800, IC-756PROIII, IC-756PROII, IC-R8600, and any other CI-V rig | 19200 | CI-V address filled in per model (IC-7300 `94`, IC-705 `A4`, IC-9700 `A2`, IC-7610 `98` …) |
 | | IC-746PRO, IC-718, IC-R75 | 9600 | |
+| | IC-756PRO, IC-756, IC-746, IC-706/MkII/MkIIG * | 19200 | CI-V jack, USB CI-V cable |
+| | IC-775, IC-738, IC-737 * | 9600 | CI-V jack, USB CI-V cable |
+| | IC-765, IC-761, IC-751/A, IC-735, IC-725 * | 1200 | CI-V jack, USB CI-V cable |
 | **Xiegu** (CI-V) | G90, X6100 | 19200 | Address `70`; check the rig's menu |
 | **Yaesu new CAT** | FTDX101D/MP, FTDX10, FT-710, FT-991/A, FT-891, FTDX5000, FTDX3000, FTDX1200, FT-950, FT-2000, FT-450/450D | 38400 | |
 | **Yaesu classic CAT** | FT-817/818, FT-857/857D, FT-897/897D | 38400 | 2 stop bits; tunes in 10 Hz steps |
+| | FT-847 * | 57600 | 2 stop bits |
 | **Kenwood** | TS-990S, TS-890S, TS-590S/SG | 115200 | |
 | | TS-480, TS-2000, TS-870S | 57600 | |
+| | TS-570D/S * | 9600 | RTS/CTS |
+| | TS-850S, TS-450S/690S, TS-790, TS-940S * | 4800 | 2 stop bits, RTS/CTS |
+| | TS-950S/SDX, TS-440S, TS-140S/680S, TS-50S * | 4800 | 2 stop bits |
 | **Elecraft** | K4, K3/K3S, KX3, KX2 | 38400 | Filter width syncs |
 | **Kenwood-compatible** | FlexRadio SmartSDR CAT (virtual port), QRP Labs QMX/QMX+/QDX, (tr)uSDX, Lab599 Discovery TX-500, other Kenwood-compatible rigs | 9600–38400 | |
+
+\* In Desktop PhantomSDR+ 7.0.0 or later. These older rigs follow the makers' documentation and Hamlib and have not yet been tried on a real radio. Of the Icoms marked *, only the IC-756PRO and IC-746 report transmit, so **mute on transmit** does not work with the others; the IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725 do not sync the filter width either. They are tried at the speed set in the panel first, not at 115200.
 
 **Fastest speed first (Desktop 6.0).** An Icom is connected at 115200 baud first, then at the speed set in the panel, then at 19200, 9600, 38400, 57600 and 4800; the speed that answers is kept. A rig whose *CI-V USB Baud Rate* is *Auto* keeps the first speed it hears after power-on, and the rig waterfall needs the fast one. Hamlib likewise tries 115200 first for the IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610 and IC-7760.
 
 A rig that ought to be compatible but will not talk to a built-in driver usually works with **Hamlib**, which copes with far more variations.
+
+#### Cables for rigs without a USB port
+
+The rigs of the **Built-in** connection that have no USB port of their own, and the cable each one needs. Choose the rig in **Rig → Rig control...**: the window shows the same advice and fills in the usual speed and stop bits.
+
+| Rigs | Cable |
+|---|---|
+| Icom without USB: IC-7000, IC-7700, IC-7800, IC-756 / PRO / PROII / PROIII, IC-746 / PRO, IC-718, IC-706 / MkII / MkIIG, IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725, IC-R75 | A USB CI-V cable, or Icom's CT-17, in the REMOTE (CI-V) jack. |
+| Yaesu FT-817/818, FT-857/D, FT-897/D | A USB CAT cable made for them (CT-62 type). **Never a plain RS-232 cable:** the socket has TTL levels. |
+| Yaesu FT-847 | A straight USB-to-RS-232 cable (not null-modem) to the CAT socket. |
+| Kenwood TS-2000, TS-480, TS-870S, TS-570D/S | A straight USB-to-RS-232 cable with all nine pins, to the COM port. |
+| Kenwood TS-850S, TS-450S/690S, TS-950S/SDX, TS-790 | A USB-to-RS-232 cable **and** Kenwood's IF-232C, or a TTL level converter, to the ACC1 socket. **Never a plain RS-232 cable alone.** |
+| Kenwood TS-940S, TS-440S, TS-140S/680S | As the row above, and also Kenwood's internal interface board (IF-10 series). |
+| Kenwood TS-50S | See the radio's manual for its interface; 4800 baud, 2 stop bits. |
+
+**Icom on USB.** If the rig in your settings is not plugged in and exactly one Icom that the app recognises is, the app connects to that one, saves it and says so. If **CI-V USB Echo Back** is ON in the radio, the app sets it to OFF in the radio's menu (IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-7610), because the connection can drop with it.
 
 ---
 
@@ -96,7 +121,7 @@ A rig that ought to be compatible but will not talk to a built-in driver usually
 |---|---|
 | **Serial port** | The rig's port. USB adapters and rigs with a USB port are listed first. **Other / network address...** takes a port the list does not show — `COM7`, `/dev/ttyUSB1` — or `tcp://host:port` for a serial port served over the network by ser2net or similar. |
 | **Speed (baud)** | Exactly what the rig's CAT / CI-V baud-rate menu says. A mismatch looks like a rig that never answers. |
-| **Stop bits** | 1 for almost everything; 2 for the FT-817/857/897 family. |
+| **Stop bits** | 1 for almost everything; 2 for the FT-817/857/897 family, the FT-847 and the Kenwood rigs at 4800 baud. |
 | **CI-V address** | Icom only, in hexadecimal (`94`, not `148`). Must match the rig's CI-V address menu. |
 | **DTR / RTS** | Leave **off** unless your interface needs them. Many CAT cables key the transmitter, or reset the rig, on one of those lines. |
 | **Hardware flow control** | Leave off unless the rig's manual asks for RTS/CTS. |
@@ -205,7 +230,7 @@ It needs a rig connection that reports transmit state — all the built-in drive
 |---|---|
 | **Rig control...** | Opens the Rig control window |
 | **Connect / Disconnect** *rig name* | Starts or stops the sync; for Hamlib this also starts or stops `rigctld` |
-| **Power on / Power off...** (Desktop 6.0) | Switches the rig on over CAT and connects, or (after asking) switches it off and releases it. Not over flrig, not for Elecraft |
+| **Power on / Power off...** (Desktop 6.0) | Switches the rig on over CAT and connects, or (after asking) switches it off and releases it. Not over flrig, not for Elecraft, the FT-847 or the older Icoms marked * above |
 | **Show rig waterfall and S-meter** (Desktop 6.0) | Shows or hides the rig's own waterfall and S-meter across the top of the receiver window - offered while a rig is connected |
 | **Rig to receiver / Receiver to rig / Both directions** | Sync direction |
 | **Sync filter width** | On / off |
@@ -218,11 +243,11 @@ It needs a rig connection that reports transmit state — all the built-in drive
 
 *Rig → Show rig waterfall and S-meter* (offered while a rig is connected) - or the button of the same name in the Rig control window - puts a strip across the top of the receiver window, above the station's page. The page moves down to make room and keeps its own layout.
 
-- **The waterfall** is your transceiver's own spectrum scope, as the rig sends it over CAT: an Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, over the **Built-in** or **Icom LAN / WiFi** connection. Through Hamlib or flrig the strip shows the S-meter only, because `rigctld` and flrig cannot pass the scope stream on.
+- **The waterfall** is your transceiver's own spectrum scope, as the rig sends it over CAT: an Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, over the **Built-in** or **Icom LAN / WiFi** connection. Through Hamlib or flrig the strip shows the S-meter only, because `rigctld` and flrig cannot pass the scope stream on. On the **Built-in** connection the Yaesu FT-710 shows its own waterfall too.
 - **Colours** are the station's own: on a PhantomSDR-Plus station the strip uses the colour scheme chosen in the page and follows it when you change it. Other receivers (UberSDR, KiwiSDR, WebSDR) get PhantomSDR's default colour scheme, so the strip looks the same on every station. The **Brightness** slider, before it, sets how much of the band comes into colour: left keeps weak signals dark, right brings them in and then the noise. The **Contrast** slider sets how strongly signals stand out from the noise; it is remembered.
 - **Click** on the strip to tune the rig there; the receiver follows through the sync. The red line is the rig's frequency.
 - **▴ ▾** make the strip lower or taller, **✕** hides it.
-- **The S-meter** is the rig's own, drawn like PhantomSDR's digital S-meter: cyan segments up to S9, red above, on the S1 … +60 dB scale, with the reading beside it; *TX* in red while it transmits.
+- **The S-meter** is the rig's own, drawn like PhantomSDR's digital S-meter: cyan segments up to S9, red above, on the S1 … +60 dB scale, with the reading beside it; *TX* in red while it transmits. On the **Built-in** connection Icom, Yaesu and Kenwood rigs have it, except the IC-775, IC-765, IC-761, IC-738, IC-737, IC-735 and IC-725. The Kenwood rigs, the FT-817 family and the FT-847 need Desktop 7.0.0.
 
 An IC-7300 sends about 4 sweeps a second over CI-V even at its FAST scope speed; that is the rig's limit, and the strip scrolls smoothly between them. The scope needs the fast CI-V speed: set the rig's *CI-V USB Baud Rate* to 115200 or *Auto*.
 
@@ -244,7 +269,7 @@ sudo usermod -aG dialout $USER
 sudo apt install libhamlib-utils
 ```
 
-The `.deb` package of Desktop PhantomSDR+ recommends it, so `sudo apt install ./phantomsdr-plus-desktop_6.0.0_amd64.deb` brings it along; `dpkg -i` does not install recommended packages. The built-in drivers and flrig need no Hamlib.
+The `.deb` package of Desktop PhantomSDR+ recommends it, so `sudo apt install ./phantomsdr-plus-desktop_7.0.0_amd64.deb` brings it along; `dpkg -i` does not install recommended packages. The built-in drivers and flrig need no Hamlib.
 
 ## Windows
 

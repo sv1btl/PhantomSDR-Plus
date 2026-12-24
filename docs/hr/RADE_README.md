@@ -111,7 +111,7 @@ RADE v1 uvijek se prenosi putem SSB-a. FreeDV radi RADE **na USB-u na svim pojas
 
 ## RADE V2 — RADE2
 
-**RADE V2** je novi valni oblik FreeDV-a 3.0: širok oko 800 Hz umjesto 1500 Hz, bez pilotskih simbola i oko 3 dB osjetljiviji pri niskom SNR-u. Zasad ga šalju samo postaje koje testiraju FreeDV 3.0, a signal se do izlaska još može promijeniti. PhantomSDR-Plus ga dekodira uz RADE V1:
+**RADE V2** je novi valni oblik FreeDV-a 3.0: širok oko 800 Hz umjesto 1500 Hz, bez pilotskih simbola i oko 3 dB osjetljiviji pri niskom SNR-u. To je stabilan FreeDV način rada. PhantomSDR-Plus ga dekodira uz RADE V1:
 
 | Gumb | Verzija | Bočni pojas | Filtar |
 |---|---|---|---|
@@ -127,7 +127,7 @@ V2 se dekodira na poslužitelju FreeDV-ovim prijenosom u C, **rade_c** (`rade_rx
 - Ispod oko **−2 dB SNR-a** zvuk V2 se utišava, a ploča piše „Searching for signal…” — osim ako zadnje 2 sekunde izgledaju kao pravi V2 (dekoder većinu vremena vidi svoj signal, a njegova procjena frekvencije ostaje mirna); tada svira do oko **−6 dB**. Na zauzetim LSB fonijskim frekvencijama slušanima u USB-u (40 m) V2 se može zaključati na obične glasove i puštati nerazumljiv zvuk; oni nikad ne izgledaju mirno pa ostaju utišani. `RADE_V2_MIN_SNR` i `RADE_V2_WEAK_SNR` određuju oba praga.
 - Između javljanja ploča se vraća na „Searching for signal…”.
 
-**Kad izađe FreeDV 3.0**, pokrenite `./update_rade.sh` — ili pritisnite **⬆ UPDATE RADE V2 DECODER** na Dashboardu administratorske ploče — i nove RADE2 veze tada koriste novu verziju. Dohvaća i gradi najnoviji FreeDV-ov rade_c, čuva dekoder koji je radio (i vraća ga ako se novi ne da izgraditi) i ponovno gradi web-stranicu; poslužitelj se ne gradi ponovno i nijedan se prijamnik ne pokreće ponovno. `./update_rade.sh --revert` (ili **↩ PREVIOUS RADE V2 DECODER**) vraća dekoder koji je posljednje ažuriranje zamijenilo. Isto ažuriranje donosi ispravke rade_c-a i prije toga: ažuriranje od 17. studenoga 2026. dodalo je uputu za ugađanje i sprječava da se V2 zaključa na stanicu pomaknutu za jedan nosilac.
+**Da biste ažurirali dekoder**, pokrenite `./update_rade.sh` — ili pritisnite **⬆ UPDATE RADE V2 DECODER** na Dashboardu administratorske ploče — i nove RADE2 veze tada koriste novu verziju. Dohvaća i gradi najnoviji FreeDV-ov rade_c, čuva dekoder koji je radio (i vraća ga ako se novi ne da izgraditi) i ponovno gradi web-stranicu; poslužitelj se ne gradi ponovno i nijedan se prijamnik ne pokreće ponovno. `./update_rade.sh --revert` (ili **↩ PREVIOUS RADE V2 DECODER**) vraća dekoder koji je posljednje ažuriranje zamijenilo. Isto ažuriranje donosi ispravke rade_c-a i prije toga: ažuriranje od 17. studenoga 2026. dodalo je uputu za ugađanje i sprječava da se V2 zaključa na stanicu pomaknutu za jedan nosilac.
 
 ---
 

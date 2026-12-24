@@ -106,7 +106,7 @@ url      = "http://ihr.host:9000/?rx=vhf"
 | `id` | Kurzname für `?rx=`; Buchstaben, Ziffern, `-` und `_` |
 | `name` | Die Beschriftung der Schaltfläche des Empfängers |
 | `port` | `[server] port` seines spectrumservers |
-| `host` | Optional; wo dieser spectrumserver läuft (Standard `127.0.0.1`) |
+| `host` | Optional; wo dieser spectrumserver läuft (Standard `127.0.0.1`); siehe [Zwei Rechner, eine Adresse](TWO_COMPUTERS.md) |
 | `default` | Der Empfänger für Anfragen, die keinen nennen; höchstens einer |
 | `launcher` | Sein `start-*.sh`, für `start-all.sh`; weglassen bei einem Empfänger, den dieser Rechner nicht startet |
 | `instance` | Sein Instanzname; beim Hauptempfänger weglassen |
@@ -194,7 +194,7 @@ Die Software setzt keine Grenze; die Hardware tut es. Schmalbandige Empfänger s
 
 - **Zwei Sticks desselben Modells haben dieselbe Seriennummer.** Jeder RTL-SDR Blog V4 meldet `00000001`. Geben Sie jedem eine eigene mit `rtl_eeprom -s <seriennummer>` (immer nur ein Stick eingesteckt) und nennen Sie sie in `instance.env` (`RX_ARGS="-d <seriennummer> …"`), sonst können die Sticks nach einem Neustart die Empfänger tauschen.
 - **Kiwi-Clients können keinen Empfänger wählen.** Ein KiwiSDR-Client wählt eine nackte Adresse und einen Port; über den Proxy landet er immer beim Standardempfänger. Lassen Sie `[kiwi_emulation]` bei den anderen ausgeschaltet.
-- **Cookies gelten pro Host, nicht pro Port.** Ein Besucher, der den zweiten Empfänger auf `:9000` benutzt hat, trägt `rx=vhf` auch zu `:9001`. Deshalb entscheidet eine Seite anhand von `siteReceiverId`, welcher Empfänger sie ist, nie anhand des Cookies.
+- **Cookies gelten pro Host, nicht pro Port.** Ein Besucher, der den zweiten Empfänger auf `:9000` benutzt hat, trägt `rx=vhf` auch zu `:9001`. Deshalb hebt eine Seite ihre eigene Schaltfläche zuerst nach `?rx=` hervor, dann nach `siteReceiverId`, und beachtet das Cookie nur hinter dem Proxy, der es gesetzt hat.
 - **Verzeichniseinträge.** Geben Sie jedem Empfänger in `[websdr]` einen eigenen Namen und setzen Sie bei einem Empfänger hinter dem Proxy `[websdr] public_port` auf den Port, den die Hörer benutzen, sonst wirbt der Eintrag mit dem internen.
 - **Ein Frontend-Build zeigt kurz „Not Found".** `frontend/dist` wird an Ort und Stelle neu gebaut; einige Sekunden lang fehlt die Seite während eines Builds bei jedem Empfänger.
 - **Nichts startet die Empfänger beim Hochfahren**, außer Sie richten es ein. Nach einem Neustart bringt `./start-all.sh` alle zurück.

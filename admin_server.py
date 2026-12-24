@@ -598,12 +598,23 @@ def _main_receiver_port():
     return None, None
 
 
+def _rx_host(r):
+    """The address receivers.toml gives a receiver; loopback when it has none."""
+    return str(r.get("host") or "127.0.0.1").strip() or "127.0.0.1"
+
+def _is_remote_host(h):
+    return h not in ("127.0.0.1", "localhost", "::1")
+
 def _sdr_ports():
     """Every spectrumserver port on this box: public_port first, then any other
-    receiver receivers.toml lists. One entry on a single-receiver station."""
+    receiver receivers.toml lists. One entry on a single-receiver station.
+    A receiver on another computer (a `host` in receivers.toml, see
+    TWO_COMPUTERS.md) is not on this box: it is in _sdr_targets() only."""
     cfg = load_admin_config()
     ports = [int(cfg.get("public_port", PUBLIC_PORT))]
     for r in _receivers_toml().get("receiver", []):
+        if _is_remote_host(_rx_host(r)):
+            continue
         try:
             p = int(r.get("port"))
         except (TypeError, ValueError):
@@ -611,6 +622,29 @@ def _sdr_ports():
         if p not in ports:
             ports.append(p)
     return ports
+
+def _sdr_targets():
+    """(host, port) of every receiver whose listeners this panel looks after:
+    the ones on this box, then those on other computers of the station. A
+    receiver on another computer answers the listener list, kick, unban and
+    the Time Limiter only when its config names this computer in
+    [server] trusted_proxy."""
+    out = [("127.0.0.1", p) for p in _sdr_ports()]
+    for r in _receivers_toml().get("receiver", []):
+        h = _rx_host(r)
+        if not _is_remote_host(h):
+            continue
+        try:
+            t = (h, int(r.get("port")))
+        except (TypeError, ValueError):
+            continue
+        if t not in out:
+            out.append(t)
+    return out
+
+def _rx_url(host, port, path):
+    h = "[%s]" % host if ":" in host and not host.startswith("[") else host
+    return "http://%s:%d%s" % (h, int(port), path)
 
 
 def count_connected_users():
@@ -622,9 +656,9 @@ def count_connected_users():
     import urllib.request
     total, seen = 0, False
     # Summed over every receiver; one that is down just adds nothing.
-    for port in _sdr_ports():
+    for host, port in _sdr_targets():
         try:
-            with urllib.request.urlopen("http://127.0.0.1:%d/users" % port, timeout=2) as r:
+            with urllib.request.urlopen(_rx_url(host, port, "/users"), timeout=2) as r:
                 d = json.loads(r.read().decode())
         except Exception:
             continue
@@ -1665,7 +1699,7 @@ html[data-theme=light]{color-scheme:light;}
     <div class="sidebar-logo">
       <div class="icon">📡</div>
       <div class="title">PHANTOM<span style="color:var(--amber)">SDR</span></div>
-      <div class="sub">ADMIN v6.3.0</div>
+      <div class="sub">ADMIN v6.4.0</div>
     </div>
     <div class="nav-section">
       <div class="nav-label">MAIN</div>
@@ -5805,7 +5839,13 @@ async function loadUsers() {
     var multi = !!data.multi;
     var rxTh = document.getElementById('users-rx-th');
     if (rxTh) rxTh.style.display = multi ? '' : 'none';
-    if (errEl) errEl.style.display = 'none';
+    // A receiver that did not answer (stopped, or a second computer that
+    // does not trust this one) is named; the others are listed as usual.
+    var errs = data.errors || [];
+    if (errEl) {
+      errEl.textContent = errs.length ? ('Not listed: ' + errs.join(' | ')) : '';
+      errEl.style.display = errs.length ? '' : 'none';
+    }
     if (info)  info.textContent = users.length + ' connected';
     umapUpdate(users);
     if (!tbody) return;
@@ -9171,9 +9211,9 @@ def api_drm():
                            or int(live.get("per_ip") or 0) != int(f.get("per_ip") or 1))
     # Listener names, from the receivers' own user lists.
     names = {}
-    for port in _sdr_ports():
+    for host, port in _sdr_targets():
         try:
-            for u in _sdr_users_with_ip(port).get("users", []):
+            for u in _sdr_users_with_ip(port, host).get("users", []):
                 ip = (u.get("ip") or "").replace("::ffff:", "")
                 if ip and u.get("name"):
                     names[ip] = u["name"]
@@ -9269,7 +9309,7 @@ def _get_public_port():
     cfg = load_admin_config()
     return int(cfg.get("proxy_port") or cfg.get("public_port", 8900))
 
-def _sdr_users_with_ip(port):
+def _sdr_users_with_ip(port, host="127.0.0.1"):
     """One receiver's user list WITH the IP addresses.
 
     The public /users has none since the listener-identity change, as on a
@@ -9279,12 +9319,12 @@ def _sdr_users_with_ip(port):
     """
     import urllib.request, urllib.error
     try:
-        with urllib.request.urlopen("http://127.0.0.1:%d/~~users" % port, timeout=2) as r:
+        with urllib.request.urlopen(_rx_url(host, port, "/~~users"), timeout=2) as r:
             return json.loads(r.read().decode())
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise
-    with urllib.request.urlopen("http://127.0.0.1:%d/users" % port, timeout=2) as r:
+    with urllib.request.urlopen(_rx_url(host, port, "/users"), timeout=2) as r:
         return json.loads(r.read().decode())
 
 @app.route("/admin/api/sdr-users")
@@ -9299,15 +9339,19 @@ def api_sdr_users():
     labels = {}
     for r in _receivers_toml().get("receiver", []):
         try:
-            labels[int(r.get("port"))] = str(r.get("id") or "").upper()
+            labels[(_rx_host(r), int(r.get("port")))] = str(r.get("id") or "").upper()
         except (TypeError, ValueError):
             continue
     users, seen, errors = [], 0, []
-    for port in _sdr_ports():
-        label = labels.get(port, "")
+    for host, port in _sdr_targets():
+        label = labels.get((host, port), "")
         try:
-            d = _sdr_users_with_ip(port)
+            d = _sdr_users_with_ip(port, host)
         except Exception as e:
+            if _is_remote_host(host) and "403" in str(e):
+                e = "%s does not let this computer in: update it to the newer version and add trusted_proxy to its config (see TWO_COMPUTERS.md)" % host
+            elif isinstance(e, OSError) or "urlopen error" in str(e):
+                e = "no answer from %s:%d (stopped?)" % (host, port)
             errors.append("%s: %s" % (label or port, e))
             continue
         seen += 1
@@ -9315,7 +9359,8 @@ def api_sdr_users():
             u = dict(u)
             u["rx"] = label
             # Session ids are per server; keep them unique across receivers.
-            u["id"] = "%d:%s" % (port, u.get("id", ""))
+            u["id"] = ("%d:%s" % (port, u.get("id", ""))) if not _is_remote_host(host) \
+                else ("%s:%d:%s" % (host, port, u.get("id", "")))
             info = _asn_info(u.get("ip"))
             if info:
                 u["asn"], u["as_name"] = info[0], info[2]
@@ -9508,8 +9553,8 @@ def _server_kick(ip, ban_s=0):
     # Every receiver: the listener may be on any of them, or on several.
     query = urllib.parse.urlencode({"ip": ip, "secs": int(ban_s)})
     ok, count, err = False, None, None
-    for port in _sdr_ports():
-        url = "http://127.0.0.1:%d/~~kick?%s" % (port, query)
+    for host, port in _sdr_targets():
+        url = _rx_url(host, port, "/~~kick?%s" % query)
         try:
             with urllib.request.urlopen(url, timeout=5) as resp:
                 d = json.loads(resp.read().decode())
@@ -9579,9 +9624,9 @@ def _ban_keeper():
         try:
             saved, minutes = _idle_saved()
             if saved:
-                for p in _sdr_ports():
-                    if _idle_call(p) not in (None, minutes):
-                        _idle_call(p, minutes)
+                for h, p in _sdr_targets():
+                    if _idle_call(p, host=h) not in (None, minutes):
+                        _idle_call(p, minutes, h)
         except Exception as e:
             logging.warning("time limiter keeper: %s", e)
 
@@ -9605,10 +9650,10 @@ def _idle_saved():
         v = 0
     return (True, v if v in IDLE_CHOICES else 0)
 
-def _idle_call(port, minutes=None):
+def _idle_call(port, minutes=None, host="127.0.0.1"):
     """Ask one receiver for (or set) its limit. Minutes, or None if no answer."""
     import urllib.request
-    url = "http://127.0.0.1:%d/~~idle" % int(port)
+    url = _rx_url(host, port, "/~~idle")
     if minutes is not None:
         url += "?min=%d" % int(minutes)
     try:
@@ -9619,7 +9664,7 @@ def _idle_call(port, minutes=None):
         return None
 
 def _idle_push(minutes):
-    return [{"port": p, "min": _idle_call(p, minutes)} for p in _sdr_ports()]
+    return [{"port": p, "min": _idle_call(p, minutes, h)} for h, p in _sdr_targets()]
 
 @app.route("/admin/api/idle-limit", methods=["GET", "POST"])
 @login_required
@@ -9637,7 +9682,7 @@ def api_idle_limit():
         save_admin_config(cfg)
         return jsonify({"ok": True, "min": minutes, "receivers": _idle_push(minutes)})
     saved, minutes = _idle_saved()
-    rx = [{"port": p, "min": _idle_call(p)} for p in _sdr_ports()]
+    rx = [{"port": p, "min": _idle_call(p, host=h)} for h, p in _sdr_targets()]
     if not saved:
         # Never saved here: show what the main receiver runs with.
         live = [r["min"] for r in rx if r["min"] is not None]
@@ -9698,9 +9743,9 @@ def api_unban():
         bans.pop(ip, None)
         _save_bans(bans)
     query = urllib.parse.urlencode({"ip": ip})
-    for port in _sdr_ports():
+    for host, port in _sdr_targets():
         try:
-            urllib.request.urlopen("http://127.0.0.1:%d/~~unban?%s" % (port, query),
+            urllib.request.urlopen(_rx_url(host, port, "/~~unban?%s" % query),
                                    timeout=5).read()
         except Exception:
             pass        # an older binary has no /~~unban; the ban then runs out
@@ -9731,9 +9776,9 @@ def _asn_sweep_once():
         return 0
     kicked = 0
     seen = set()
-    for port in _sdr_ports():
+    for host, port in _sdr_targets():
         try:
-            d = _sdr_users_with_ip(port)
+            d = _sdr_users_with_ip(port, host)
         except Exception:
             continue
         for u in d.get("users", []):
@@ -9811,9 +9856,9 @@ def _asn_unban_swept(rule_id):
         if ip in kept:
             continue
         q = urllib.parse.urlencode({"ip": ip})
-        for port in _sdr_ports():
+        for host, port in _sdr_targets():
             try:
-                urllib.request.urlopen("http://127.0.0.1:%d/~~unban?%s" % (port, q),
+                urllib.request.urlopen(_rx_url(host, port, "/~~unban?%s" % q),
                                        timeout=5).read()
             except Exception:
                 pass

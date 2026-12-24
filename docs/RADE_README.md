@@ -111,7 +111,7 @@ RADE v1 is always transmitted over SSB. FreeDV works RADE on **USB on every band
 
 ## RADE V2 — RADE2
 
-**RADE V2** is the new waveform of FreeDV 3.0: about 800 Hz wide instead of 1500 Hz, with no pilot symbols, and about 3 dB more sensitive at low SNR. So far only stations testing FreeDV 3.0 send it, and the signal may still change before the release. PhantomSDR-Plus decodes it next to RADE V1:
+**RADE V2** is the new waveform of FreeDV 3.0: about 800 Hz wide instead of 1500 Hz, with no pilot symbols, and about 3 dB more sensitive at low SNR. It is a stable FreeDV mode. PhantomSDR-Plus decodes it next to RADE V1:
 
 | Button | Version | Sideband | Filter |
 |---|---|---|---|
@@ -127,7 +127,7 @@ V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and
 - Below about **−2 dB SNR** V2's audio is muted and the panel says "Searching for signal…" — unless the last 2 seconds look like real V2 (the decoder sees its signal most of the time and its frequency estimate stays steady); then it plays down to about **−6 dB**. On busy LSB phone frequencies heard on USB (40 m) V2 can lock onto ordinary voices and play garbled sound; those never look steady, so they stay muted. `RADE_V2_MIN_SNR` and `RADE_V2_WEAK_SNR` set the two levels.
 - Between overs the panel goes back to "Searching for signal…".
 
-**When FreeDV 3.0 is released**, run `./update_rade.sh` — or press **⬆ UPDATE RADE V2 DECODER** on the admin panel's Dashboard — and new RADE2 connections then use the new build. It fetches and builds FreeDV's latest rade_c, keeps the decoder that was working (and puts it back if the new one does not build), and rebuilds the web page; the server is not rebuilt and no receiver is restarted. `./update_rade.sh --revert` (or **↩ PREVIOUS RADE V2 DECODER**) goes back to the decoder the last update replaced. The same update brings in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off.
+**To bring the decoder up to date**, run `./update_rade.sh` — or press **⬆ UPDATE RADE V2 DECODER** on the admin panel's Dashboard — and new RADE2 connections then use the new build. It fetches and builds FreeDV's latest rade_c, keeps the decoder that was working (and puts it back if the new one does not build), and rebuilds the web page; the server is not rebuilt and no receiver is restarted. `./update_rade.sh --revert` (or **↩ PREVIOUS RADE V2 DECODER**) goes back to the decoder the last update replaced. The same update brings in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off.
 
 ---
 

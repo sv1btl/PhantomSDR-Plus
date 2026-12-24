@@ -76,17 +76,42 @@ Prikazane brzine i CI-V adrese tvorničke su vrijednosti koje aplikacija upisuje
 |---|---|---|---|
 | **Icom CI-V** | IC-7300, IC-7300MK2, IC-7610, IC-705, IC-9700, IC-905, IC-7760, IC-7851, IC-7100, IC-7410, IC-9100, IC-7600, IC-7200, IC-7700, IC-7000, IC-7800, IC-756PROIII, IC-756PROII, IC-R8600 i svaki drugi CI-V uređaj | 19200 | CI-V adresa upisana po modelu (IC-7300 `94`, IC-705 `A4`, IC-9700 `A2`, IC-7610 `98` …) |
 | | IC-746PRO, IC-718, IC-R75 | 9600 | |
+| | IC-756PRO, IC-756, IC-746, IC-706/MkII/MkIIG * | 19200 | CI-V utičnica, USB CI-V kabel |
+| | IC-775, IC-738, IC-737 * | 9600 | CI-V utičnica, USB CI-V kabel |
+| | IC-765, IC-761, IC-751/A, IC-735, IC-725 * | 1200 | CI-V utičnica, USB CI-V kabel |
 | **Xiegu** (CI-V) | G90, X6100 | 19200 | Adresa `70`; provjerite izbornik |
 | **Yaesu novi CAT** | FTDX101D/MP, FTDX10, FT-710, FT-991/A, FT-891, FTDX5000, FTDX3000, FTDX1200, FT-950, FT-2000, FT-450/450D | 38400 | |
 | **Yaesu klasični CAT** | FT-817/818, FT-857/857D, FT-897/897D | 38400 | 2 stop bita; ugađa u koracima od 10 Hz |
+| | FT-847 * | 57600 | 2 stop bita |
 | **Kenwood** | TS-990S, TS-890S, TS-590S/SG | 115200 | |
 | | TS-480, TS-2000, TS-870S | 57600 | |
+| | TS-570D/S * | 9600 | RTS/CTS |
+| | TS-850S, TS-450S/690S, TS-790, TS-940S * | 4800 | 2 stop bita, RTS/CTS |
+| | TS-950S/SDX, TS-440S, TS-140S/680S, TS-50S * | 4800 | 2 stop bita |
 | **Elecraft** | K4, K3/K3S, KX3, KX2 | 38400 | Sinkronizira se i širina filtra |
 | **Kompatibilni s Kenwoodom** | FlexRadio SmartSDR CAT (virtualni port), QRP Labs QMX/QMX+/QDX, (tr)uSDX, Lab599 Discovery TX-500, ostali Kenwood-kompatibilni uređaji | 9600–38400 | |
+
+\* U Desktop PhantomSDR+ 7.0.0 ili novijem. Ovi stariji uređaji prate dokumentaciju proizvođača i Hamlib i još nisu isprobani na stvarnom uređaju. Od Icoma označenih s * samo IC-756PRO i IC-746 javljaju odašiljanje, pa **utišavanje pri odašiljanju** ne radi s ostalima; IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725 ne sinkroniziraju ni širinu filtra. Prvo se pokušavaju na brzini iz prozora, ne na 115200.
 
 **Prvo najveća brzina (Desktop 6.0).** Icom se spaja prvo na 115200 bauda, zatim na brzinu iz prozora, pa na 19200, 9600, 38400, 57600 i 4800; zadržava se brzina koja odgovori. Uređaj s *CI-V USB Baud Rate* na *Auto* zadržava prvu brzinu koju čuje nakon uključivanja, a vodopad uređaja treba brzu. I Hamlib prvo pokušava 115200 za IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610 i IC-7760.
 
 Uređaj koji bi trebao biti kompatibilan, a ne razgovara s ugrađenim upravljačem, obično radi s **Hamlibom**, koji podnosi mnogo više inačica.
+
+#### Kabeli za uređaje bez USB priključka
+
+Uređaji veze **Built-in** koji nemaju vlastiti USB priključak i kabel koji svaki treba. Odaberite uređaj u **Rig → Rig control...**: prozor prikazuje isti savjet i upisuje uobičajenu brzinu i stop bitove.
+
+| Uređaji | Kabel |
+|---|---|
+| Icom bez USB-a: IC-7000, IC-7700, IC-7800, IC-756 / PRO / PROII / PROIII, IC-746 / PRO, IC-718, IC-706 / MkII / MkIIG, IC-775, IC-765, IC-761, IC-751/A, IC-738, IC-737, IC-735, IC-725, IC-R75 | USB CI-V kabel, ili Icomov CT-17, u utičnicu REMOTE (CI-V). |
+| Yaesu FT-817/818, FT-857/D, FT-897/D | USB CAT kabel napravljen za njih (tip CT-62). **Nikad običan RS-232 kabel:** utičnica ima TTL razine. |
+| Yaesu FT-847 | Ravni kabel USB na RS-232 (ne null-modem) u CAT utičnicu. |
+| Kenwood TS-2000, TS-480, TS-870S, TS-570D/S | Ravni kabel USB na RS-232 sa svih devet pinova, u COM priključak. |
+| Kenwood TS-850S, TS-450S/690S, TS-950S/SDX, TS-790 | Kabel USB na RS-232 **i** Kenwoodov IF-232C, ili pretvarač TTL razina, u utičnicu ACC1. **Nikad sam običan RS-232 kabel.** |
+| Kenwood TS-940S, TS-440S, TS-140S/680S | Kao u prethodnom retku, i još Kenwoodova unutarnja pločica sučelja (serija IF-10). |
+| Kenwood TS-50S | Za sučelje pogledajte priručnik uređaja; 4800 bauda, 2 stop bita. |
+
+**Icom na USB-u.** Ako uređaj iz vaših postavki nije ukopčan, a ukopčan je točno jedan Icom koji aplikacija prepoznaje, ona se spaja na njega, sprema ga i to javlja. Ako je **CI-V USB Echo Back** u uređaju na ON, aplikacija ga u izborniku uređaja stavlja na OFF (IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-7610), jer s njim veza može pucati.
 
 ---
 
@@ -96,7 +121,7 @@ Uređaj koji bi trebao biti kompatibilan, a ne razgovara s ugrađenim upravljač
 |---|---|
 | **Serial port** | Port uređaja. USB adapteri i uređaji s USB portom navedeni su prvi. **Other / network address...** prima port kojeg nema na popisu — `COM7`, `/dev/ttyUSB1` — ili `tcp://host:port` za serijski port koji preko mreže poslužuje ser2net ili slično. |
 | **Speed (baud)** | Točno ono što piše u CAT / CI-V izborniku brzine uređaja. Pogrešna brzina izgleda kao uređaj koji nikad ne odgovara. |
-| **Stop bits** | 1 za gotovo sve; 2 za obitelj FT-817/857/897. |
+| **Stop bits** | 1 za gotovo sve; 2 za obitelj FT-817/857/897, FT-847 i Kenwood uređaje na 4800 bauda. |
 | **CI-V address** | Samo Icom, heksadecimalno (`94`, ne `148`). Mora odgovarati izborniku CI-V adrese. |
 | **DTR / RTS** | Ostavite **isključeno** osim ako ih vaše sučelje treba. Mnogi CAT kabeli na jednoj od tih linija uključuju odašiljač ili resetiraju uređaj. |
 | **Hardware flow control** | Isključeno, osim ako priručnik traži RTS/CTS. |
@@ -205,7 +230,7 @@ Treba vezu koja javlja stanje odašiljanja — svi ugrađeni upravljači, flrig 
 |---|---|
 | **Rig control...** | Otvara prozor Rig control |
 | **Connect / Disconnect** *naziv uređaja* | Pokreće ili zaustavlja sinkronizaciju; za Hamlib pokreće ili zaustavlja i `rigctld` |
-| **Power on / Power off...** (Desktop 6.0) | Uključuje uređaj preko CAT-a i spaja se, ili (nakon pitanja) ga isključuje i oslobađa. Ne preko flriga, ne za Elecraft |
+| **Power on / Power off...** (Desktop 6.0) | Uključuje uređaj preko CAT-a i spaja se, ili (nakon pitanja) ga isključuje i oslobađa. Ne preko flriga, ne za Elecraft, FT-847 ni starije Icome označene s * gore |
 | **Show rig waterfall and S-meter** (Desktop 6.0) | Prikazuje ili skriva vodopad i S-metar uređaja na vrhu prozora prijemnika - nudi se dok je uređaj spojen |
 | **Rig to receiver / Receiver to rig / Both directions** | Smjer sinkronizacije |
 | **Sync filter width** | Da / ne |
@@ -218,11 +243,11 @@ Treba vezu koja javlja stanje odašiljanja — svi ugrađeni upravljači, flrig 
 
 *Rig → Show rig waterfall and S-meter* (nudi se dok je uređaj spojen) - ili istoimeni gumb u prozoru Rig control - stavlja traku na vrh prozora prijemnika, iznad stranice stanice. Stranica se spušta da napravi mjesta i zadržava vlastiti raspored.
 
-- **Vodopad** je spektralni prikaz (scope) samog vašeg primopredajnika, kako ga uređaj šalje preko CAT-a: Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, preko veze **Built-in** ili **Icom LAN / WiFi**. Preko Hamliba ili flriga traka prikazuje samo S-metar, jer `rigctld` i flrig ne mogu proslijediti tok scopea.
+- **Vodopad** je spektralni prikaz (scope) samog vašeg primopredajnika, kako ga uređaj šalje preko CAT-a: Icom IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760, preko veze **Built-in** ili **Icom LAN / WiFi**. Preko Hamliba ili flriga traka prikazuje samo S-metar, jer `rigctld` i flrig ne mogu proslijediti tok scopea. Preko veze **Built-in** i Yaesu FT-710 prikazuje vlastiti vodopad.
 - **Boje** su boje stanice: na PhantomSDR-Plus stanici traka koristi shemu boja odabranu na stranici i slijedi je kad je promijenite. Ostali prijemnici (UberSDR, KiwiSDR, WebSDR) dobivaju zadanu shemu boja PhantomSDR-a, pa traka izgleda jednako na svakoj stanici. Klizač **Brightness**, ispred njega, određuje koliko pojasa dobiva boju: lijevo slabi signali ostaju tamni, desno se pojavljuju, a zatim i šum. Klizač **Contrast** određuje koliko se signali ističu iz šuma; pamti se.
 - **Klik** na traku ugađa uređaj na to mjesto; prijemnik slijedi preko usklađivanja. Crvena crta je frekvencija uređaja.
 - **▴ ▾** čine traku nižom ili višom, **✕** je skriva.
-- **S-metar** je S-metar samog uređaja, iscrtan kao digitalni S-metar PhantomSDR-a: cijan segmenti do S9, crveni iznad, na ljestvici S1 … +60 dB, s očitanjem pokraj; *TX* crveno dok odašilje.
+- **S-metar** je S-metar samog uređaja, iscrtan kao digitalni S-metar PhantomSDR-a: cijan segmenti do S9, crveni iznad, na ljestvici S1 … +60 dB, s očitanjem pokraj; *TX* crveno dok odašilje. Preko veze **Built-in** imaju ga uređaji Icom, Yaesu i Kenwood, osim IC-775, IC-765, IC-761, IC-738, IC-737, IC-735 i IC-725. Kenwood uređaji, obitelj FT-817 i FT-847 trebaju Desktop 7.0.0.
 
 IC-7300 šalje oko 4 prolaza u sekundi preko CI-V-a čak i sa scopeom na FAST; to je granica uređaja, a traka se između njih pomiče glatko. Scope treba brzu CI-V brzinu: postavite *CI-V USB Baud Rate* uređaja na 115200 ili *Auto*.
 
@@ -244,7 +269,7 @@ sudo usermod -aG dialout $USER
 sudo apt install libhamlib-utils
 ```
 
-Paket `.deb` za Desktop PhantomSDR+ ga preporučuje, pa ga `sudo apt install ./phantomsdr-plus-desktop_6.0.0_amd64.deb` donosi sa sobom; `dpkg -i` ne instalira preporučene pakete. Ugrađeni upravljači i flrig ne trebaju Hamlib.
+Paket `.deb` za Desktop PhantomSDR+ ga preporučuje, pa ga `sudo apt install ./phantomsdr-plus-desktop_7.0.0_amd64.deb` donosi sa sobom; `dpkg -i` ne instalira preporučene pakete. Ugrađeni upravljači i flrig ne trebaju Hamlib.
 
 ## Windows
 

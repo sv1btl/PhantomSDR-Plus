@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_generators.hpp>
@@ -44,6 +45,31 @@ bool is_loopback_ip(const std::string &ip) {
     if (ip == "127.0.0.1" || ip == "::1") return true;
     // IPv4-mapped form: "::ffff:127." covers the entire 127.0.0.0/8 range
     if (ip.find("::ffff:127.") == 0)      return true;
+    return false;
+}
+
+static std::vector<std::string> g_trusted_proxies;
+
+void set_trusted_proxies(const std::string &list) {
+    g_trusted_proxies.clear();
+    std::string cur;
+    auto flush = [&]() {
+        const auto a = cur.find_first_not_of(" \t");
+        const auto b = cur.find_last_not_of(" \t");
+        if (a != std::string::npos)
+            g_trusted_proxies.push_back(normalize_client_ip(cur.substr(a, b - a + 1)));
+        cur.clear();
+    };
+    for (char c : list) {
+        if (c == ',') flush(); else cur += c;
+    }
+    flush();
+}
+
+bool is_trusted_peer(const std::string &ip) {
+    if (is_loopback_ip(ip)) return true;
+    for (const auto &t : g_trusted_proxies)
+        if (t == ip) return true;
     return false;
 }
 

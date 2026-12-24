@@ -295,6 +295,7 @@ analog_smeter_offset=5  # оба прибора и их показание dBm
 - **[CONNECTION_LIMITS.md](CONNECTION_LIMITS.md)** - Руководство сисопа по ограничениям подключений: защита публичного приёмника от лавины подключений
 - **[MULTI_RECEIVER.md](MULTI_RECEIVER.md)** - Руководство сисопа по нескольким приёмникам на одном компьютере: экземпляры, `receivers.toml`, выбор приёмника и `start-all.sh`
 - **[HTTPS.md](HTTPS.md)** - Безопасный доступ: приёмник по https:// с Caddy и бесплатным сертификатом Let's Encrypt, `setup-https.sh`, режим локальной сети и собственный обратный прокси (nginx, Nginx Proxy Manager, Apache, Traefik)
+- **[TWO_COMPUTERS.md](TWO_COMPUTERS.md)** - Руководство сисопа по двум компьютерам PhantomSDR-Plus за одним публичным адресом, по http или только по https
 - **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** — структура каталогов и организация кода
 - **[EDITING_VARIANTS.md](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/ru/EDITING_VARIANTS.md)** — как редактировать варианты фронтенда (S-метр и компоновка) и пересобирать их
 

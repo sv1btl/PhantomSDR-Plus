@@ -126,8 +126,9 @@ OpusAudioEncoder::OpusAudioEncoder(websocketpp::connection_hdl hdl,
     // Pre-allocate the reusable encode buffer (avoids a heap alloc every 20 ms)
     frame_buf.resize(frame_size * opus_channels);
 
-    // Bitrate: 128 kbps for stereo, 80 kbps for mono
-    int bitrate = (opus_channels == 2) ? 128000 : 80000;
+    // Bitrate: 192 kbps for stereo (C-QUAM; 128 until 2026-12-24, 6-10 dB more
+    // coding error on 1350 kHz), 80 kbps for mono
+    int bitrate = (opus_channels == 2) ? 192000 : 80000;
     err = opus_encoder_ctl(encoder, OPUS_SET_BITRATE(bitrate));
     if (err != OPUS_OK) {
         std::cerr << "OpusAudioEncoder: failed to set bitrate, err=" << err << "\n";

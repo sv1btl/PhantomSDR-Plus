@@ -549,7 +549,8 @@ The full manual — every setting, the supported rigs, how the two sides are kep
 - Two decoders run side by side — a full C-QUAM decoder for the best separation while the carrier is steady, and a more robust one while it fades — and the receiver moves between them by itself. The 25 Hz pilot is filtered out of the sound
 - From AM, pressing the button again switches to synchronous AM on the carrier; the label turns **yellow** and reads `SAM`. A third press returns to plain AM
 - While SAM runs, a line such as `SAM +3.2 Hz · 97%` appears under the status indicators (on the digital S-meter, under VFO | mode | bandwidth): how far the station's carrier is from the dial (+ = above it) and how well the detector is locked — yellow from 85 %, grey again below 60 %. Yellow only means a steady carrier is there; it does not tell the mode: an ordinary AM carrier on a frequency marked as DRM turns it yellow too Since the receiver tunes every mode exactly to the dial, a station on its nominal frequency reads within a few tenths of a hertz; a larger figure is the station's own offset.
-- C-QUAM audio is carried with Opus; every other mode uses FLAC
+- The sound is shaped for music: a treble lift of about 4 dB from 3 kHz up, which AM and the other modes do not get, and a peak limiter that keeps loud passages from clipping when the volume is high. On loud music the limiter lightly touches the highest peaks from about 50 % volume and holds them down more the higher you go, so for the most natural sound stay at about 50 % and turn up your speakers instead
+- C-QUAM audio is carried with stereo Opus at 192 kbit/s; every other mode uses FLAC
 
 **Best Practices:**
 - Look for the green label on strong medium-wave signals at night

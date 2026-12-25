@@ -550,7 +550,8 @@ Das vollständige Handbuch — jede Einstellung, die unterstützten Geräte, wie
 - Zwei Decoder laufen nebeneinander — ein vollständiger C-QUAM-Decoder für die beste Kanaltrennung bei ruhigem Träger und ein robusterer während des Fadings — und der Empfänger wechselt selbst zwischen ihnen. Der 25-Hz-Pilot wird aus dem Ton herausgefiltert
 - Aus AM heraus schaltet ein weiterer Druck auf synchrone AM-Demodulation am Träger um; die Beschriftung wird **gelb** und zeigt `SAM`. Ein dritter Druck führt zurück zu einfachem AM
 - Solange SAM läuft, erscheint unter den Statusanzeigen eine Zeile wie `SAM +3.2 Hz · 97%` (beim digitalen S-Meter unter VFO | Betriebsart | Bandbreite): wie weit der Träger des Senders von der Abstimmung entfernt ist (+ = darüber) und wie gut der Detektor eingerastet ist — gelb ab 85 %, unter 60 % wieder grau. Gelb heißt nur, dass ein stetiger Träger da ist, nicht welche Betriebsart: Auch ein gewöhnlicher AM-Träger auf einer als DRM markierten Frequenz färbt sie gelb Da der Empfänger jede Betriebsart genau auf die Skalenfrequenz abstimmt, zeigt ein Sender auf seiner Nennfrequenz nur wenige Zehntel Hertz; ein größerer Wert ist die Ablage des Senders selbst.
-- C-QUAM-Audio wird mit Opus übertragen, alle anderen Betriebsarten nutzen FLAC
+- Der Klang ist auf Musik abgestimmt: eine Höhenanhebung von etwa 4 dB ab 3 kHz, die AM und die anderen Betriebsarten nicht erhalten, und ein Spitzenbegrenzer, der verhindert, dass laute Passagen bei hoher Lautstärke übersteuern. Bei lauter Musik senkt der Begrenzer die höchsten Spitzen ab etwa 50 % Lautstärke leicht ab und mit steigender Lautstärke immer stärker; für den natürlichsten Klang bleiben Sie daher bei etwa 50 % und drehen stattdessen Ihre Lautsprecher auf
+- C-QUAM-Audio wird mit Stereo-Opus bei 192 kbit/s übertragen, alle anderen Betriebsarten nutzen FLAC
 
 **Bewährte Vorgehensweise:**
 - Nachts auf starken Mittelwellensignalen nach der grünen Beschriftung suchen

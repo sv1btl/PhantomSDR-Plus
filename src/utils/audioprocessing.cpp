@@ -481,7 +481,9 @@ void AGC::process_carrier(float *left, float *right, size_t len, float carrier,
     // a normal station (100 % modulation peaks at the target), so it adds no
     // breathing; it only holds down noise/interference that would blast on
     // a weak carrier (1440 kHz at night: +7 dB louder than the peak AGC).
-    const float lim     = 2.0f * target;
+    // Stereo (C-QUAM) gets 9.5 dB: one channel alone legitimately peaks higher
+    // than L+R does, and the 6 dB limit dipped loud music (1350 kHz, 2026-12-25).
+    const float lim     = (right ? 3.0f : 2.0f) * target;
     const float lim_att = 1.0f - std::exp(-1.0f / (0.002f * sample_rate));
     const float lim_rel = 1.0f - std::exp(-1.0f / (0.3f * sample_rate));
     float g = g_prev;

@@ -9,11 +9,11 @@ and report issues against.
 
 PhantomSDR-Plus is licensed under the GPL v3 with the [additional terms](ADDITIONAL_TERMS.md) its section 7 allows: copies and forks must keep the "original from github.com/sv1btl/PhantomSDR-Plus" line visible on the receiver page and on /mobile.
 
-🌐 **Website: [phantomsdr.psychomed.gr](https://phantomsdr.psychomed.gr)** — what PhantomSDR-Plus does, the decoders, the Desktop PhantomSDR+ app, and the Quick Guide PDFs in seven languages.
+🌐 **Website: [phantomsdr.psychomed.gr](https://phantomsdr.psychomed.gr)** — what PhantomSDR-Plus does, the decoders, the Desktop PhantomSDR+ app, and the Guide PDFs in seven languages.
 
-🎬 **Video tutorial: [PhantomSDR-Plus 6.0.0 — Complete Tutorial](https://youtu.be/3264VTtlPvg)** — every function of the receiver in 25 minutes, recorded live on the SV1BTL station, with subtitles in English, Ελληνικά, Deutsch, Français, Español, Русский and Hrvatski.
+🎬 **Video tutorial: [PhantomSDR-Plus — Complete Tutorial](https://youtu.be/TfnSnPKfxBo)** — every function of the receiver in 25 minutes, recorded live on the SV1BTL station, with subtitles in English, Ελληνικά, Deutsch, Français, Español, Русский and Hrvatski.
 
-🎬 **Desktop app video: [Desktop PhantomSDR+ 6.0.0](https://youtu.be/PG4adcL8nvs)** — opening the application, connecting your own transceiver, and three receivers with a live Icom IC-7300 in step, in three and a half minutes, with subtitles in the same seven languages.
+🎬 **Desktop app video: [Desktop PhantomSDR+](https://youtu.be/iIDpeBlNkOE)** — opening the application, connecting your own transceiver, and three receivers with a live Icom IC-7300 in step, in three and a half minutes, with subtitles in the same seven languages.
 
 ## Note: Tested on Debian 12 (Bookworm), Debian 13 (Trixie), Ubuntu 22.04, Ubuntu 24.04.
 
@@ -38,7 +38,7 @@ We also provide a wide range of additional **features**:
 * Installers that stop a running receiver first, frame every step with its own verdict, and spell out the default of each question.
 * A **Thermal Protection** function in Admin Panel, to avoid thermal stress of the CPU and take the proper actions.
 * A modern, futuristic user-interface design, with a **light theme**: a ☀️ button after "Open Additional Info" switches the page to it and back.
-* **CATsync** support through the [CATsync Tool for WebSDRs](https://catsyncsdr.wordpress.com/) application, **TCI-CAT** on the receiver page itself (ExpertSDR, AetherSDR, Thetis, or any Hamlib rig through the included bridge), and two-way rig control — frequency, mode and filter — in [Desktop PhantomSDR+](https://phantomsdr.psychomed.gr/desktop.html) ([video](https://youtu.be/PG4adcL8nvs)). See [docs/RIG_CONTROL.md](docs/RIG_CONTROL.md).
+* **CATsync** support through the [CATsync Tool for WebSDRs](https://catsyncsdr.wordpress.com/) application, **TCI-CAT** on the receiver page itself (ExpertSDR, AetherSDR, Thetis, or any Hamlib rig through the included bridge), and two-way rig control — frequency, mode and filter — in [Desktop PhantomSDR+](https://phantomsdr.psychomed.gr/desktop.html) ([video](https://youtu.be/iIDpeBlNkOE)). See [docs/RIG_CONTROL.md](docs/RIG_CONTROL.md).
 * **KiwiSDR client emulation** — an optional bridge that lets Kiwi clients such as **AetherSDR** and `kiwiclient` connect to the receiver directly, on the same host and port, with real retuning, waterfall and S-meter. Off until `[kiwi_emulation] enabled = true` is added to your config. See [docs/Aether_config.md](docs/Aether_config.md).
 * **Receive diversity** — pair the receiver with a second site (another PhantomSDR-Plus, a KiwiSDR, an UberSDR or a WebSDR) and hear whichever of the two currently has the better signal. It runs in the listener's browser; only a WebSDR as the partner needs a small relay on your own server. See [docs/RECEIVE_DIVERSITY.md](docs/RECEIVE_DIVERSITY.md). It switches even while the two streams are not yet aligned, so a station heard only by the remote comes through, and the two sites are matched in loudness.
 * **Several receivers on one computer** — for example an RX-888 for HF and an RTL-SDR for 2 m, each a complete server of its own with its own waterfall, chat, markers and listeners. `./add-receiver.sh` (also offered at the end of every installer) adds one, with its driver; `start-all.sh` starts them all and `./stop-websdr.sh <name>` stops one. On the page a *Receivers:* line, on /mobile too, switches between them, and `proxy.py` lets them share one public port. See [docs/MULTI_RECEIVER.md](docs/MULTI_RECEIVER.md).
@@ -63,7 +63,7 @@ We also provide a wide range of additional **features**:
 * The Admin Panel adds **⛔ Ban** for 8, 16 or 24 hours next to **⚡ Kick**, **⛔ bans of whole networks** by AS number or ISP name (until removed), **alerts** by email or Telegram, **backup & restore** of the station's settings, a **Visitors** page, **System Health** and **Receive Diversity** cards on the Dashboard, and **themes** (Phosphor green, Amber, Metal, Modern dark, Light, Auto). Its **Receivers** page changes each receiver's settings and gain, stops, starts, renames and deletes receivers without a rebuild; Settings lists every port the station uses and which ones the router must forward; and every page works on a phone or tablet.
 * SAM shows the carrier offset and lock under the status indicators; NR keeps more of the voice on weak signals; the 3D view uses the waterfall's exact colours, narrows towards the back and has **Angle** and **Depth** settings; HF FAX, NAVTEX and FLDIGI show the signal's own frequency; the mouse wheel tunes anywhere in the frequency box; Static IF Filters offer 12.5 kHz, and the IF Filter buttons start at 100 Hz and 250 Hz, with CW and CW-L opening 250 Hz wide.
 * JS8 is shown as a conversation panel, with multi-frame messages reassembled.
-* Integrated **C-QUAM AM Stereo** decoding: an adaptive decoder, stereo only when the pilot is there and the stereo is credible, and the 25 Hz pilot notched out of the audio. C-QUAM audio uses Opus compression by default, while the remaining audio modes use FLAC.
+* Integrated **C-QUAM AM Stereo** decoding: an adaptive decoder, stereo only when the pilot is there and the stereo is credible, and the 25 Hz pilot notched out of the audio. The sound is shaped for music, with a treble lift and a peak limiter that keeps loud passages from clipping. C-QUAM audio uses stereo Opus at 192 kbit/s by default, while the remaining audio modes use FLAC.
 * All decoders have been moved off the main browser thread. Each decoder now runs in its own Web Worker, preventing signal decoding from competing with audio playback and GUI processing.
 * Automatic spot reporting to **PSK Reporter** and **WSPRnet**. A built-in autorun engine locally decodes off-air signals and uploads reception reports without requiring additional software, on an hourly schedule per band and mode set in the admin panel, and can start by itself after a reboot:
   * **FT8, FT4 and JS8 → [PSK Reporter](https://pskreporter.info/)** using the native IPFIX/UDP protocol. Spots are batched and transmitted at the recommended interval of at least five minutes. JS8 is spotted at Normal speed, from heartbeats, compound frames and directed messages; group destinations such as `@ALLCALL` and unresolved callsigns are never reported.
@@ -128,7 +128,7 @@ We also provide a wide range of additional **features**:
   * **Your rig's scope under the waterfall.** With an Icom that sends its spectrum scope over CI-V — IC-7300, IC-7300MK2, IC-705, IC-9700, IC-905, IC-R8600, IC-7610, IC-7760 — a **Rig scope** switch in the CAT window shows that scope as a waterfall strip under the receiver's, every sweep under the same frequencies as the waterfall above, so a signal lines up in both: the station's antenna above, yours below. A click on the strip tunes there. It needs 115200 baud (an IC-7300 on *Auto* keeps the first speed it hears after power-on, so the page always starts at 115200). Tested on an IC-7300. Yaesu new-CAT rigs (FT-710, FT-991A, FTDX10, FTDX101, ...) and the Icoms without a scope stream (IC-7851, IC-7100, IC-7600, IC-7410, IC-9100, IC-718 and others, Xiegu G90/X6100) get their own S-meter there instead, with no waterfall: those Icoms send no scope over CI-V, the Yaesus' scope does not come over CAT, and the FT-710's goes through a separate FTDI chip a browser cannot open — [Desktop PhantomSDR+](https://phantomsdr.psychomed.gr/desktop.html) shows that one. See [Direct USB](docs/RIG_CONTROL.md#direct-usb-no-tci-software-no-bridge).
   * **Split and Mute on TX.** The CAT window's switches share one line: **CAT Sync**, **Split** and **Mute on TX** (the last two while a rig is connected, over TCI or Direct USB). **Mute on TX**, until now always on, is a switch (on by default), with a red TX tag while the rig transmits. **Split** on: tuning the page leaves the rig where it is, while the rig's knob still moves the page; off (default), the rig follows the page and is brought to its frequency, mode and filter the moment Split goes off.
   * **The CAT window follows the rig to 2 m.** On a station with more than one receiver, when the transceiver (over TCI or Direct USB) goes outside this receiver — an IC-705 or IC-7100 turned from HF to 2 m — the page opens the receiver that covers it, in the rig's mode, and reconnects to the rig by itself; it comes back to HF the same way.
-* **Transceiver control from the desktop app.** [Desktop PhantomSDR+](https://phantomsdr.psychomed.gr/desktop.html) ([video](https://youtu.be/PG4adcL8nvs)). **A 💾 Desktop applications button** under Open Additional Info, beside System Resources, opens the download folder of Desktop PhantomSDR+. 
+* **Transceiver control from the desktop app.** [Desktop PhantomSDR+](https://phantomsdr.psychomed.gr/desktop.html) ([video](https://youtu.be/iIDpeBlNkOE)). **A 💾 Desktop applications button** under Open Additional Info, beside System Resources, opens the download folder of Desktop PhantomSDR+. 
 * The page carries a **Website** button beside the GitHub link, and the version line reads "original from github.com/sv1btl/PhantomSDR-Plus"; the installers, `update.sh` and the admin panel say so when a copy comes from a fork.
 * PhantomSDR is registered with the following WebSDR directories:
   * [sdr-list.xyz](https://sdr-list.xyz)
@@ -796,9 +796,9 @@ For detailed information about installation, usage, and the project structure, p
 - **[Decoders](docs/DECODERS.md)** - Complete guide for using the decoders of the PhantomSDR
 - **[Appendix — Command Reference](docs/Appendix.md)** - Every command a sysop uses, with a one-line explanation and a link to where it is documented
 
-### 📄 Quick Guide (PDF):
+### 📄 Guide (PDF):
 
-The essentials in one short printable file of about 19 pages — installing and running a station, the admin panel, listening, the decoders, RADE and DRM, more receivers, protecting the station and troubleshooting — in thirteen short chapters with a linked table of contents. Every topic ends with a link to its full chapter here on GitHub. Handy for reading away from the machine, or for printing.
+Everything a sysop and a listener need most, in one printable file of about 40 pages — installing, configuring and running a station (with the receiver drivers and example settings), the admin panel, spot reporting, more receivers and two computers, updating, listening, every decoder with its frequencies, RADE and DRM, diversity and rig control, protecting the station, troubleshooting and the commands at a glance — in sixteen chapters with a linked table of contents. Every topic ends with a link to its full chapter here on GitHub. Handy for reading away from the machine, or for printing.
 
 | Language | Download |
 |---|---|
@@ -810,7 +810,7 @@ The essentials in one short printable file of about 19 pages — installing and 
 | 🇭🇷 Hrvatski | **[PhantomSDR-Plus-Documentation-HR.pdf](docs/hr/PhantomSDR-Plus-Documentation-HR.pdf)** |
 | 🇷🇺 Русский | **[PhantomSDR-Plus-Documentation-RU.pdf](docs/ru/PhantomSDR-Plus-Documentation-RU.pdf)** |
 
-The Quick Guide is also kept as Markdown — [docs/QUICK_GUIDE.md](docs/QUICK_GUIDE.md) and `docs/<language>/QUICK_GUIDE.md`. For every detail, read the full chapters listed above: the Markdown in `docs/` is always the authoritative version.
+The Guide is also kept as Markdown — [docs/QUICK_GUIDE.md](docs/QUICK_GUIDE.md) and `docs/<language>/QUICK_GUIDE.md`. For every detail, read the full chapters listed above: the Markdown in `docs/` is always the authoritative version.
 
 ### 🎯 Quick Links:
 

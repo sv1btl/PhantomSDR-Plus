@@ -550,7 +550,8 @@ Le manuel complet — chaque réglage, les postes pris en charge, comment on emp
 - Deux décodeurs fonctionnent côte à côte — un décodeur C-QUAM complet pour la meilleure séparation tant que la porteuse est stable, et un plus robuste pendant le fading — et le récepteur passe de l'un à l'autre tout seul. Le pilote de 25 Hz est filtré du son
 - Depuis l'AM, un nouvel appui bascule en détection synchrone sur la porteuse ; le libellé passe au **jaune** et affiche `SAM`. Un troisième appui revient à l'AM simple
 - Tant que le SAM tourne, une ligne comme `SAM +3.2 Hz · 97%` apparaît sous les indicateurs d'état (avec le S-mètre numérique, sous VFO | mode | largeur de bande) : l'écart entre la porteuse de la station et l'accord (+ = au-dessus) et la qualité du verrouillage du détecteur — jaune à partir de 85 %, de nouveau grise sous 60 %. Le jaune indique seulement qu'une porteuse stable est présente, pas le mode : une simple porteuse AM sur une fréquence marquée DRM la fait aussi passer au jaune Comme le récepteur accorde chaque mode exactement sur la fréquence affichée, une station sur sa fréquence nominale indique quelques dixièmes de hertz ; un chiffre plus grand est le décalage propre de la station.
-- L'audio C-QUAM est transporté en Opus ; tous les autres modes utilisent FLAC
+- Le son est réglé pour la musique : les aigus sont relevés d'environ 4 dB à partir de 3 kHz, ce que l'AM et les autres modes n'ont pas, et un limiteur de crêtes empêche les passages forts de saturer quand le volume est élevé. Sur une musique forte, le limiteur retient légèrement les crêtes les plus hautes à partir d'environ 50 % de volume, et davantage à mesure que vous montez ; pour le son le plus naturel, restez vers 50 % et montez plutôt vos haut-parleurs
+- L'audio C-QUAM est transporté en Opus stéréo à 192 kbit/s ; tous les autres modes utilisent FLAC
 
 **Bonnes pratiques :**
 - Cherchez le libellé vert sur les signaux puissants en ondes moyennes la nuit

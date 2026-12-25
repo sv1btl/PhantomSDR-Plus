@@ -549,7 +549,8 @@ Cijeli priručnik — svaka postavka, podržani uređaji, kako se sprječava da 
 - Dva dekodera rade usporedno — potpuni C-QUAM dekoder za najbolje odvajanje kanala dok je nosilac stabilan i robusniji dok slabi — a prijemnik sam prelazi s jednog na drugi. Pilot od 25 Hz filtrira se iz zvuka
 - Iz AM-a novi pritisak prebacuje na sinkronu detekciju na nosiocu; natpis postaje **žut** i prikazuje `SAM`. Treći pritisak vraća na obični AM
 - Dok SAM radi, ispod pokazivača stanja pojavljuje se redak poput `SAM +3.2 Hz · 97%` (kod digitalnog S-metra ispod VFO | način rada | širina pojasa): koliko je nosilac stanice udaljen od ugođene frekvencije (+ = iznad nje) i koliko je dobro detektor zaključan — žut od 85 %, ispod 60 % opet siv. Žuto znači samo da postoji stabilan nosilac, ne i koji je način rada: i obični AM nosilac na frekvenciji označenoj kao DRM boji ga žuto Budući da prijemnik svaki način rada ugađa točno na frekvenciju skale, stanica na svojoj nazivnoj frekvenciji pokazuje nekoliko desetinki herca; veća vrijednost je odstupanje same stanice.
-- C-QUAM zvuk prenosi se Opusom; svi ostali načini koriste FLAC
+- Zvuk je prilagođen glazbi: visoki tonovi pojačani su za oko 4 dB od 3 kHz naviše, što AM i ostali načini nemaju, a limiter vršnih vrijednosti sprječava izobličenje glasnih dijelova kada je glasnoća visoka. Kod glasne glazbe limiter blago stišava najviše vrhove već od oko 50 % glasnoće, a što je glasnoća veća, stišava ih više, pa za najprirodniji zvuk ostanite na oko 50 % i radije pojačajte zvučnike
+- C-QUAM zvuk prenosi se stereo Opusom pri 192 kbit/s; svi ostali načini koriste FLAC
 
 **Preporuke:**
 - Noću tražite zeleni natpis na jakim srednjovalnim signalima

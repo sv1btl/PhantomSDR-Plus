@@ -294,7 +294,15 @@ struct SAM_PLL {
             cq_wA += (tgt > cq_wA ? cq_a_fast : cq_a_rel) * (tgt - cq_wA);
 
             const float sumB  = env * mag_avg;
-            const float diffB = -tdiff * mag_avg;        // same sign as A
+            // L-R cannot exceed the carrier on a real station (|L-R| <= ~0.8 of
+            // it), but on deep modulation or an impulse 1/cosφ gave up to 9.6x
+            // (1350 kHz, 2026-12-24), and the AGC's limiter then pulled both
+            // channels down by up to 11 dB for ~0.3 s.  So hold it at 1.0x the
+            // carrier (mean envelope, 0.1 s).
+            const float env_abs = env * mag_avg;
+            if (cq_car <= 0.0f) cq_car = env_abs;
+            else cq_car += cq_a_car * (env_abs - cq_car);
+            const float diffB = std::clamp(-tdiff * mag_avg, -cq_car, cq_car);   // same sign as A
             sum  = cq_wA * sum  + (1.0f - cq_wA) * sumB;
             diff = cq_wA * diff + (1.0f - cq_wA) * diffB;
         }
@@ -391,6 +399,7 @@ struct SAM_PLL {
     int    cq_settle   = 0;
     float  cq_f_slow = 0.0f, cq_jit = 0.0f;
     float  cq_wA = 1.0f;                   // start on the robust decoder
+    float  cq_car = 0.0f, cq_a_car = 0.0f; // carrier level, limits B's L-R
     float  cq_a_slow = 0.0f, cq_a_jit = 0.0f, cq_a_fast = 0.0f, cq_a_rel = 0.0f;
 
     // Pilot detector / stereo amount / notch state (see step_cquam).
@@ -415,6 +424,7 @@ struct SAM_PLL {
         const double wn = 2.0 * M_PI * 4.0 / fs;
         cq_kp = 2.0 * 0.707 * wn;
         cq_ki = wn * wn;
+        cq_a_car  = (float)(1.0 / (0.1  * fs));
         cq_a_slow = (float)(1.0 / (1.0  * fs));
         cq_a_jit  = (float)(1.0 / (0.5  * fs));
         cq_a_fast = (float)(1.0 / (0.05 * fs));
@@ -457,6 +467,7 @@ struct SAM_PLL {
         cq_lock_ema = 0.0f; cq_locked = false; cq_settle = 0;
         cq_f_slow = 0.0f; cq_jit = 0.0f;
         cq_wA = 1.0f;
+        cq_car = 0.0f;
         for (int k = 0; k < 3; k++) { cq_rot[k] = 1.0f; cq_p1[k] = cq_p2[k] = 0.0f; }
         cq_rot_n = 0;
         cq_pw_p = cq_pw_n = cq_pw_m = 0.0f;

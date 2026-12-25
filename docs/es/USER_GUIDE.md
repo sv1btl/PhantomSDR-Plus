@@ -549,7 +549,8 @@ El manual completo — cada ajuste, los equipos admitidos, cómo se evita que lo
 - Funcionan dos decodificadores a la vez — un decodificador C-QUAM completo para la mejor separación mientras la portadora es estable y otro más robusto mientras se desvanece — y el receptor pasa de uno a otro por sí solo. El piloto de 25 Hz se filtra del sonido
 - Desde AM, pulsar de nuevo el botón pasa a detección síncrona sobre la portadora; la etiqueta se pone **amarilla** y muestra `SAM`. Una tercera pulsación vuelve al AM normal
 - Mientras SAM funciona, bajo los indicadores de estado aparece una línea como `SAM +3.2 Hz · 97%` (con el S-meter digital, bajo VFO | modo | ancho de banda): cuánto se aparta la portadora de la emisora del dial (+ = por encima) y lo bien enganchado que está el detector — amarilla desde el 85 %, gris de nuevo por debajo del 60 %. El amarillo solo indica que hay una portadora estable, no qué modo es: una portadora AM corriente en una frecuencia marcada como DRM también la pone amarilla Como el receptor sintoniza cada modo exactamente en la frecuencia del dial, una emisora en su frecuencia nominal marca unas pocas décimas de hercio; una cifra mayor es el desvío propio de la emisora.
-- El audio C-QUAM viaja con Opus; el resto de modos usa FLAC
+- El sonido está ajustado para música: un realce de agudos de unos 4 dB a partir de 3 kHz, que AM y los demás modos no tienen, y un limitador de picos que evita que los pasajes fuertes saturen cuando el volumen es alto. Con música fuerte el limitador contiene ligeramente los picos más altos a partir de un 50 % de volumen, aproximadamente, y los contiene más cuanto más se sube; para el sonido más natural quédese en torno al 50 % y suba sus altavoces
+- El audio C-QUAM viaja con Opus estéreo a 192 kbit/s; el resto de modos usa FLAC
 
 **Buenas prácticas:**
 - Busque la etiqueta verde en señales fuertes de onda media por la noche

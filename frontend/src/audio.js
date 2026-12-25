@@ -1582,6 +1582,7 @@ async init() {
         // Disconnect all nodes first
         if (this.destinationNode) this.destinationNode.disconnect();
         if (this.gainNode) this.gainNode.disconnect();
+        if (this.outputBus) this.outputBus.disconnect();
         if (this.audioInputNode) this.audioInputNode.disconnect();
         if (this.convolverNode) this.convolverNode.disconnect();
         if (this.humNotch50) this.humNotch50.disconnect();
@@ -3522,15 +3523,41 @@ setAGC(newAGCSpeed) {
     this.convolverNode.connect(this.highPass)
     this.highPass.connect(this.bandpass)
     this.bandpass.connect(this.bassBoost)
+    // Treble shelf: C-QUAM only, set in updateFilters(). At 0 dB a high-shelf is
+    // an exact identity, so it does nothing in every other mode.
+    this.trebleShelf = new BiquadFilterNode(this.audioCtx)
+    this.trebleShelf.type = 'highshelf'
+    this.trebleShelf.frequency.value = 2000
+    this.trebleShelf.gain.value = 0
+
     this.bassBoost.connect(this.presenceBoost)
-    this.presenceBoost.connect(this.humNotch50)
+    this.presenceBoost.connect(this.trebleShelf)
+    this.trebleShelf.connect(this.humNotch50)
     this.humNotch50.connect(this.humNotch60)
     // Output chain from humNotch60 -> [EQ] -> [compressor] -> gainNode is
     // built dynamically. Both EQ and compressor are OFF by default and are
     // always bypassed for digital modes (see _rebuildOutputChain).
     this._rebuildOutputChain()
-    this.gainNode.connect(this.destinationNode);
-    this.gainNode.connect(this.audioCtx.destination)
+    // Everything heard or recorded leaves through outputBus. In C-QUAM a peak
+    // limiter sits in front of it (_setPeakLimiter): above ~65 % volume loud
+    // peaks passed 1.0 and clipped hard (4.6x at 100 %, 2026-12-25).
+    this.outputBus = new GainNode(this.audioCtx)
+    this.outputBus.connect(this.destinationNode);
+    this.outputBus.connect(this.audioCtx.destination)
+    this.peakLimiter = new DynamicsCompressorNode(this.audioCtx)
+    this.peakLimiter.threshold.value = -3
+    this.peakLimiter.knee.value = 0
+    this.peakLimiter.ratio.value = 20
+    this.peakLimiter.attack.value = 0.001
+    this.peakLimiter.release.value = 0.15
+    // The node adds a fixed make-up gain, (1 / its output at 0 dBFS)^0.6 =
+    // +1.71 dB here. Taken off again, so below the threshold nothing changes.
+    this.peakLimiterTrim = new GainNode(this.audioCtx)
+    this.peakLimiterTrim.gain.value = Math.pow(10, -0.6 * 3 * (1 - 1 / 20) / 20)
+    this.peakLimiter.connect(this.peakLimiterTrim)
+    this.peakLimiterTrim.connect(this.outputBus)
+    this._peakLimiterOn = false
+    this.gainNode.connect(this.outputBus)
 
     // RADE decoded-audio gain node.
     // Change ONLY the next line to trim recorded demodulated RADE audio:
@@ -3556,13 +3583,25 @@ setAGC(newAGCSpeed) {
     this._resetInitPromise()
   }
 
+  // Peak limiter in or out of the output path. Rewired only when the state
+  // changes, i.e. on a mode change into or out of C-QUAM; every other mode
+  // keeps its direct path, without the limiter's ~6 ms look-ahead.
+  _setPeakLimiter(on) {
+    if (!this.gainNode || !this.peakLimiter || this._peakLimiterOn === on) return
+    this.gainNode.disconnect(on ? this.outputBus : this.peakLimiter)
+    this.gainNode.connect(on ? this.peakLimiter : this.outputBus)
+    this._peakLimiterOn = on
+  }
+
   updateFilters() {
+    this._setPeakLimiter(this.demodulation === 'AM-S')
     // IQ: every filter flat. The voice shaping below works on I and Q alike,
     // so IQ used to keep the previous mode's — AM's 4.5 kHz low-pass cut the
     // outer half of a 10 kHz DRM signal and its +20 dB shelf lifted the middle.
     // Peaking/low-shelf at 0 dB are exact identities; highpass, allpass and
     // notch are not, so those three change type while in IQ.
     const iq = this.demodulation === 'IQ'
+    if (this.trebleShelf) this.trebleShelf.gain.value = 0   // AM-S sets its own below
     if (this.highPass) this.highPass.type = iq ? 'peaking' : 'highpass'
     if (this.humNotch50) this.humNotch50.type = iq ? 'peaking' : (this.humNotch50Enabled ? 'notch' : 'allpass')
     if (this.humNotch60) this.humNotch60.type = iq ? 'peaking' : (this.humNotch60Enabled ? 'notch' : 'allpass')
@@ -3619,6 +3658,9 @@ setAGC(newAGCSpeed) {
         this.highPass.frequency.value = 60       // trims subsonic rumble/boom
         this.presenceBoost.frequency.value = 2200
         this.presenceBoost.gain.value = 2
+        // 1350 kHz plays 13-16 dB less at 2.5-4 kHz than at 300-1000 Hz and
+        // sounded soft (2026-12-25): +2 dB at 2 kHz, about +4 dB from 3 kHz up.
+        this.trebleShelf.gain.value = 4
         this.setLowpass(5000)                    // a touch more air than mono AM (4500)
         break
       case 'FM':
@@ -7304,7 +7346,7 @@ js8Pending() {
     this._teardownVideoAudioTap();
     try {
       this.videoDestinationNode = new MediaStreamAudioDestinationNode(this.audioCtx);
-      this.gainNode.connect(this.videoDestinationNode);
+      this.outputBus.connect(this.videoDestinationNode);
     } catch (e) {
       console.warn('[VideoRecording] Could not create audio tap:', e);
       this.videoDestinationNode = null;
@@ -7427,7 +7469,7 @@ js8Pending() {
     this._teardownResampler();
     if (!this.videoDestinationNode) return;
     try {
-      if (this.gainNode) this.gainNode.disconnect(this.videoDestinationNode);
+      if (this.outputBus) this.outputBus.disconnect(this.videoDestinationNode);
     } catch (e) {
       /* already disconnected, or the context is closing */
     }

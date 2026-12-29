@@ -8018,8 +8018,16 @@ js8Pending() {
         }
         this._noraNextTime = now + this._noraCushion;
       }
-      // Far behind after a long lump: drop what is too late rather than drift.
-      if (this._noraNextTime > now + 1.5) this._noraNextTime = now + this._noraCushion;
+      // Too far ahead (a lump from the decoder, or the receiver's clock a
+      // little faster than this sound card's): start again from now. What
+      // was queued is stopped first - left playing, the new speech went on
+      // top of it and was heard twice, and the delay grew to 1.5 s before
+      // that (2026-12-29). Now never more than 0.6 s over the cushion.
+      if (this._noraNextTime > now + this._noraCushion + 0.6) {
+        for (const q of this._noraSources) { try { q.onended = null; q.stop(); q.disconnect(); } catch (_) {} }
+        this._noraSources.clear();
+        this._noraNextTime = now + this._noraCushion;
+      }
       const buf = this.audioCtx.createBuffer(1, samples.length, RATE);
       buf.getChannelData(0).set(samples);
       const src = this.audioCtx.createBufferSource();

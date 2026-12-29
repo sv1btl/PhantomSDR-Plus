@@ -10,7 +10,8 @@
  *
  * Main → worker (field `t`):
  *   { t: 'init',  sampleRate }
- *   { t: 'pcm',   pcm: Float32Array, sampleRate }   (buffer transferred)
+ *   { t: 'pcm',   pcm: Float32Array, sampleRate, at }   (buffer transferred;
+ *                 at = Date.now() when it arrived: blocks older than LATE_MS are skipped)
  *   { t: 'reset' }                                   after a retune
  *   { t: 'destroy' }
  *
@@ -33,6 +34,16 @@ let loading = null;
 let inPtr = 0, outPtr = 0, chunk = 0;
 let lastKey = '';
 let lastSent = 0;
+
+// The search for a signal costs far more than following one: on band noise
+// about half of real time, on a wide signal (Mondrian, SSB voice) more than
+// all of it, in WebAssembly more still. Messages wait in line meanwhile, so
+// without a limit the decoder fell seconds behind and a NORA over that came
+// next was locked late (2026-12-29: 6.5 s after a Mondrian over). A block
+// that waited longer than this is skipped: the decoder always works on the
+// present audio. Once locked it runs at about a tenth of real time, so
+// nothing of an over it follows is skipped.
+const LATE_MS = 1000;
 
 // ── Continuous resampler, any rate → 8000 Hz ────────────────────────────────
 // Windowed-sinc, 64 phases, cut-off 3.6 kHz (the signal ends at 2.65 kHz). The
@@ -209,6 +220,7 @@ self.onmessage = async ({ data }) => {
       await load();
     } else if (m.t === 'pcm') {
       if (!M) { load().catch(() => {}); return; }
+      if (m.at && Date.now() - m.at > LATE_MS) return;
       feed(m.pcm, m.sampleRate);
     } else if (m.t === 'reset') {
       if (M) { M._mw_reset(); sendStatus(true); }

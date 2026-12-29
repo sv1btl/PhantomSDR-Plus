@@ -60,7 +60,8 @@ export class Nora2WorkerProxy {
     if (!this._enabled || !pcm || pcm.length === 0) return;
     this._ensureWorker();
     const copy = new Float32Array(pcm);
-    this._post({ t: 'pcm', pcm: copy, sampleRate: this._sampleRateFn() || 12000 }, [copy.buffer]);
+    // `at`: when the block arrived, so a worker that fell behind can skip old audio.
+    this._post({ t: 'pcm', pcm: copy, sampleRate: this._sampleRateFn() || 12000, at: Date.now() }, [copy.buffer]);
   }
 
   destroy() {

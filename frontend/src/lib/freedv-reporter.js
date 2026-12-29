@@ -57,8 +57,14 @@ function makeStation(o) {
 // that have never transmitted after them and receive-only ones last, then
 // callsign. lastTx only moves when a station transmits (not on every
 // packet), so rows stay put while their cells update live.
-export function sortStations(list) {
+// first(station): optional; the stations it is true for come before all the
+// others (the page's own receiver), in the same order among themselves.
+export function sortStations(list, first = null) {
   return list.slice().sort((a, b) => {
+    if (first) {
+      const fa = first(a) ? 0 : 1, fb = first(b) ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+    }
     const ta = a.status === "Transmitting" ? 0 : 1;
     const tb = b.status === "Transmitting" ? 0 : 1;
     if (ta !== tb) return ta - tb;

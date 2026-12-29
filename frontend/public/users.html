@@ -618,7 +618,8 @@ function renderTable(users) {
       <td class="td-tune">${isMe ? '' : `<button class="tune-btn" data-hz="${Number(u.freq_hz) || 0}" data-mode="${attr(u.mode)}"
                 data-lo="${Number(u.pb_lo_hz) || 0}" data-hi="${Number(u.pb_hi_hz) || 0}"
                 data-decoder="${attr(u.decoder)}"
-                title="Tune the receiver to this listener's frequency, mode, bandwidth and decoder">Tune</button>`}</td>
+                title="Tune the receiver to this listener's frequency, mode, bandwidth and decoder"
+                aria-label="${attr(tuneLabel(u))}">Tune</button>`}</td>
     </tr>`;
   });
 
@@ -672,6 +673,15 @@ function parentOrigin() {
     if (document.referrer) return new URL(document.referrer).origin;
   } catch (e) { /* malformed referrer — fall through */ }
   return '*';
+}
+
+// The Tune button's spoken name: who, where, how ("Follow SV1ABC, 14074.00
+// kilohertz USB, decoder FT8"), as the row says it to the eye.
+function tuneLabel(u) {
+  const who = u.name || 'this listener';
+  const khz = Number(u.freq_hz) > 0 ? ` ${(Number(u.freq_hz) / 1000).toFixed(2)} kilohertz` : '';
+  const m = APP_MODE[String(u.mode || '').toLowerCase()] || '';
+  return `Follow ${who},${khz}${m ? ' ' + m : ''}${u.decoder ? ', decoder ' + u.decoder : ''}`;
 }
 
 function tuneTo(hz, serverMode, lo, hi, decoder) {

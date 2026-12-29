@@ -49,6 +49,19 @@ rx_bin() { [[ -x "$BIN/rade_rx_iq" ]] && echo "$BIN/rade_rx_iq" || echo "$BIN/ra
 # A decoder that answers --help with its --v2 option is one that runs.
 rx_works() { local b; b="$(rx_bin)"; [[ -x "$b" ]] && "$b" --help 2>&1 | grep -q -- '--v2'; }
 
+# RADE V2 callsigns: FreeDV's "RADE reliable text" is not in rade_c's own
+# receiver, so rade_c-patches/rade-v2-text.patch adds it (FreeDV's own
+# rade_text.cpp; rade_rx_iq then prints "rade_text: <call>"). The patch is
+# taken off before FreeDV's source is updated, so git pull sees FreeDV's files
+# as FreeDV made them, and put back on before the build. If a new rade_c no
+# longer fits it, rade_c is built without it: V2 decodes as before, without
+# callsigns.
+RADE_TEXT_PATCH="$HERE/rade_c-patches/rade-v2-text.patch"
+rade_text_on()   { [[ -f "$RADE_TEXT_PATCH" ]] && git -C "$RADE_C_DIR" apply -R --check "$RADE_TEXT_PATCH" 2>/dev/null; }
+rade_text_fits() { [[ -f "$RADE_TEXT_PATCH" ]] && git -C "$RADE_C_DIR" apply --check "$RADE_TEXT_PATCH" 2>/dev/null; }
+rade_text_off()  { if rade_text_on; then git -C "$RADE_C_DIR" apply --whitespace=nowarn -R "$RADE_TEXT_PATCH"; fi; return 0; }
+rade_text_put()  { rade_text_on && return 0; rade_text_fits && git -C "$RADE_C_DIR" apply --whitespace=nowarn "$RADE_TEXT_PATCH"; }
+
 # The web page is rebuilt after every change of decoder.
 rebuild_page() {
     if [[ -f "$HERE/recompile.sh" ]]; then
@@ -87,10 +100,13 @@ if [[ "${1:-}" == "--revert" ]]; then
         exit 0
     fi
     OLD_NAME="$(basename "$(rx_bin)")"
+    rade_text_off
     if ! git -C "$RADE_C_DIR" reset -q --hard "$PREV" 2>/dev/null; then
+        rade_text_put
         error "Version ${PREV:0:8} is not in $RADE_C_DIR any more — nothing was changed"
         exit 4
     fi
+    rade_text_put || true
     for f in rade_rx_iq radae_rx lpcnet_demo; do
         [[ -f "$KEEP/$f" ]] && cp -p "$KEEP/$f" "$BIN/$f"
     done
@@ -127,19 +143,34 @@ if ! git -C "$RADE_C_DIR" fetch origin --quiet 2>/dev/null; then
 fi
 NEW="$(git -C "$RADE_C_DIR" rev-parse origin/main 2>/dev/null || echo unknown)"
 if [[ "$OLD" == "$NEW" ]] && rx_works; then
-    ok "The RADE V2 decoder is up to date (${OLD:0:8}) — nothing to do"
-    exit 0
+    if rade_text_on; then
+        ok "The RADE V2 decoder is up to date (${OLD:0:8}) — nothing to do"
+        exit 0
+    elif ! rade_text_fits; then
+        ok "The RADE V2 decoder is up to date (${OLD:0:8}) — nothing to do (built without V2 callsigns: the callsign patch does not fit this version)"
+        exit 0
+    fi
+    info "Adding the RADE V2 callsign reading to the decoder (${OLD:0:8})"
 fi
 OLD_NAME="$(basename "$(rx_bin)")"
+TEXT_WAS_ON=false
+rade_text_on && TEXT_WAS_ON=true
 
 if [[ "$OLD" != "$NEW" ]]; then
     info "FreeDV has a newer version: ${OLD:0:8} → ${NEW:0:8}"
     git -C "$RADE_C_DIR" log --oneline --no-decorate "$OLD..$NEW" 2>/dev/null | head -20 | sed 's/^/        /'
+    rade_text_off
     if ! git -C "$RADE_C_DIR" pull --ff-only --quiet 2>/dev/null; then
+        rade_text_put
         error "Cannot fast-forward $RADE_C_DIR (local changes?) — see: cd $RADE_C_DIR && git status"
         exit 4
     fi
     ok "Source updated"
+fi
+if rade_text_put; then
+    ok "RADE V2 callsign reading: on"
+else
+    warn "The RADE V2 callsign patch does not fit FreeDV's version ${NEW:0:8} — building without V2 callsigns"
 fi
 
 # ── 2. Build, keeping the working decoder aside ─────────────────────────────
@@ -159,7 +190,9 @@ put_back() {
     for f in rade_rx_iq radae_rx lpcnet_demo; do
         [[ -f "$KEEP/$f" ]] && cp -p "$KEEP/$f" "$BIN/$f"
     done
+    rade_text_off
     [[ "$OLD" != unknown && "$OLD" != "$NEW" ]] && git -C "$RADE_C_DIR" reset -q --hard "$OLD"
+    if $TEXT_WAS_ON; then rade_text_put; fi
     return 0
 }
 

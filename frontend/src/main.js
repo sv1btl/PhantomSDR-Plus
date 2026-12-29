@@ -40,6 +40,23 @@ preloadSiteInfo().then(async () => {
   // changes, that receiver's site information is loaded, and the page starts
   // again on it. Any failure falls back to loading the address.
   let busy = false
+  // True when the page at u loads the same main script as this page. Vite
+  // names the script by a hash of the whole build, so any difference (another
+  // bands-config.js, another version) gives another name. Unreadable: false,
+  // and the caller loads the page.
+  const sameBuild = async (u) => {
+    try {
+      const r = await fetch(u.pathname + '?rx=' + encodeURIComponent(u.searchParams.get('rx') || ''),
+        { cache: 'no-cache' })
+      if (!r.ok) return false
+      const doc = new DOMParser().parseFromString(await r.text(), 'text/html')
+      const s = doc.querySelector('script[type="module"][src]')
+      if (!s) return false
+      return new URL(s.getAttribute('src'), u.href).pathname === new URL(import.meta.url).pathname
+    } catch (e) {
+      return false
+    }
+  }
   let shownRx = new URLSearchParams(window.location.search).get('rx') || ''
   const switchTo = async (url, push) => {
     if (busy) return
@@ -48,6 +65,15 @@ preloadSiteInfo().then(async () => {
     const target = document.getElementById('app')
     try {
       const id = u.searchParams.get('rx') || ''
+      // Only a receiver served by this same page build can take over this
+      // page: bands-config.js, the S-meter variant and the code itself are
+      // built in. A separate PhantomSDR server behind the proxy has its own
+      // build, so it gets a normal page load (its own bands-config.js).
+      if (!(await sameBuild(u))) {
+        console.info('[rxSwitch] page load: that receiver is served by another page build')
+        window.location.href = u.href
+        return
+      }
       // The new receiver's site information first, while this page still
       // shows: the swap below is then one step, with no empty page between.
       const info = id ? await fetchSiteInfoFor(id) : null

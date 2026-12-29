@@ -6,7 +6,7 @@
 
 Dieses Dokument beschreibt die vollständige Integration des RADE-v1-Empfangs in PhantomSDR-Plus, umgesetzt als Python-Sidecar (`rade_helper.py`), der den Browser mit der Dekodierkette `radae_rxe.py` + `lpcnet_demo` verbindet.
 
-Es dekodiert auch **RADE V2**, die neue Wellenform von FreeDV 3.0, mit der Taste **RADE-v2U** — siehe [RADE V2 — RADE2](#rade-v2--rade2).
+Es dekodiert auch **RADE V2**, die neue Wellenform von FreeDV 3.0, mit der Taste **RADE2** — siehe [RADE V2 — RADE2](#rade-v2--rade2).
 
 ## Installation — der kurze Weg
 
@@ -32,6 +32,9 @@ Das ist die gesamte Installation. Das Skript installiert die Systempakete über 
 6. [Steuerung des Sidecars](#steuerung-des-sidecars)
 7. [Port 9012](#port-9012)
 8. [RADE im Browser nutzen](#rade-im-browser-nutzen)
+   - [FreeDV Reporter, nur Empfang](#freedv-reporter-nur-empfang)
+   - [NORA V2](#nora-v2)
+   - [Mondrian](#mondrian)
 9. [Überprüfung und Fehlersuche](#überprüfung-und-fehlersuche)
 10. [Umgebungsvariablen](#umgebungsvariablen)
 11. [Fehlerbehebung](#fehlerbehebung)
@@ -115,8 +118,8 @@ RADE v1 wird stets über SSB übertragen. FreeDV betreibt RADE **auf jedem Band 
 
 | Taste | Version | Seitenband | Filter |
 |---|---|---|---|
-| **RADE-v2U** (RADE2) | RADE V2 | USB auf jedem Band | 1040–1930 Hz |
-| **RADE-v1L** / **RADE-v1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
+| **RADE2** | RADE V2 | USB auf jedem Band | 1040–1930 Hz |
+| **RADE1L** / **RADE1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
 
 V2 wird auf dem Server von FreeDVs C-Portierung **rade_c** dekodiert (`rade_rx_iq --v2` und sein eigenes `lpcnet_demo`), gebaut in einem eigenen Ordner `~/rade_c`, sodass die V1-Installation in `~/radae` nie berührt wird. `./install_rade.sh` lädt und baut es (Schritt „rade_c (RADE V2)“); schlägt dieser Schritt fehl, warnt es nur, und RADE V1 wird trotzdem installiert. `rade_helper.py` verwendet rade_c ab der nächsten RADE2-Verbindung — ein Neustart ist nicht nötig — und ohne es meldet RADE2 dem Hörer „RADE V2 is not installed on this station yet“. Eine V2-Dekodierung kostet etwa 1 % eines CPU-Kerns pro Hörer (V1: etwa 70–80 %).
 
@@ -127,7 +130,7 @@ V2 wird auf dem Server von FreeDVs C-Portierung **rade_c** dekodiert (`rade_rx_i
 - Unterhalb von etwa **−2 dB SNR** wird der V2-Ton stummgeschaltet und das Panel zeigt „Searching for signal…“ — außer die letzten 2 Sekunden sehen nach echtem V2 aus (der Decoder sieht sein Signal die meiste Zeit und seine Frequenzschätzung bleibt ruhig); dann spielt er bis etwa **−6 dB**. Auf belebten LSB-Telefoniefrequenzen, in USB gehört (40 m), kann V2 auf gewöhnliche Stimmen einrasten und unverständlichen Ton spielen; diese wirken nie ruhig und bleiben daher stumm. `RADE_V2_MIN_SNR` und `RADE_V2_WEAK_SNR` legen die beiden Schwellen fest.
 - Zwischen den Durchgängen kehrt das Panel zu „Searching for signal…“ zurück.
 
-**Um den Decoder auf den neuesten Stand zu bringen**, `./update_rade.sh` ausführen — oder auf dem Dashboard des Admin-Panels **⬆ UPDATE RADE V2 DECODER** drücken —, dann verwenden neue RADE2-Verbindungen die neue Version. Es holt und baut FreeDVs neuestes rade_c, behält den funktionierenden Decoder (und legt ihn zurück, falls der neue sich nicht bauen lässt) und baut die Webseite neu; der Server wird nicht neu gebaut und kein Empfänger neu gestartet. `./update_rade.sh --revert` (oder **↩ PREVIOUS RADE V2 DECODER**) kehrt zu dem Decoder zurück, den das letzte Update ersetzt hat. Dasselbe Update holt schon vorher die Korrekturen von rade_c: Das Update vom 17. November 2026 brachte den Abstimmhinweis und verhindert, dass V2 auf einer um einen Träger verstimmten Station einrastet.
+**Um den Decoder auf den neuesten Stand zu bringen**, `./update_rade.sh` ausführen — oder auf dem Dashboard des Admin-Panels **⬆ UPDATE RADE V2 DECODER** drücken —, dann verwenden neue RADE2-Verbindungen die neue Version. Es holt und baut FreeDVs neuestes rade_c, behält den funktionierenden Decoder (und legt ihn zurück, falls der neue sich nicht bauen lässt) und baut die Webseite neu; der Server wird nicht neu gebaut und kein Empfänger neu gestartet. `./update_rade.sh --revert` (oder **↩ PREVIOUS RADE V2 DECODER**) kehrt zu dem Decoder zurück, den das letzte Update ersetzt hat. Dasselbe Update holt schon vorher die Korrekturen von rade_c: Das Update vom 17. November 2026 brachte den Abstimmhinweis und verhindert, dass V2 auf einer um einen Träger verstimmten Station einrastet. `install_rade.sh` und `update_rade.sh` bauen außerdem FreeDVs eigenen Rufzeichen-Code in den Decoder ein (`rade_c-patches/rade-v2-text.patch`), sodass das RADE-Feld und der FreeDV Reporter die Rufzeichen von V2-Stationen zeigen. Der Patch wird vor dem Aktualisieren von FreeDVs Quellcode entfernt und vor dem Bauen wieder eingespielt; passt ein neueres rade_c nicht mehr dazu, wird der Decoder ohne ihn gebaut und V2 decodiert weiter, ohne Rufzeichen.
 
 ---
 
@@ -198,17 +201,17 @@ ss -tlnp | grep 9012
    - **RADE v1 — RADEL (LSB)** nur für eine Station, die noch in LSB sendet
 5. Klicken Sie auf **Decoder: ON**
 
-### Die Tasten RADE-v1L / RADE-v1U (ein Druck)
+### Die Tasten RADE1L / RADE1U (ein Druck)
 
-Die Schritte 4 und 5 lassen sich durch einen einzigen Druck ersetzen. Ein Tastenpaar **RADE-v1L** / **RADE-v1U** steht an drei Stellen zur Verfügung:
+Die Schritte 4 und 5 lassen sich durch einen einzigen Druck ersetzen. Ein Tastenpaar **RADE1L** / **RADE1U** steht an drei Stellen zur Verfügung:
 
-- neben der Überschrift **Modes** im Hauptpanel;
+- neben der Überschrift **Mode** im Hauptpanel;
 - im Popup-Fenster **Modes**;
 - im Popup-Fenster **Bands**.
 
 Ein Druck wählt den Decoder aus, schaltet den Decoder ON, schließt das Popup, in dem Sie gedrückt haben, und holt das RADE-Panel in den sichtbaren Bereich. Die Taste leuchtet blau, solange RADE läuft. **Ein erneuter Druck auf dieselbe Taste schaltet RADE ab** — das Panel schließt sich, und Betriebsart und Durchlassbereich werden wie unten beschrieben zurückgesetzt. Die Tasten, das Dropdown-Menü **Decoder Options** und die ON/OFF-Taste teilen sich denselben Zustand.
 
-Eine Taste **RADE-v2U** steht an denselben drei Stellen vor RADE-v1L und RADE-v1U (und eine RADE2-Taste auf `/mobile`); sie startet RADE V2 in USB — siehe [RADE V2 — RADE2](#rade-v2--rade2).
+Eine Taste **RADE2** steht an denselben drei Stellen vor RADE1L und RADE1U (und eine RADE2-Taste auf `/mobile`); sie startet RADE V2 in USB — siehe [RADE V2 — RADE2](#rade-v2--rade2).
 
 Wird während RADE läuft eine andere Betriebsart gewählt — eine Betriebsart-Taste (LSB, USB, AM, FM, CW …), das Modes-Pop-up oder die Tasten **l**, **u**, **a**, **q** und **f** —, schaltet sich RADE aus, als würde seine Taste erneut gedrückt, und der Empfänger geht in die gewählte Betriebsart. Eine andere RADE-Taste wechselt weiterhin zwischen den RADE-Decodern, und Betriebsartwechsel, die die Seite selbst vornimmt (der Bandplan beim Abstimmen, ein Link), lassen RADE laufen.
 
@@ -216,7 +219,11 @@ Wird während RADE läuft eine andere Betriebsart gewählt — eine Betriebsart-
 
 **📡 FreeDV Reporter** im RADE-Panel öffnet eine Live-Liste der FreeDV-Stationen auf dem eingestellten Band (von qso.freedv.org): Rufzeichen, Locator, Frequenz, ob sie senden, ihre Betriebsart — **RADEV1** oder **RADEV2** — und wen sie zuletzt gehört haben. Ein kleines **USB** oder **LSB** hinter der Frequenz ist das Seitenband, das das FreeDV der Station selbst meldet; nur neuere FreeDV-Versionen mit Rig-Steuerung senden es.
 
-Ein Klick auf die Frequenz einer Station stimmt auf sie ab. Bei eingeschaltetem RADE folgt der Decoder der Station: eine **RADEV2**-Station startet **RADE-v2U**; eine **RADEV1**-Station startet **RADE-v1L** oder **RADE-v1U** auf dem gemeldeten Seitenband oder, wenn sie keines meldet, auf USB. Eine Station, die noch nicht gesendet hat, lässt RADE-v2U an, wenn es an ist.
+Ein Klick auf die Frequenz einer Station stimmt auf sie ab. Bei eingeschaltetem RADE folgt der Decoder der Station: eine **RADEV2**-Station startet **RADE2**; eine **RADEV1**-Station startet **RADE1L** oder **RADE1U** auf dem gemeldeten Seitenband oder, wenn sie keines meldet, auf USB. Eine Station, die noch nicht gesendet hat, lässt RADE2 an, wenn es an ist.
+
+### Gehörte Rufzeichen
+
+FreeDV sendet das Rufzeichen des Funkers mit jedem Durchgang: RADE V1 am Ende des Durchgangs, RADE V2 alle paar Sekunden währenddessen. Der Decoder liest es, und das RADE-Feld zeigt die letzten fünf unter seiner Statuszeile als **Heard VK5KVA · 12 dB · 19:21 UTC**, das neueste zuerst. Ein Rufzeichen erscheint nur, wenn es fehlerfrei decodiert wird; bei schwachem oder schwankendem Signal bringen manche Durchgänge keines. Rufzeichen von RADE V2 brauchen den V2-Decoder der Station mit FreeDVs Rufzeichen-Code gebaut (siehe [RADE V2](#rade-v2--rade2)).
 
 ### Zustände der Anzeige im Bedienfeld
 
@@ -230,6 +237,62 @@ Ein Klick auf die Frequenz einer Station stimmt auf sie ab. Bei eingeschaltetem 
 ### Wenn Sie den Decoder abschalten
 
 Betriebsart und Durchlassbereich kehren automatisch zum korrekten Standard für die aktuelle Frequenz zurück, wie in `bands-config.js` festgelegt — genau wie bei FAX, NAVTEX, FSK.
+
+---
+
+## FreeDV Reporter, nur Empfang
+
+Die Station kann sich im [FreeDV Reporter](https://qso.freedv.org) als **reine Empfangsstation** eintragen, damit FreeDV-Funker sehen, dass sie dort gehört werden:
+
+- **Eine Zeile pro Frequenz.** Jede Frequenz, auf der Hörer einen RADE-Decoder laufen lassen, bekommt eine eigene Zeile unter Rufzeichen und Locator der Station; Hörer, die weniger als 300 Hz auseinander liegen, teilen sich eine Zeile. Höchstens **4 Zeilen**: sind mehr Frequenzen belegt, werden die mit den meisten Hörern eingetragen.
+- Eine Zeile erscheint, wenn ein Hörer **10 Sekunden** auf einer Frequenz geblieben ist, und verschwindet **30 Sekunden**, nachdem ihr letzter Hörer gegangen ist oder weggedreht hat.
+- Jede Zeile meldet, was ihre Decoder hören: die Betriebsart (**RADEV1** oder **RADEV2**), den SNR und die aus den Durchgängen gelesenen Rufzeichen (siehe [Gehörte Rufzeichen](#gehörte-rufzeichen)). Ihre Nachricht lautet *PhantomSDR-Plus WebSDR, receive only*, ihre Software *PhantomSDR-Plus* mit der Version.
+- Über die Hörer wird nichts gemeldet: keine Adressen, Namen oder Anzahlen.
+- In der Liste **FreeDV Reporter** im RADE-Fenster werden die eigenen Zeilen dieser Station hellblau hervorgehoben, mit der Marke *this receiver* neben dem Rufzeichen (Screenreader sagen ebenfalls *this receiver*) und stehen ganz oben, noch vor den sendenden Stationen. Ein Funkgerät des Sysops mit demselben Rufzeichen wird nicht markiert.
+
+**Einschalten.** Ab Werk ist es **aus**. Im **Dashboard** des Admin-Panels, Karte **SYSTEM HEALTH**, **FreeDV Reporter, receive only** unter den RADE-Zeilen ankreuzen; die Zeile darunter sagt dann *on as SV1ABC KM17VX - listed while listeners decode RADE* oder welche Frequenzen eingetragen sind. Das Abwählen nimmt alle Zeilen binnen weniger Sekunden heraus. Die Einstellung steht in `admin_config.json` (`"freedv_reporter": true`).
+
+**Was es braucht:**
+
+- `siteCallsign` (oder ein Rufzeichen in `siteSysop`) und `siteGridSquare` in `frontend/site_information.json`; der Locator wird sechsstellig gesendet.
+- Den RADE-Sidecar (`rade_helper.py`, siehe [Steuerung des Sidecars](#steuerung-des-sidecars)): er hält die Verbindungen zu qso.freedv.org, die Station braucht also ausgehenden https-Zugang.
+- Für Rufzeichen von RADE V2 den V2-Decoder mit dem Rufzeichen-Patch: `./update_rade.sh` (oder **⬆ UPDATE RADE V2 DECODER**) fügt ihn hinzu. Rufzeichen von RADE V1 brauchen nichts weiter.
+
+Öffnet sich eine Zeile, schreibt `rade.log` `[FreeDV Reporter] listed as SV1ABC, receive only, on 14.2360 MHz`.
+
+---
+
+## NORA V2
+
+**NORA V2** ist ein neuronales Digital-Voice-Verfahren von Pieter Ibelings, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), MIT-Lizenz). Es überträgt Sprache in weniger als 1 kHz in USB, etwa 1,1 bis 1,9 kHz über der Anzeige, und decodiert auch bei schwachen Signalen weiter. Anders als RADE wird es **im Browser des Hörers** decodiert: Die Seite lädt den Decoder des Autors, für das Web gebaut, mit seinen Gewichten (etwa 7 MB, einmal geladen und dann vom Browser aufbewahrt). Die Station muss dafür nichts installieren, und es decodiert ohne das RADE-Sidecar.
+
+- **Starten.** Drücken Sie **NORA**, die erste der fünf Tasten neben der Überschrift **Mode** (vor **MOND**, **RADE2**, **RADE1L** und **RADE1U**, auch im Popup-Fenster **Modes**), oder wählen Sie **Nora v2** in der Liste **Decoder**, nach DRM. Auf `/mobile` ist es der Chip **NORA**. Eine andere der fünf Tasten wechselt direkt zu jenem Decoder; jede andere Betriebsart schaltet NORA aus.
+- **Abstimmen.** Stimmen Sie auf die Frequenz der Station ab (auf 40 m 7,177 MHz). Der Decoder findet eine Station bis etwa 150 Hz daneben.
+- **Das Panel** zeigt *Decoder OK*, wenn der Decoder geladen ist, und *Frame Sync*, solange er ein NORA-Signal hört, mit dem Rauschabstand, der Frequenzablage und den gehörten Rufzeichen (die letzten fünf, mit Locator, SNR und Uhrzeit UTC). Bildschirmleser sagen, wann ein Signal gefunden oder verloren wird, und lesen jedes Rufzeichen vor.
+- **Ton.** Solange NORA läuft, ist der einzige Ton die decodierte Sprache: Der eigene Ton des Empfängers ist stumm, wie bei RADE. Von der Antenne bis zum Ohr fügt NORA etwa 0,6 s hinzu.
+
+### NORA Map
+
+**NORA Map** im NORA-Panel öffnet eine Live-Liste der Stationen der [NORA-Karte](https://hamdv.rfcake.com) (hamdv.rfcake.com, betrieben vom Autor von NORA) auf dem eingestellten Band: Rufzeichen, Locator, Frequenz, ob sie senden, ihre Betriebsart und wen sie zuletzt gehört haben. **RADE too**, standardmäßig angehakt, fügt die RADE-Stationen der Karte hinzu. Ein Klick auf die Frequenz einer Station stimmt dorthin ab: Eine NORA-Station lässt NORA an, eine RADE-Station startet ihren RADE-Decoder. **open in tab** öffnet die Karte selbst. Der Proxy der Station holt die Liste für alle Hörer gemeinsam alle 10 Sekunden (`/nora-map.json`).
+
+### NORA-Karte, nur Empfang
+
+Wie bei FreeDV Reporter (siehe [FreeDV Reporter, nur Empfang](#freedv-reporter-nur-empfang)) kann sich die Station auf der NORA-Karte als **reine Empfangsstation** eintragen: eine Zeile für jede Frequenz, auf der Hörer NORA V2 laufen lassen (Hörer innerhalb von 300 Hz teilen sich eine Zeile, höchstens 4 Zeilen), mit der Betriebsart **NORAV2**, dem Rauschabstand und den gehörten Rufzeichen. Eine Zeile erscheint, nachdem ein Hörer 10 Sekunden auf einer Frequenz geblieben ist, und verschwindet 30 Sekunden nachdem der letzte gegangen ist. Über die Hörer wird nichts gemeldet. In der Liste **NORA Map** sind die eigenen Zeilen der Station mit dem Etikett *this receiver* hervorgehoben und stehen oben, und das NORA-Panel sagt dem Hörer, dass das, was der Decoder hört, auf der Karte erscheint.
+
+**Einschalten.** Es ist standardmäßig **aus** und von FreeDV Reporter getrennt: NORA wird nie an FreeDV Reporter gesendet, und das Anhaken von FreeDV Reporter trägt die Station nicht auf der NORA-Karte ein. Haken Sie im **Dashboard** des Admin-Panels unter **SYSTEM HEALTH** **NORA map (hamdv.rfcake.com), receive only** an; die Zeile darunter sagt *on as SV1ABC KM17VX - listed while listeners decode NORA V2* oder welche Frequenzen eingetragen sind. Die Einstellung steht in `admin_config.json` (`"nora_reporter": true`).
+
+**Was es braucht:** `siteCallsign` und `siteGridSquare`, wie für FreeDV Reporter, und das laufende RADE-Sidecar. Der Browser sagt dem Sidecar, was sein Decoder hört, und das Sidecar meldet nur Hörer, die die eigene Hörerliste der Station auf NORA V2 zeigt. Ein Hörer, bei dem NORA beim Einschalten schon lief, drückt **NORA** noch einmal. Öffnet sich eine Zeile, schreibt `rade.log` `[NORA map] listed as SV1ABC, receive only, on 7.1770 MHz`.
+
+---
+
+## Mondrian
+
+**Mondrian** ist das breitere neuronale Digital-Voice-Verfahren desselben Autors, Pieter Ibelings, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), MIT-Lizenz): ein 2,3 kHz breites Signal in USB, 350 bis 2650 Hz über der Anzeige, das besser klingt als NORA, wenn Platz und ein gutes Signal da sind. Wie NORA V2 wird es **im Browser des Hörers** decodiert, mit den Gewichten **Mondrian Lite** des Autors (3,2 MB, einmal geladen und dann vom Browser aufbewahrt). Lite empfängt dasselbe Signal wie das volle Mondrian, von vollen und Lite-Stationen gleichermaßen, mit einem Viertel der Rechenarbeit, und kommt so auf gewöhnlichen Computern und Telefonen mit; die vollen 15-MB-Gewichte liefen auf einem schnellen PC nur etwa dreimal schneller als Echtzeit. Die Station muss dafür nichts installieren.
+
+- **Starten.** Drücken Sie **MOND**, die zweite der fünf Tasten neben der Überschrift **Mode** (nach **NORA**, auch im Popup-Fenster **Modes**), oder wählen Sie **Mondrian** in der Liste **Decoder**, nach Nora v2. Auf `/mobile` ist es der Chip **MOND**. Die Betriebsart unter der Frequenz lautet **MOND** (USB, 150–2850 Hz).
+- **Abstimmen.** Stimmen Sie auf die Frequenz der Station ab; der Decoder findet eine Station bis etwa 200 Hz daneben.
+- **Das Panel** ist das Fenster von NORA, mit dem Titel *Mondrian*, mit denselben Anzeigen, Rauschabstand, Ablage und gehörten Rufzeichen. Mondrian, NORA und RADE können einander nicht decodieren: Beide Seiten müssen dieselbe Betriebsart verwenden.
+- **NORA Map und Karteneintrag.** Die Liste **NORA Map** zeigt auch die Mondrian-Stationen, und ein Klick auf eine startet Mondrian. Ist **NORA map (hamdv.rfcake.com), receive only** an, wird die Station auch für die Hörer eingetragen, die Mondrian decodieren, mit der Betriebsart **MONDRIAN1**. Mondrian wird nie an FreeDV Reporter gesendet.
 
 ---
 

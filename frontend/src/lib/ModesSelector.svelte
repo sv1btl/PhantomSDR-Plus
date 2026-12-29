@@ -29,28 +29,38 @@
   };
   /** Called with the chosen mode string. */
   export let onSelect = () => {};
-  /** Called with "RADE2"/"RADEL"/"RADEU" — one-touch RADE decoder launch (RADE2 = V2, USB). */
+  /** Called with "NORA2"/"RADE2"/"RADEL"/"RADEU" — one-touch digital voice decoder launch. */
   export let onRade = () => {};
-  /** The decoder currently running: "rade2", "radel", "radeu", "ft8" … or "none". */
+  /** The decoder currently running: "nora2", "rade2", "radel", "radeu", "ft8" … or "none". */
   export let activeDecoder = "none";
+  /** [label, decoder key, mode passed to onRade, hover text] */
+  const DV_BUTTONS = [
+    ["NORA", "nora2", "NORA2", "Start the NORA V2 decoder — USB (decoded in your browser)"],
+    ["MOND", "mondrian", "MOND", "Start the Mondrian decoder — USB (decoded in your browser)"],
+    ["RADE2", "rade2", "RADE2", "Start the RADE V2 decoder — USB"],
+    ["RADE1L", "radel", "RADEL", "Start the RADE v1 decoder — LSB"],
+    ["RADE1U", "radeu", "RADEU", "Start the RADE v1 decoder — USB"],
+  ];
 </script>
 
                   <!-- Begin Modes Selection -->
                   <div
                     class="flex items-center justify-between gap-2 mb-2 w-full max-w-md"
                   >
-                    <h3 class="text-white text-base font-semibold">
-                      Modes
+                    <h3 class="text-white text-base font-semibold shrink-0">
+                      Mode
                     </h3>
-                    <!-- RADE one-touch decoder launch: RADE2 (V2, USB), then v1 -->
-                    <div class="flex items-center gap-1">
-                      {#each [["RADE-v2U", "rade2", "RADE2"], ["RADE-v1L", "radel", "RADEL"], ["RADE-v1U", "radeu", "RADEU"]] as [label, key, mode]}
+                    <!-- One-touch digital voice decoders: NORA (V2, USB), MOND (Mondrian, USB), RADE2 (V2, USB),
+                         then RADE v1 LSB/USB — stretched to fill the line -->
+                    <div class="grid grid-cols-5 gap-1 flex-1 min-w-0">
+                      {#each DV_BUTTONS as [label, key, mode, title]}
                         <button
-                          class="retro-button text-xs font-bold text-white h-7 px-2 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {activeDecoder ===
+                          class="retro-button text-xs font-bold text-white h-7 px-1 min-w-0 whitespace-nowrap rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {activeDecoder ===
                           key
                             ? 'bg-blue-600 pressed scale-95'
                             : 'bg-gray-700 hover:bg-gray-600'}"
-                          title={mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                          {title}
+                          aria-pressed={activeDecoder === key}
                           on:click={() => onRade(mode)}
                         >
                           {label}
@@ -66,12 +76,17 @@
                   >
                     {#each iqAvailable ? [...MODES, "IQ"] : MODES as mode}
                       <button title={MODE_TITLES[mode]} aria-pressed={demodulation === mode}
+                        aria-label={mode === "QUAM" && cquamPilotDetected
+                          ? "QUAM, stereo pilot detected"
+                          : mode === "AM" && demodulation === "AM" && samEnabled
+                            ? (samLocked ? "SAM, locked" : "SAM")
+                            : undefined}
                         on:click={() => onSelect(mode)}
                         class="retro-button text-xs font-bold {mode === 'QUAM' &&
                         cquamPilotDetected
-                          ? 'text-green-400 font-bold'
+                          ? 'text-green-400 font-bold mode-quam-lit'
                           : mode === 'AM' && samLocked
-                            ? 'text-yellow-400 font-bold'
+                            ? 'text-yellow-400 font-bold mode-sam-lit'
                             : 'text-white'} h-7 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {demodulation ===
                         mode
                           ? 'bg-blue-600 pressed scale-95'

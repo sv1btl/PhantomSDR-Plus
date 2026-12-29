@@ -513,7 +513,7 @@ Za datoteku koju ste uređivali birate **[K]eep mine** (zadrži svoju), **[u]pst
 ./update.sh --check               # samo izvještaj, za cron (izlaz 10 = čeka ažuriranje)
 ./update.sh --apply --yes         # nikad ne pita; svaka uređena datoteka se zadržava
 ./update.sh --from FILE|DIR       # iz preuzetog .zip/.tar.gz ili mape, bez mreže
-./update.sh --ref v6.4.0          # oznaka, grana ili commit umjesto trenutne inačice
+./update.sh --ref v6.5.0          # oznaka, grana ili commit umjesto trenutne inačice
 ```
 
 Stara instalacija bez `update.sh` preuzima ga jednom:
@@ -564,7 +564,7 @@ U retku **Fine Tuning**, **◀ ▶** pretražuju prema dolje ili gore i zaustavl
 | **FM** | uski FM: VHF repetitori i glas, kanali od 12,5 kHz iznad 30 MHz |
 | **WBFM** | širokopojasno FM emitiranje |
 | **IQ** | sirovi signal (12 kHz, ili 24/48 kHz gdje stanica to dopušta), za snimanje ili drugi softver, s neobaveznim demodulatorima |
-| **RADE-v2U**, **RADE-v1U**, **RADE-v1L** | FreeDV digitalni glas (poglavlje 11) |
+| **NORA**, **MOND**, **RADE2**, **RADE1U**, **RADE1L** | digitalni glas: NORA V2, Mondrian i FreeDV RADE (poglavlje 11) |
 
 Širinu pojasa mijenjate povlačenjem rubova propusnog pojasa na vodopadu, ili u prozoru **IF Filters**. Izbor digitalne vrste rada postavlja odjednom i bočni pojas i propusni pojas.
 
@@ -604,13 +604,14 @@ Analogni ili digitalni instrument prikazuje S-jedinice i dBm, sa SNR-om i razino
 ### Još na stranici
 
 - **Vaše ime ili pozivni znak**: do 10 znakova, pokraj **Open Additional Info**; prikazuje se ostalim slušateljima, u vašim recima razgovora i na vašoj oznaci na vodopadu. Ostavite prazno da ostanete anonimni. IP adresa slušatelja nikad se ne prikazuje drugima.
-- **Users**: tko sluša, odakle, na kojoj frekvenciji, vrsti rada i dekoderu; **Tune** vas stavlja na ono što ta osoba čuje.
+- **Users**: tko sluša, odakle, na kojoj frekvenciji, vrsti rada i dekoderu; **Tune** vas stavlja na ono što ta osoba čuje. Prati se i digitalni glas (NORA, Mondrian, RADE).
 - **Chat**: s ostalim slušateljima; **↪ Reply** odgovara na poruku, a frekvencija u poruci je poveznica koja ugađa ondje.
 - **Bookmarks**: spremite frekvencije s imenom i oznakom koja se vidi na vodopadu; izvezite ih i uvezite kao datoteku da ih podijelite.
 - **EiBi**: pretražuje svjetski raspored emitiranja EiBi po postaji, jeziku, ciljnom području, području, frekvenciji i vremenu; klik na redak ugađa ga, a digitalne vrste rada pokreću svoj dekoder.
 - **Propagation**: uvjeti na područjima od 160 m do 6 m za lokaciju ovog prijemnika, iz podataka ionosondi uživo i sunčevih podataka, na globusu.
 - **Snimanje**: **Audio**, ili **Video** sa spektrom i vodopadom; **Plotter** crta jačinu signala kao neprekidan graf i sprema ga kao sliku.
 - **Svijetla tema**: gumb sunce/mjesec prebacuje između svijetle i tamne stranice.
+- **Odspajanje**: gumb ⏻ nakon gumba sunce/mjesec (u zaglavlju na `/mobile`) odmah napušta prijemnik i oslobađa vaše mjesto, ili postavlja tajmer za spavanje od 15, 30, 60 ili 90 minuta; **Connect again** vas vraća.
 - **Receivers**: na stanici s više prijemnika, po jedan gumb za svaki, i **Show All** za njihove trake uživo.
 
 ### Na mobitelu
@@ -622,7 +623,7 @@ Frekvencija i vrsta rada prate vas između dva prikaza i u adresnoj traci, pa po
 
 ### Tipkovnica i čitači zaslona
 
-Stranica radi s NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca i ChromeVox; svaka kontrola ima izgovoreno ime, a skočni prozori preuzimaju i vraćaju fokus. Prečaci koji rade svugdje: **Alt + Shift + F** izgovara frekvenciju, vrstu rada i širinu pojasa; **Alt + Shift + S** jačinu signala, SNR i vrh; **Alt + Shift + R** naglas čita tekst dekodera; **Alt + Shift + C** čita nove poruke razgovora; **Alt + Ctrl** otvara brojčanu tipkovnicu; **Alt + Shift + H** izgovara prečace. Tipke **l**, **u**, **a**, **q** i **f** mijenjaju vrstu rada.
+Stranica radi s NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca i ChromeVox; svaka kontrola ima izgovoreno ime, a skočni prozori preuzimaju i vraćaju fokus. Prečaci koji rade svugdje: **Alt + Shift + F** izgovara frekvenciju, vrstu rada i širinu pojasa; **Alt + Shift + S** jačinu signala, SNR i vrh; **Alt + Shift + R** naglas čita tekst dekodera; **Alt + Shift + C** čita nove poruke razgovora; **Alt + Ctrl** otvara brojčanu tipkovnicu; **Alt + Shift + D** otvara odspajanje i tajmer za spavanje; **Alt + Shift + H** izgovara prečace. Tipke **l**, **u**, **a**, **q** i **f** mijenjaju vrstu rada.
 
 Potpuno poglavlje: [Korisnički vodič](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/USER_GUIDE.md)
 
@@ -758,14 +759,30 @@ Potpuno poglavlje: [Dekoderi](https://github.com/sv1btl/PhantomSDR-Plus/blob/mai
 
 **RADE** je digitalni glas FreeDV-a: jasan govor iz slabih HF signala u oko 1,5 kHz. Obje inačice dekodira na poslužitelju stanice mali pomoćnik koji instalira `install_rade.sh` (instalacijski program ga nudi):
 
-- **RADE-v2U**: RADE V2, stabilna vrsta rada FreeDV-a 3.0 i novijih, uvijek USB. Nastavlja svirati do oko −6 dB SNR-a.
-- **RADE-v1U** / **RADE-v1L**: RADE V1, u USB ili LSB. USB je zadan na svim područjima, kao u FreeDV-u; RADE-v1L je za stanicu koja još emitira u LSB.
+- **RADE2**: RADE V2, stabilna vrsta rada FreeDV-a 3.0 i novijih, uvijek USB. Nastavlja svirati do oko −6 dB SNR-a.
+- **RADE1U** / **RADE1L**: RADE V1, u USB ili LSB. USB je zadan na svim područjima, kao u FreeDV-u; RADE1L je za stanicu koja još emitira u LSB.
 
-Pritisnite gumb i ugodite stanicu na njezinu USB frekvenciju (na 40 m, 7.174 MHz). Ploča prikazuje kad je dekoder sinkroniziran i omjer signala i šuma. Kod V2 pojavljuje se uputa **Tune up / Tune down 62 Hz** kad je frekvencija pomaknuta za jedan nosilac. Svaki drugi gumb vrste rada isključuje RADE. Popis **FreeDV Reporter** prikazuje stanice koje su sada u eteru; klik na jednu ugađa ondje i sam bira pravu inačicu RADE-a. Govor V1 i V2 izlazi na istoj razini.
+Pritisnite gumb i ugodite stanicu na njezinu USB frekvenciju (na 40 m, 7.174 MHz). Ploča prikazuje kad je dekoder sinkroniziran i omjer signala i šuma. Kod V2 pojavljuje se uputa **Tune up / Tune down 62 Hz** kad je frekvencija pomaknuta za jedan nosilac. Svaki drugi gumb vrste rada isključuje RADE. Popis **FreeDV Reporter** prikazuje stanice koje su sada u eteru; klik na jednu ugađa ondje i sam bira pravu inačicu RADE-a. Govor V1 i V2 izlazi na istoj razini. Ploča prikazuje i pozivne znakove pročitane iz javljanja (*Heard ZNAK · SNR · vrijeme UTC*).
 
-Sysop održava dekodere ažurnima s `./install_rade.sh`, `./update_rade.sh` (samo V2) ili gumbom **UPDATE RADE V2 DECODER** na Dashboardu; System Health prikazuje jesu li V1 i V2 spremni.
+Sysop održava dekodere ažurnima s `./install_rade.sh`, `./update_rade.sh` (samo V2) ili gumbom **UPDATE RADE V2 DECODER** na Dashboardu; System Health prikazuje jesu li V1 i V2 spremni. Kad je **FreeDV Reporter, receive only** označen pod System Health, postaja je na qso.freedv.org prikazana kao postaja samo za prijem: jedan redak za svaku frekvenciju na kojoj slušatelji dekodiraju RADE, najviše 4, s čutim pozivnim znakovima.
 
 Potpuno poglavlje: [RADE README](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md)
+
+### NORA V2
+
+**NORA V2** je neuronski digitalni glas autora Pietera Ibelingsa, N4IP: govor iz slabih KV signala u manje od 1 kHz na USB-u. Dekodira se u vašem vlastitom pregledniku, ne na poslužitelju, pa postaja za njega ne mora ništa instalirati.
+
+Pritisnite **NORA** uz naslov Mode (ili odaberite **Nora v2** u popisu Decoder, nakon DRM) i ugodite frekvenciju postaje (na 40 m, 7,177 MHz); dekoder je pronalazi do oko 150 Hz pomaka. Prvi put preglednik učitava dekoder (oko 7 MB, čuva se za sljedeće posjete). Ploča pokazuje kad je dekoder u sinkronizaciji, omjer signal/šum i čute pozivne znakove. **NORA Map** prikazuje NORA postaje koje su sada u eteru, s hamdv.rfcake.com; **RADE too**, uključen prema zadanim postavkama, dodaje RADE postaje, a klik na frekvenciju ugađa onamo i pokreće pravi dekoder.
+
+Uz uključeno **NORA map (hamdv.rfcake.com), receive only** pod System Health, postaja se prikazuje na toj karti kao postaja samo za prijem dok slušatelji dekodiraju NORA V2, kao na FreeDV Reporteru. Prema zadanim postavkama je isključeno i odvojeno od FreeDV Reportera.
+
+Potpuno poglavlje: [RADE README — NORA V2](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md#nora-v2)
+
+### Mondrian
+
+**Mondrian**, istog autora, je širi način rada: 2,3 kHz na USB-u (350–2650 Hz), s boljim zvukom kad ima mjesta i dobar signal. Pritisnite **MOND** uz **NORA** (ili odaberite **Mondrian** u popisu Decoder) i ugodite frekvenciju postaje; dekoder je pronalazi do oko 200 Hz pomaka. Dekodira se u vašem pregledniku s težinama Mondrian Lite (3,2 MB, učitavaju se jednom) i dijeli prozor NORA-e, popis **NORA Map** i prikaz na karti.
+
+Potpuno poglavlje: [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md#mondrian)
 
 ### DRM
 
@@ -868,6 +885,7 @@ Potpuno poglavlje: [Poslužitelj statistike](https://github.com/sv1btl/PhantomSD
 | Vodopad stoji | Provjerite vezu, zatvorite druge kartice, ponovno učitajte stranicu. |
 | Dekoder ništa ne prikazuje | Ugodite frekvenciju koju predlaže njegova ploča, u prikazanoj vrsti rada; za FT8, FT4 i WSPR provjerite sat računala. |
 | *Disconnected … without activity* | Time Limiter stanice; pritisnite **Connect again**. |
+| *You disconnected* / *The sleep timer disconnected you* | Vaš vlastiti **⏻ Disconnect** ili tajmer za spavanje; pritisnite **Connect again**. |
 | *This receiver refused the connection* | Ograničenje veza stanice (svi koji dijele vašu internetsku vezu broje se kao jedna adresa), ili zastarjela stranica; zatvorite druge kartice otvorene na istoj stanici i ponovno učitajte. |
 
 ### Za sysope

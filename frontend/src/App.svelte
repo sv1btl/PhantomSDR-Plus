@@ -84,6 +84,7 @@
   import SelcallPanel from "./lib/SelcallPanel.svelte";
   import ServiceSelect from "./lib/ServiceSelect.svelte";
   import Krypto500Panel from "./lib/Krypto500Panel.svelte";
+  import NoraPanel from "./lib/NoraPanel.svelte";
   import DrmPanel from "./lib/DrmPanel.svelte";
   // Sub-mode lists and squelch defaults of the fldigi-family modems (MFSK,
   // DominoEX, THOR, THROB, Hell, MT63). fsk.js is in this bundle already.
@@ -176,6 +177,7 @@
   import DiversityPanel from "./lib/DiversityPanel.svelte";
   import { ConnectionRefused } from "./refused.js";
   import { startIdleWatch } from "./lib/idleWatch.js";
+  import { createSleepTimer, leaveReceiver, sleepLeftSpoken, SLEEP_CHOICES } from "./lib/sleepTimer.js";
   import {
     init,
     audio,
@@ -349,7 +351,7 @@
   // This receiver's modes in TCI's names. CW-L has no TCI name of its own.
   const CAT_TCI_MODES = {
     USB: "usb", LSB: "lsb", CW: "cw", "CW-L": "cw", AM: "am", QUAM: "am",
-    FM: "nfm", WBFM: "wfm", RADEU: "usb", RADE2: "usb", RADEL: "lsb", DRM: "am",
+    FM: "nfm", WBFM: "wfm", RADEU: "usb", RADE2: "usb", NORA2: "usb", MOND: "usb", RADEL: "lsb", DRM: "am",
   };
 
   // CAT sync over TCI, Phantom -> rig: the receiver's mode. Every mode change
@@ -1009,6 +1011,10 @@
   let _clientGeoMap = {};
   // { sessionId → "USB" } from /users, for the label hover tooltip.
   let _clientModeMap = {};
+  // { sessionId → { hz, mode, lo, hi, decoder } } from /users: what a click on
+  // that listener's label copies (dial, mode, passband and decoder), as Tune
+  // in the Users window does.
+  let _clientTuneMap = {};
 
   function _isLocalIp(ip) {
     if (!ip) return false;
@@ -1047,10 +1053,18 @@
       // their pill shows it in place of the city.
       const names = {};
       const modes = {};
+      const tunes = {};
       for (const u of users) {
         if (!u.id) continue;
         if (u.name) names[u.id] = u.name;
         if (u.mode) modes[u.id] = String(u.mode).toUpperCase();
+        tunes[u.id] = {
+          hz: Number(u.freq_hz),
+          mode: u.mode ? String(u.mode).toLowerCase() : "",
+          lo: Number(u.pb_lo_hz),
+          hi: Number(u.pb_hi_hz),
+          decoder: u.decoder ? String(u.decoder) : "",
+        };
         if (_isLocalIp(u.ip) || u.geo === "Local") {
           map[u.id] = "Local";
           continue;
@@ -1068,6 +1082,7 @@
       waterfall.setClientGeo(_clientGeoMap);
       waterfall.setClientNames(names);
       _clientModeMap = modes;
+      _clientTuneMap = tunes;
     } catch (e) {
       /* network blip — keep previous map */
     }
@@ -2011,7 +2026,7 @@
       const m = String(demodulation || "").toUpperCase();
       const a = Math.abs(fl - fm), b = Math.abs(fr - fm);
       if (m.startsWith("CW")) { const p = cwEnabled ? cwPitchHz : CW_PITCH_HZ; spectroPassband = [p - (fr - fl) / 2, p + (fr - fl) / 2]; }
-      else if (m === "USB" || m === "RADEU" || m === "RADE2") spectroPassband = [fl - fm, fr - fm];
+      else if (m === "USB" || m === "RADEU" || m === "RADE2" || m === "NORA2" || m === "MOND") spectroPassband = [fl - fm, fr - fm];
       else if (m === "LSB" || m === "RADEL") spectroPassband = [fm - fr, fm - fl];
       else spectroPassband = [0, Math.max(a, b)];
     }
@@ -2272,8 +2287,13 @@
   // window; omitted, the mode's default bandwidth stays.
   // decoder: the other listener's decoder label as /users reports it ("FAX",
   // "FT8", "" for none); undefined leaves ours alone.
+  // The server's mode names, as the page's modes (users.html has the same).
+  const _CLIENT_APP_MODE = { usb: "USB", lsb: "LSB", am: "AM", "am-s": "QUAM", fm: "FM" };
+
+  // keepView: leave the waterfall's zoom and levels as they are (a click on a
+  // label under the waterfall); otherwise frame the band we landed in.
   function tuneToUserFrequency(
-    hz, mode, wholeBand = false, passband = null, decoder = undefined,
+    hz, mode, wholeBand = false, passband = null, decoder = undefined, keepView = false,
   ) {
     const f = Number(hz);
     if (!isFinite(f) || f <= 0) return;
@@ -2350,7 +2370,7 @@
         }
       }
 
-      if (bandIdx >= 0) {
+      if (bandIdx >= 0 && !keepView) {
         const band = bandArray[bandIdx];
 
         // bands-config.js is hand-edited per site, so treat its fields as
@@ -2456,6 +2476,9 @@
     // get out of the way so the waterfall move is visible.
     closeUsers();
     closeStats();
+    // A screen reader hears where the follow landed: frequency, mode (the
+    // decoder's name for NORA V2 / Mondrian) and bandwidth.
+    announceTuningSoon(a11yState);
   }
 
   onMount(() => window.addEventListener("message", onUserTuneMessage));
@@ -2750,7 +2773,11 @@
       const w = waterfall && waterfall.getSnrEstimate ? waterfall.getSnrEstimate() : null;
       if (w && Number.isFinite(w.snrDb)) snr = w.snrDb;
     } catch (e) {}
-    return { frequency, mode: demodulation, bandwidth, dbm: smeterDbmFlat, snr };
+    let mode = demodulation === "AM" && samEnabled ? "SAM" : demodulation;
+    if (mode === "SAM" && samLocked) mode += ", locked";
+    if (mode === "QUAM" && cquamPilotDetected) mode += ", stereo pilot";
+    if (mode === "NORA2" || mode === "MOND") mode = noraName + (noraSynced ? ", signal found" : "");
+    return { frequency, mode, bandwidth, dbm: smeterDbmFlat, snr };
   }
 
   function onGlobalKey(e) {
@@ -2774,7 +2801,7 @@
     }
 
     // --- Screen-reader shortcuts: Alt+Shift+F/S/R/C/H (lib/a11y.js) ---
-    if (handleA11yKey(e, { get: a11yState })) return;
+    if (handleA11yKey(e, { get: a11yState, onLeaveMenu: openLeaveMenu })) return;
 
     // --- Mode shortcuts: l/u/a/q/f ---
     // Ignore if user is typing in an input/textarea or editable element
@@ -3006,6 +3033,19 @@
     const rect = canvas.getBoundingClientRect();
     const canvasX = (event.clientX - rect.left) * (canvas.width / rect.width);
     const canvasY = (event.clientY - rect.top) * (canvas.height / rect.height);
+    // A click on another listener's label follows that listener: their dial,
+    // mode, passband and decoder, as Tune in the Users window does, but the
+    // waterfall keeps its view (the label was in it).
+    const pill = waterfall.clientPillAt(canvasX, canvasY);
+    const t = pill && _clientTuneMap[pill.id];
+    let ownId = null;
+    try { ownId = audio && typeof audio.getClientId === "function" ? audio.getClientId() : null; } catch (e) {}
+    if (t && pill.id !== ownId && Number.isFinite(t.hz) && t.hz > 0) {
+      const passband = Number.isFinite(t.lo) && Number.isFinite(t.hi) && t.hi > t.lo ? [t.lo, t.hi] : null;
+      tuneToUserFrequency(t.hz, _CLIENT_APP_MODE[t.mode] || null, false, passband, t.decoder, true);
+      announceTuningSoon(a11yState);
+      return;
+    }
     const freqHz = waterfall.checkClientClick(canvasX, canvasY);
     if (freqHz !== null) {
       frequency = Math.max(0, freqHz / 1e3).toFixed(3);
@@ -3023,12 +3063,16 @@
     const y = (event.clientY - rect.top) * (canvas.height / rect.height);
     const pill = waterfall.clientPillAt(x, y);
     canvas.style.cursor = pill ? "pointer" : "default";
-    // Hover: where that listener is tuned, and in which mode.
+    // Hover: where that listener is tuned, in which mode, and the decoder
+    // they run ("SV1ABC — 14236.00 kHz USB · RADE V2").
     let tip = "";
     if (pill) {
-      const khz = (pill.freq / 1000).toFixed(2);
-      const mode = _clientModeMap[pill.id] || "";
-      tip = `${pill.name ? pill.name + " — " : ""}${khz} kHz${mode ? " " + mode : ""}`;
+      const t = _clientTuneMap[pill.id];
+      const khz = ((t && Number.isFinite(t.hz) && t.hz > 0 ? t.hz : pill.freq) / 1000).toFixed(2);
+      const raw = _clientModeMap[pill.id] || "";
+      const mode = raw === "AM-S" ? "QUAM" : raw;
+      const dec = t && t.decoder ? t.decoder : "";
+      tip = `${pill.name ? pill.name + " — " : ""}${khz} kHz${mode ? " " + mode : ""}${dec ? " · " + dec : ""}`;
     }
     if (canvas.title !== tip) canvas.title = tip;
   }
@@ -3984,17 +4028,144 @@
   let navtexScrollEl;
   let navtexStatusText = "";
 
+  // ── NORA V2 state (decoded in this browser, nora2.worker.js) ─────────────
+  let noraEnabled = false;
+  let noraReady = false;      // weights loaded, receiver running
+  let noraLoading = false;
+  let noraError = "";
+  let noraSynced = false;
+  let noraSnr = null;
+  let noraOffset = null;
+  // Callsigns heard (newest first, the last five): { call, grid, snr, utc }.
+  let noraHeard = [];
+  let _noraSpokenAt = {};
+  let _noraWasSynced = false;
+  // The station lists itself on the NORA map (hamdv.rfcake.com) while NORA
+  // runs, receive only, when the sysop has turned it on: its callsign, or "".
+  let noraReportedAs = "";
+  // NORA V2 and Mondrian (both by N4IP, both decoded in this browser) share
+  // this state, the panel and the map: noraKind says which one runs.
+  let noraKind = "nora2";
+  $: noraMode = noraKind === "mondrian" ? "MOND" : "NORA2";
+  $: noraName = noraKind === "mondrian" ? "Mondrian" : "NORA V2";
+
+  function _noraActivate(kind = "nora2") {
+    noraKind = kind === "mondrian" ? "mondrian" : "nora2";
+    const name = noraKind === "mondrian" ? "Mondrian" : "NORA V2";
+    noraEnabled = true;
+    noraReady = false;
+    noraLoading = true;
+    noraError = "";
+    noraSynced = false;
+    noraSnr = null;
+    noraOffset = null;
+    demodulation = noraKind === "mondrian" ? "MOND" : "NORA2";
+    handleDemodulationChange(null, true);
+    audio.setNORACallback((event) => {
+      if (event.type === "reporter") {
+        noraReportedAs = event.on ? String(event.callsign || "") : "";
+      } else if (event.type === "loading") {
+        noraLoading = true;
+      } else if (event.type === "ready") {
+        noraLoading = false;
+        noraReady = true;
+        noraError = "";
+      } else if (event.type === "error") {
+        noraLoading = false;
+        noraReady = false;
+        noraError = String(event.message || "error");
+      } else if (event.type === "status") {
+        noraSynced = !!event.sync;
+        noraSnr = Number.isFinite(event.snr) ? event.snr : null;
+        noraOffset = Number.isFinite(event.offset) ? event.offset : null;
+        if (noraSynced !== _noraWasSynced) {
+          _noraWasSynced = noraSynced;
+          a11yAnnounce(noraSynced ? `${name} signal found` : `${name} signal lost`);
+        }
+        const call = String(event.callsign || "").toUpperCase().slice(0, 12);
+        if (call) {
+          const grid = String(event.grid || "").slice(0, 8);
+          const d = new Date();
+          const utc = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+          const old = noraHeard.find((h) => h.call === call);
+          if (!old || old.utc !== utc || old.grid !== grid || noraHeard[0].call !== call) {
+            const snrH = noraSnr !== null ? Math.round(noraSnr) : (old ? old.snr : null);
+            noraHeard = [{ call, grid, snr: snrH, utc },
+                         ...noraHeard.filter((h) => h.call !== call)].slice(0, 5);
+          }
+          const nowH = Date.now();
+          if (!(_noraSpokenAt[call] > nowH - 60000)) {
+            _noraSpokenAt[call] = nowH;
+            a11yAnnounce(`${noraKind === "mondrian" ? "Mondrian" : "NORA"} heard ${call.split("").join(" ")}` +
+              (grid ? `, locator ${grid.split("").join(" ")}` : ""));
+          }
+        }
+      }
+    });
+    audio.setNORADecoding(true, noraKind);
+  }
+
+  // QSY from the NORA Map list. A NORA station starts NORA V2, a Mondrian
+  // station Mondrian, a RADE station (shown with "RADE too") the RADE decoder
+  // that matches it.
+  function noraMapTune(hz, st) {
+    tuneToUserFrequency(hz);
+    const m = String((st && st.mode) || "");
+    const key = /^RADE/.test(m) ? _radeKeyForStation(hz, { txMode: m, sideband: st.sb })
+      : /^MONDRIAN/.test(m) ? "mondrian" : /^NORA/.test(m) ? "nora2" : "";
+    if (key) {
+      if (selectedDecoder !== key) {
+        selectedDecoder = key;
+        decoderOn = true;
+        activateSelectedDecoder();
+      }
+    }
+    applyBandSettingsForFrequency(hz);
+  }
+
+  function _noraDeactivate() {
+    if (!noraEnabled) return;
+    noraEnabled = false;
+    noraReady = false;
+    noraLoading = false;
+    noraSynced = false;
+    _noraWasSynced = false;
+    noraSnr = null;
+    noraOffset = null;
+    noraHeard = [];
+    noraReportedAs = "";
+    audio.setNORADecoding(false);
+    audio.setNORACallback(null);
+    demodulation = _bandDefaultMode();
+    handleDemodulationChange(null, true);
+    selectedDecoder = "none";
+  }
+
   // ── RADE v1 state ─────────────────────────────────────────────────────────
   let radeEnabled = false;
   let radeConnected = false;
   let radeSynced = false;
   let radeSnr = null;
+  // Callsigns the decoder read from the end of each over (newest first, the
+  // last five): { call, snr, utc }. RADE V1 carries the callsign in its end
+  // of over; the helper decodes it and sends {type:'heard'}.
+  let radeHeard = [];
   // RADE V2 tuning hint from the helper (rade_c's mistune): +1 = the signal is
   // one carrier (~62 Hz) too high, tune up; -1 = tune down; 0 = nothing to say.
   // Held off for a moment after a click so stale reports do not invite a
   // second click.
   const RADE_CARRIER_STEP_HZ = 62;
   let radeMistune = 0;
+  // Screen readers: when each heard callsign was last spoken.
+  let _radeSpokenAt = {};
+  // Screen readers: the V2 "one carrier off" hint is a button that appears
+  // by itself, so say once (at most every 20 s) that it is there.
+  let _radeMistuneSaidAt = 0;
+  $: if (radeMistune && Date.now() - _radeMistuneSaidAt > 20000) {
+    _radeMistuneSaidAt = Date.now();
+    a11yAnnounce(`RADE V2 signal one carrier ${radeMistune > 0 ? "above" : "below"}. ` +
+      `The Tune ${radeMistune > 0 ? "up" : "down"} button moves the dial ${RADE_CARRIER_STEP_HZ} hertz.`);
+  }
   let radeMistuneHoldUntil = 0;
   function radeTuneByHint() {
     if (!radeMistune) return;
@@ -4041,6 +4212,7 @@
     radeConnected = false;
     radeSynced = false;
     radeSnr = null;
+    radeHeard = [];
     radeMistune = 0;
     audio.setRADEDecoding(false);
     audio.setRADECallback(null);
@@ -6349,6 +6521,9 @@
     WBFM: { type: "FM", offsets: [80000, 80000] },
     RADEL: { type: "LSB", offsets: [2200, -700] }, // RADE v1 Lower sideband — 700 Hz to 2200 Hz from carrier
     RADEU: { type: "USB", offsets: [-700, 2200] }, // RADE v1 Upper sideband — 700 Hz to 2200 Hz from carrier
+    // NORA V2 (N4IP): 1111–1889 Hz, and it finds a signal up to 150 Hz off tune
+    NORA2: { type: "USB", offsets: [-900, 2100] },
+    MOND: { type: "USB", offsets: [-150, 2850] }, // Mondrian: 350–2650 Hz, found up to ±200 Hz off
     RADE2: { type: "USB", offsets: [-1040, 1930] }, // RADE V2, USB on every band — 1040 Hz to 1930 Hz: its 1076–1896 Hz signal plus room for the ±30 Hz it tolerates. Narrower than the 1000–2000 Hz it had: a strong neighbour reaching 30–70 Hz into those edges cut V2 to 20–50 % of the speech (bench 2026-10-30)
     DRM: { type: "AM", offsets: [5000, 5000] }, // DRM decoder: AM to the server, the whole 10 kHz channel
     IQ: { type: "IQ", offsets: [6000, 6000] }, // raw zero-IF I/Q, the full ±6 kHz the audio rate carries (±12 / ±24 kHz in a wide IQ, see setIqWidth)
@@ -6364,6 +6539,15 @@
     try {
       if (demodulation === "FM" && fmVhfAt(_dialHz()) && Math.abs(hz - 2 * _fmVhfHalf()) < 60)
         return "12.50";
+    } catch (e) {}
+    // The filter edges sit on FFT bins (14.3 Hz on a 60 MHz receiver), so a
+    // 10 kHz QUAM filter measures 10014 Hz: show the round width it was set
+    // to when the measured one is within a bin and a half of a 50 Hz step.
+    try {
+      const s = audio && audio.settings;
+      const bin = s && s.fft_result_size ? s.total_bandwidth / s.fft_result_size : 0;
+      const round = Math.round(hz / 50) * 50;
+      if (bin > 0 && round > 0 && Math.abs(hz - round) <= 1.5 * bin) hz = round;
     } catch (e) {}
     return (hz / 1000).toFixed(2);
   }
@@ -6482,7 +6666,7 @@
   // Kiwi has no CW-L or wideband FM, so those report as their nearest mode.
   function catsyncModeForTool(mode) {
     switch (mode) {
-      case "USB": case "RADEU": case "RADE2": return "usb";
+      case "USB": case "RADEU": case "RADE2": case "NORA2": case "MOND": return "usb";
       case "LSB": case "RADEL": return "lsb";
       case "CW": case "CW-L": return "cw";
       case "AM": return samEnabled ? "sam" : "am";
@@ -6550,6 +6734,12 @@
   // default that switching it off restores. A RADE choice itself, and mode
   // changes the page makes on its own (band plan, links), leave it running.
   function _radeOffForMode(mode) {
+    if (noraEnabled && mode !== noraMode) {
+      decoderOn = false;
+      _deactivateAll();
+      selectedDecoder = "none";
+      return;
+    }
     if (!radeEnabled || String(mode).startsWith("RADE")) return;
     decoderOn = false;
     _deactivateAll();
@@ -6723,7 +6913,8 @@
       !!svcRunning ||
       drmEnabled ||
       fskEnabled ||
-      radeEnabled
+      radeEnabled ||
+      noraEnabled
     );
   }
 
@@ -6775,6 +6966,14 @@
     }
     // RADE carries its own demodulation (RADEL/RADEU), set by its own path.
     if (radeEnabled) return;
+    // NORA V2 / Mondrian are their own modes (USB, 900–2100 / 150–2850 Hz).
+    if (noraEnabled) {
+      if (demodulation !== noraMode) {
+        demodulation = noraMode;
+        handleDemodulationChange(null, true);
+      }
+      return;
+    }
     // DRM is its own mode (AM to the server, ±5 kHz), not USB.
     if (drmEnabled) {
       if (demodulation !== "DRM") {
@@ -6877,6 +7076,10 @@
     if (radeEnabled) {
       _radeDeactivate();
     }
+    // NORA V2
+    if (noraEnabled) {
+      _noraDeactivate();
+    }
     // A USB digital decoder stopped — return to the band's default mode
     // (LSB/CW/AM… per bands-config.js). Mirrors FAX/SSTV/NAVTEX behaviour.
     // If the caller is about to start another USB decoder it re-asserts USB.
@@ -6949,7 +7152,12 @@
 
   /** Activate the decoder named by selectedDecoder */
   function activateSelectedDecoder() {
+    // Switching off the running decoder resets selectedDecoder to "none"
+    // (_noraDeactivate, _radeDeactivate): keep the new choice across it, or a
+    // switch from NORA to RADE (or RADE2 to RADE1L) fell back to SSB.
+    const wanted = selectedDecoder;
     _deactivateAll();
+    selectedDecoder = wanted;
     // A decoder sets its own mode and passband, so it outranks the grabber's
     // hold; the grabber keeps running and just follows whatever it is given.
     qrssHoldsReceiver = false;
@@ -7088,6 +7296,8 @@
         _applyFskVariantDefaults(fskVariant);
       }
       _fskActivate();
+    } else if (d === "nora2" || d === "mondrian") {
+      _noraActivate(d);
     } else if (d === "radel" || d === "radeu" || d === "rade2") {
       radeEnabled = true;
       radeError = "";
@@ -7117,6 +7327,20 @@
             radeVersion === 2 && !event.synced && Date.now() >= radeMistuneHoldUntil
               ? Math.sign(Number(event.mistune) || 0)
               : 0;
+        } else if (event.type === "heard" && event.call) {
+          const d = new Date();
+          const utc = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+          const call = String(event.call).toUpperCase().slice(0, 16);
+          const snrH = Number.isFinite(event.snr) ? event.snr : null;
+          radeHeard = [{ call, snr: snrH, utc },
+                       ...radeHeard.filter((h) => h.call !== call)].slice(0, 5);
+          // Screen readers: say it, letter by letter, once a minute per call.
+          const nowH = Date.now();
+          if (!(_radeSpokenAt[call] > nowH - 60000)) {
+            _radeSpokenAt[call] = nowH;
+            a11yAnnounce(`RADE heard ${call.split("").join(" ")}` +
+              (snrH !== null ? `, ${Math.round(snrH)} d B` : ""));
+          }
         } else if (event.type === "error") {
           radeConnected = false;
           radeConnected = radeConnected;
@@ -7437,16 +7661,16 @@
     return f.centerHz < RELIABLE_LO_HZ || f.centerHz > RELIABLE_HI_HZ;
   })();
 
-  /** RADE2/RADEL/RADEU buttons pass the mode name rather than the decoder key. */
+  /** NORA2/MOND/RADE2/RADEL/RADEU buttons pass the mode name rather than the decoder key. */
   function launchRadeDecoder(which) {
-    launchDecoder(which === "RADEL" ? "radel" : which === "RADE2" ? "rade2" : "radeu");
+    launchDecoder(which === "NORA2" ? "nora2" : which === "MOND" ? "mondrian" : which === "RADEL" ? "radel" : which === "RADE2" ? "rade2" : "radeu");
   }
 
   /** The decoder currently running, or "none" — drives the button highlight. */
   $: activeDecoder = decoderOn ? selectedDecoder : "none";
 
   // Tell the server which decoder runs, for the Users list (users.html).
-  const DECODER_LABELS = { fsk: "FLDIGI", hffax: "FAX", radel: "RADE", radeu: "RADE", rade2: "RADE V2" };
+  const DECODER_LABELS = { fsk: "FLDIGI", hffax: "FAX", radel: "RADE", radeu: "RADE", rade2: "RADE V2", nora2: "NORA V2", mondrian: "Mondrian" };
   $: sendDecoder(activeDecoder === "none" ? ""
     : activeDecoder === "services" ? _serviceOf(serviceMode).report
     : DECODER_LABELS[activeDecoder] || activeDecoder.toUpperCase());
@@ -7462,8 +7686,9 @@
     if (svc) return "services:" + svc.key;
     if (up === "RADE")
       return String(serverMode || "").toLowerCase() === "lsb" ? "radel" : "radeu";
+    // Labels are compared in capitals: "Mondrian" is reported in mixed case.
     for (const [key, l] of Object.entries(DECODER_LABELS))
-      if (l === up) return key;
+      if (l.toUpperCase() === up) return key;
     const key = up.toLowerCase();
     return decoderButtons.some((b) => b.key === key) ? key : null;
   }
@@ -8879,6 +9104,12 @@
     RADEL: { key: "radel" },
     RADE2: { key: "rade2" },
     RADE: { key: "radeu" },
+    // NORA V2 (N4IP), USB; its map calls it NORAV2.
+    NORA2: { key: "nora2" },
+    NORAV2: { key: "nora2" },
+    MOND: { key: "mondrian" },
+    MONDRIAN: { key: "mondrian" },
+    MONDRIAN1: { key: "mondrian" },
     FREEDV: { key: "radeu" },
     // HFDL lists the USB dial (the subcarrier sits 1440 Hz above it); DRM
     // lists the channel centre, which is where its dial goes.
@@ -9686,6 +9917,9 @@
   let idleWarnLeft = 0;
   let _idleWarnTimer = null;
   let idleClosedReason = "";
+  // Keyboard and screen-reader users land on the button of a dialog that
+  // opened by itself.
+  function _focusOnShow(node) { setTimeout(() => { try { node.focus(); } catch (e) {} }, 0); }
   function _idlePoke() {
     try { idleWatch && idleWatch.poke(); } catch (e) {}
   }
@@ -9696,12 +9930,107 @@
   function _idleShowWarn(secs) {
     _idleClearWarn();
     idleWarnLeft = Math.max(1, Math.round(secs));
+    a11yAnnounce(`Are you still there? This receiver disconnects inactive listeners in ${idleWarnLeft} seconds. Press any key to stay connected.`, { urgent: true });
     _idleWarnTimer = setInterval(() => {
       if (idleWarnLeft > 1) idleWarnLeft -= 1;
       else _idleClearWarn();
     }, 1000);
   }
+  // Disconnect button + Sleep timer (lib/sleepTimer.js). The menu holds
+  // "Disconnect now" and the sleep choices; a minute before the timer ends a
+  // "Keep listening" box shows. Takes being recorded are stopped and saved
+  // before the page leaves.
+  let leaveMenuOpen = false;
+  let leaveMenuEl;
+  let leaveBtnEl;
+  let sleepMin = 0;
+  let sleepLeft = 0;
+  let sleepWarnLeft = 0;
+  let leaving = false;
+  const sleepTimer = createSleepTimer({
+    onTick: (s, m) => {
+      sleepLeft = s;
+      sleepMin = m;
+      if (sleepWarnLeft > 0) sleepWarnLeft = Math.max(1, Math.round(s));
+    },
+    onWarn: (s) => {
+      sleepWarnLeft = s;
+      a11yAnnounce(`Sleep timer: disconnecting in ${sleepLeftSpoken(s)}. Press Keep listening to stay.`, { urgent: true });
+    },
+    onFire: () => { sleepWarnLeft = 0; disconnectNow("sleep"); },
+  });
+  // The menu lives on <body> (the top-bar panel clips what hangs out of it),
+  // placed under the button and kept there while the page scrolls.
+  let leaveMenuPos = "";
+  function _placeLeaveMenu() {
+    if (!leaveBtnEl) return;
+    const r = leaveBtnEl.getBoundingClientRect();
+    leaveMenuPos = `top:${Math.round(r.bottom + 8)}px;left:${Math.round(r.left + r.width / 2)}px;`;
+  }
+  function leaveMenuPortal(node) {
+    document.body.appendChild(node);
+    _placeLeaveMenu();
+    const re = () => _placeLeaveMenu();
+    window.addEventListener("scroll", re, true);
+    window.addEventListener("resize", re);
+    return {
+      destroy() {
+        window.removeEventListener("scroll", re, true);
+        window.removeEventListener("resize", re);
+        try { node.remove(); } catch (e) {}
+      },
+    };
+  }
+  function openLeaveMenu() {
+    _placeLeaveMenu();
+    leaveMenuOpen = true;
+    setTimeout(() => {
+      try { leaveMenuEl && leaveMenuEl.querySelector("button").focus(); } catch (e) {}
+    }, 0);
+  }
+  function closeLeaveMenu(refocus = true) {
+    leaveMenuOpen = false;
+    if (refocus) try { leaveBtnEl && leaveBtnEl.focus(); } catch (e) {}
+  }
+  function onLeaveMenuKey(e) {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeLeaveMenu(); }
+  }
+  function onLeaveOutside(e) {
+    if (!leaveMenuOpen) return;
+    if (leaveMenuEl && leaveMenuEl.contains(e.target)) return;
+    if (leaveBtnEl && leaveBtnEl.contains(e.target)) return;
+    closeLeaveMenu(false);
+  }
+  function setSleep(min) {
+    sleepWarnLeft = 0;
+    if (min > 0) sleepTimer.start(min); else sleepTimer.stop();
+    a11yAnnounce(min > 0 ? `Sleep timer set: disconnecting in ${min} minutes.` : "Sleep timer off.");
+    closeLeaveMenu();
+  }
+  function keepListening() {
+    sleepWarnLeft = 0;
+    sleepTimer.keepListening();
+    a11yAnnounce(`Sleep timer set again: ${sleepMin} minutes.`);
+  }
+  function disconnectNow(why = "self") {
+    if (leaving) return;
+    leaving = true;
+    leaveMenuOpen = false;
+    a11yAnnounce("Disconnecting.", { urgent: true });
+    let wait = 0;
+    try {
+      if (isRecording) { toggleRecording(); wait = 1500; }
+      if (isVideoRecording) { toggleVideoRecording(); wait = 1500; }
+    } catch (e) {}
+    setTimeout(() => {
+      try { if (wait && canDownload) downloadRecording(); } catch (e) {}
+      try { if (wait && canDownloadVideo) downloadVideoRecording(); } catch (e) {}
+      setTimeout(() => leaveReceiver(why), wait ? 1500 : 0);
+    }, wait);
+  }
+
   onDestroy(() => {
+    sleepTimer.stop();
     _idleClearWarn();
     try { idleWatch && idleWatch.stop(); } catch (e) {}
   });
@@ -11513,6 +11842,7 @@
   on:mousemove={handleWindowMouseMove}
   on:mouseup={handleWindowMouseUp}
   on:pointerdown={handleCTCSSPickerOutside}
+  on:pointerdown={onLeaveOutside}
   on:keydown={handleCTCSSPickerKey}
 />
 
@@ -11588,7 +11918,7 @@
 {#if idleWarnLeft > 0 && !idleClosedReason}
   <div
     class="fixed left-1/2 top-4 z-[9998] -translate-x-1/2 rounded-lg border border-yellow-600 bg-custom-dark px-5 py-3 text-center text-gray-200 shadow-xl"
-    role="alert"
+    role="region" aria-label="Inactivity warning"
   >
     <p class="mb-2 text-sm">
       Are you still there? This receiver disconnects inactive listeners in
@@ -11601,16 +11931,35 @@
   </div>
 {/if}
 
+{#if sleepWarnLeft > 0 && !leaving}
+  <div
+    class="fixed left-1/2 top-4 z-[9998] -translate-x-1/2 rounded-lg border border-blue-600 bg-custom-dark px-5 py-3 text-center text-gray-200 shadow-xl"
+    role="region" aria-label="Sleep timer"
+  >
+    <p class="mb-2 text-sm">
+      Sleep timer: disconnecting in {sleepWarnLeft} s.
+    </p>
+    <button title={`Stay connected and start the ${sleepMin}-minute sleep timer again`}
+      class="mr-2 rounded bg-gray-700 px-4 py-1 text-sm hover:bg-gray-600"
+      on:click={keepListening}>Keep listening</button
+    ><button title="Stay connected and switch the sleep timer off"
+      class="rounded bg-gray-700 px-4 py-1 text-sm hover:bg-gray-600"
+      on:click={() => setSleep(0)}>Timer off</button
+    >
+  </div>
+{/if}
+
 {#if idleClosedReason}
   <div
     class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4"
   >
     <div
       class="max-w-md rounded-lg border border-gray-600 bg-custom-dark p-6 text-center text-gray-200 shadow-xl"
-      role="alertdialog"
+      role="alertdialog" aria-modal="true"
+      aria-labelledby="idle-closed-title" aria-describedby="idle-closed-text"
     >
-      <h2 class="mb-3 text-lg font-semibold">Disconnected</h2>
-      <p class="mb-4 text-sm">
+      <h2 id="idle-closed-title" class="mb-3 text-lg font-semibold">Disconnected</h2>
+      <p id="idle-closed-text" class="mb-4 text-sm">
         This receiver disconnected you after {idleClosedReason.replace(/^no activity for /, "")} without activity.
       </p>
       <p class="mb-4 text-xs text-gray-400">
@@ -11618,6 +11967,7 @@
       </p>
       <button title="Load the page and connect again"
         class="rounded bg-gray-700 px-4 py-2 text-sm hover:bg-gray-600"
+        use:_focusOnShow
         on:click={() => window.location.reload()}>Connect again</button
       >
     </div>
@@ -12109,6 +12459,64 @@
                         on:click={toggleTheme}
                       >{lightTheme ? "🌙" : "☀️"}</button>
 
+                      <!-- Disconnect + Sleep timer (lib/sleepTimer.js) -->
+                      <div class="relative">
+                        <button
+                          type="button"
+                          bind:this={leaveBtnEl}
+                          class="glass-button text-white font-medium py-2 px-3 rounded-lg"
+                          title={sleepMin ? `Disconnect, or change the sleep timer\n(disconnecting in ${sleepLeftSpoken(sleepLeft)})` : "Disconnect from this receiver,\nor set a sleep timer"}
+                          aria-label={sleepMin ? `Disconnect. Sleep timer: disconnecting in ${sleepLeftSpoken(sleepLeft)}` : "Disconnect and sleep timer"}
+                          aria-haspopup="true"
+                          aria-expanded={leaveMenuOpen}
+                          aria-controls="leave-menu"
+                          on:click={() => (leaveMenuOpen ? closeLeaveMenu() : openLeaveMenu())}
+                        >⏻ {#if sleepMin}💤 {Math.ceil(sleepLeft / 60)}′{:else}Disconnect{/if}</button>
+                        {#if leaveMenuOpen}
+                          <div
+                            id="leave-menu"
+                            bind:this={leaveMenuEl}
+                            use:leaveMenuPortal
+                            style={leaveMenuPos}
+                            role="group"
+                            aria-label="Disconnect and sleep timer"
+                            class="leave-menu fixed z-[9990] -translate-x-1/2 rounded-lg border border-gray-600 bg-custom-dark p-3 text-center text-gray-200 shadow-xl"
+                            on:keydown={onLeaveMenuKey}
+                          >
+                            <button
+                              type="button"
+                              class="mb-3 w-full rounded bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-600"
+                              title="Leave this receiver now; your place is freed at once"
+                              on:click={() => disconnectNow("self")}
+                            >Disconnect now</button>
+                            <div class="mb-2 text-xs text-gray-300" id="sleep-label">
+                              Sleep timer{#if sleepMin}: {sleepLeftSpoken(sleepLeft)} left{/if}
+                            </div>
+                            <div class="flex flex-nowrap justify-center gap-1" role="group" aria-labelledby="sleep-label">
+                              <button
+                                type="button"
+                                class="leave-chip rounded px-2 py-1 text-xs"
+                                class:leave-chip-on={!sleepMin}
+                                aria-pressed={!sleepMin}
+                                title="No sleep timer"
+                                on:click={() => setSleep(0)}
+                              >Off</button>
+                              {#each SLEEP_CHOICES as m}
+                                <button
+                                  type="button"
+                                  class="leave-chip rounded px-2 py-1 text-xs"
+                                  class:leave-chip-on={sleepMin === m}
+                                  aria-pressed={sleepMin === m}
+                                  aria-label={`${m} minutes`}
+                                  title={`Disconnect after ${m} minutes`}
+                                  on:click={() => setSleep(m)}
+                                >{m}′</button>
+                              {/each}
+                            </div>
+                          </div>
+                        {/if}
+                      </div>
+
                       <!-- Listener identity: name/callsign, shown
                            in the chat, the users list and on the other listeners'
                            waterfall. Blank = anonymous + a number. -->
@@ -12159,7 +12567,7 @@
                     <ul style="font-size: 0.91rem; text-align: left;">
                     <b>Setup &amp; Configuration:</b>
                       <img
-                        src="https://img.shields.io/badge/version-6.4.0-cyan?logo=github"
+                        src="https://img.shields.io/badge/version-6.5.0-cyan?logo=github"
                         alt="Version"
                         class="inline-block align-middle ml-2"
                       />
@@ -12817,12 +13225,16 @@ Shift + Ctrl + Wheel = snap to .00 KHz"
                           : '#ef4444'};"
                         on:click={() => (showClients = !showClients)}
                         title="{showClients ? 'Hide' : 'Show'} user labels"
+                        aria-label="Listener labels under the waterfall"
+                        aria-pressed={showClients}
                         >{showClients ? "●" : "○"}</button
                       >
                       <canvas
                         class="w-full bg-black peer"
                         style="display:{showClients ? 'block' : 'none'}"
                         bind:this={clientsCanvas}
+                        role="img"
+                        aria-label="Other listeners' labels. With the keyboard, use Tune in the Users window to follow a listener."
                         on:wheel={handleWaterfallWheel}
                         on:click={handleGraduationClick}
                         on:mousemove={handleClientsMouseMove}
@@ -14225,15 +14637,15 @@ Slider: share of denoised audio, the rest is the original"
                                 </div>
                                 <!-- RADE v1 one-touch decoder launch -->
                                 <div
-                                  class="grid grid-cols-3 gap-2 w-full max-w-md mt-3"
+                                  class="grid grid-cols-5 gap-2 w-full max-w-md mt-3"
                                 >
-                                  {#each [["RADE-v2U", "rade2", "RADE2"], ["RADE-v1L", "radel", "RADEL"], ["RADE-v1U", "radeu", "RADEU"]] as [label, key, mode]}
+                                  {#each [["NORA", "nora2", "NORA2"], ["MOND", "mondrian", "MOND"], ["RADE2", "rade2", "RADE2"], ["RADE1L", "radel", "RADEL"], ["RADE1U", "radeu", "RADEU"]] as [label, key, mode]}
                                     <button
                                       class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {activeDecoder ===
                                       key
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
-                                      title={mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                                      title={mode === "NORA2" ? "Start the NORA V2 decoder — USB (decoded in your browser)" : mode === "MOND" ? "Start the Mondrian decoder — USB (decoded in your browser)" : mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
                                       on:click={() => launchRadeDecoder(mode)}
                                     >
                                       {label}
@@ -15022,6 +15434,8 @@ Slider: share of denoised audio, the rest is the original"
                           <option value="hffax">HF FAX / WEFAX</option>
                           <option value="services">SERVICES</option>
                           <option value="drm">DRM</option>
+                          <option value="nora2">Nora v2</option>
+                          <option value="mondrian">Mondrian</option>
                           <option value="rade2">RADE v2 — RADE2 (USB)</option>
                           <option value="radel">RADE v1 — RADEL (LSB)</option>
                           <option value="radeu">RADE v1 — RADEU (USB)</option>
@@ -16125,6 +16539,13 @@ Slider: share of denoised audio, the rest is the original"
                     <IqDemodPanel {audio} dialKhz={frequency} on:width={(e) => setIqWidth(e.detail)} />
                   {/if}
 
+                  <!-- ── NORA V2 Digital Voice Panel ────────────────────────────── -->
+                  {#if decoderOn && noraEnabled}
+                    <NoraPanel ready={noraReady} loading={noraLoading} error={noraError}
+                      synced={noraSynced} snr={noraSnr} offset={noraOffset} heard={noraHeard}
+    dialHz={frequency * 1000} onTune={noraMapTune} reportedAs={noraReportedAs} kind={noraKind} />
+                  {/if}
+
                   <!-- ── RADE Digital Voice Panel (V1 / V2) ──────────────────────── -->
                   {#if decoderOn && radeEnabled}
                     <div
@@ -16178,6 +16599,7 @@ Slider: share of denoised audio, the rest is the original"
                           class="px-2 py-0.5 rounded font-semibold {radeConnected
                             ? 'bg-green-800 text-green-200'
                             : 'bg-gray-800 text-gray-400'}"
+                          class:rade-badge-on={radeConnected}
                         >
                           {radeConnected || radeError ? "Sidecar OK" : "No Sidecar"}
                         </span>
@@ -16185,6 +16607,7 @@ Slider: share of denoised audio, the rest is the original"
                           class="px-2 py-0.5 rounded font-semibold {radeSynced
                             ? 'bg-blue-800 text-blue-200'
                             : 'bg-gray-800 text-gray-500'}"
+                          class:rade-badge-on={radeSynced}
                         >
                           {radeSynced ? "Frame Sync" : "Acquiring…"}
                         </span>
@@ -16192,6 +16615,7 @@ Slider: share of denoised audio, the rest is the original"
                           <button
                             class="px-2 py-0.5 rounded font-semibold bg-amber-700 text-amber-100 hover:bg-amber-600"
                             on:click={radeTuneByHint}
+                            aria-label="Tune {radeMistune > 0 ? 'up' : 'down'} {RADE_CARRIER_STEP_HZ} hertz"
                             title="The decoder hears a RADE V2 signal one carrier ({RADE_CARRIER_STEP_HZ} Hz) {radeMistune > 0 ? 'above' : 'below'} where it should be. Click to move the dial {radeMistune > 0 ? 'up' : 'down'} {RADE_CARRIER_STEP_HZ} Hz."
                           >
                             {radeMistune > 0 ? "▲ Tune up" : "▼ Tune down"} {RADE_CARRIER_STEP_HZ} Hz
@@ -16201,6 +16625,17 @@ Slider: share of denoised audio, the rest is the original"
                           >{radeVersion === 2 ? "800 Hz BW · FARGAN vocoder" : "1500 Hz BW · FARGAN vocoder"}</span
                         >
                       </div>
+
+                      {#if radeHeard.length}
+                        <div class="rade-heard flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3 text-xs font-mono" role="group" aria-label="RADE callsigns heard">
+                          <span class="text-gray-400 font-sans">Heard</span>
+                          {#each radeHeard as h, i (h.call)}
+                            <span class={i === 0 ? "text-green-300 font-semibold" : "text-gray-400"}
+                              title="Callsign sent at the end of the over, decoded at {h.utc} UTC"
+                              >{h.call}{h.snr !== null ? " · " + h.snr + " dB" : ""} · {h.utc} UTC</span>
+                          {/each}
+                        </div>
+                      {/if}
 
                       <!-- Info / error -->
                       {#if !radeConnected && radeError}
@@ -18621,12 +19056,16 @@ Slider: share of denoised audio, the rest is the original"
                           : '#ef4444'};"
                         on:click={() => (showClients = !showClients)}
                         title="{showClients ? 'Hide' : 'Show'} user labels"
+                        aria-label="Listener labels under the waterfall"
+                        aria-pressed={showClients}
                         >{showClients ? "●" : "○"}</button
                       >
                       <canvas
                         class="w-full bg-black peer"
                         style="display:{showClients ? 'block' : 'none'}"
                         bind:this={clientsCanvas}
+                        role="img"
+                        aria-label="Other listeners' labels. With the keyboard, use Tune in the Users window to follow a listener."
                         on:wheel={handleWaterfallWheel}
                         on:click={handleGraduationClick}
                         on:mousemove={handleClientsMouseMove}
@@ -19249,15 +19688,15 @@ Slider: share of denoised audio, the rest is the original"
                                 </div>
                                 <!-- RADE v1 one-touch decoder launch -->
                                 <div
-                                  class="grid grid-cols-3 gap-2 w-full max-w-md mt-3"
+                                  class="grid grid-cols-5 gap-2 w-full max-w-md mt-3"
                                 >
-                                  {#each [["RADE-v2U", "rade2", "RADE2"], ["RADE-v1L", "radel", "RADEL"], ["RADE-v1U", "radeu", "RADEU"]] as [label, key, mode]}
+                                  {#each [["NORA", "nora2", "NORA2"], ["MOND", "mondrian", "MOND"], ["RADE2", "rade2", "RADE2"], ["RADE1L", "radel", "RADEL"], ["RADE1U", "radeu", "RADEU"]] as [label, key, mode]}
                                     <button
                                       class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {activeDecoder ===
                                       key
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
-                                      title={mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                                      title={mode === "NORA2" ? "Start the NORA V2 decoder — USB (decoded in your browser)" : mode === "MOND" ? "Start the Mondrian decoder — USB (decoded in your browser)" : mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
                                       on:click={() => launchRadeDecoder(mode)}
                                     >
                                       {label}
@@ -20502,6 +20941,8 @@ Slider: share of denoised audio, the rest is the original"
                         <option value="hffax">HF FAX / WEFAX</option>
                         <option value="services">SERVICES</option>
                         <option value="drm">DRM</option>
+                        <option value="nora2">Nora v2</option>
+                          <option value="mondrian">Mondrian</option>
                         <option value="rade2">RADE v2 · RADE2</option>
                         <option value="radel">RADE v1 — RADEL (LSB)</option>
                         <option value="radeu">RADE v1 — RADEU (USB)</option>
@@ -21604,6 +22045,13 @@ Slider: share of denoised audio, the rest is the original"
                     <IqDemodPanel {audio} dialKhz={frequency} on:width={(e) => setIqWidth(e.detail)} />
                   {/if}
 
+                  <!-- ── NORA V2 Digital Voice Panel ────────────────────────────── -->
+                  {#if decoderOn && noraEnabled}
+                    <NoraPanel ready={noraReady} loading={noraLoading} error={noraError}
+                      synced={noraSynced} snr={noraSnr} offset={noraOffset} heard={noraHeard}
+    dialHz={frequency * 1000} onTune={noraMapTune} reportedAs={noraReportedAs} kind={noraKind} />
+                  {/if}
+
                   <!-- ── RADE Digital Voice Panel (V1 / V2) ──────────────────────── -->
                   {#if decoderOn && radeEnabled}
                     <div
@@ -21657,6 +22105,7 @@ Slider: share of denoised audio, the rest is the original"
                           class="px-2 py-0.5 rounded font-semibold {radeConnected
                             ? 'bg-green-800 text-green-200'
                             : 'bg-gray-800 text-gray-400'}"
+                          class:rade-badge-on={radeConnected}
                         >
                           {radeConnected || radeError ? "Sidecar OK" : "No Sidecar"}
                         </span>
@@ -21664,6 +22113,7 @@ Slider: share of denoised audio, the rest is the original"
                           class="px-2 py-0.5 rounded font-semibold {radeSynced
                             ? 'bg-blue-800 text-blue-200'
                             : 'bg-gray-800 text-gray-500'}"
+                          class:rade-badge-on={radeSynced}
                         >
                           {radeSynced ? "Frame Sync" : "Acquiring…"}
                         </span>
@@ -21671,6 +22121,7 @@ Slider: share of denoised audio, the rest is the original"
                           <button
                             class="px-2 py-0.5 rounded font-semibold bg-amber-700 text-amber-100 hover:bg-amber-600"
                             on:click={radeTuneByHint}
+                            aria-label="Tune {radeMistune > 0 ? 'up' : 'down'} {RADE_CARRIER_STEP_HZ} hertz"
                             title="The decoder hears a RADE V2 signal one carrier ({RADE_CARRIER_STEP_HZ} Hz) {radeMistune > 0 ? 'above' : 'below'} where it should be. Click to move the dial {radeMistune > 0 ? 'up' : 'down'} {RADE_CARRIER_STEP_HZ} Hz."
                           >
                             {radeMistune > 0 ? "▲ Tune up" : "▼ Tune down"} {RADE_CARRIER_STEP_HZ} Hz
@@ -21680,6 +22131,17 @@ Slider: share of denoised audio, the rest is the original"
                           >{radeVersion === 2 ? "800 Hz BW · FARGAN vocoder" : "1500 Hz BW · FARGAN vocoder"}</span
                         >
                       </div>
+
+                      {#if radeHeard.length}
+                        <div class="rade-heard flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3 text-xs font-mono" role="group" aria-label="RADE callsigns heard">
+                          <span class="text-gray-400 font-sans">Heard</span>
+                          {#each radeHeard as h, i (h.call)}
+                            <span class={i === 0 ? "text-green-300 font-semibold" : "text-gray-400"}
+                              title="Callsign sent at the end of the over, decoded at {h.utc} UTC"
+                              >{h.call}{h.snr !== null ? " · " + h.snr + " dB" : ""} · {h.utc} UTC</span>
+                          {/each}
+                        </div>
+                      {/if}
 
                       <!-- Info / error -->
                       {#if !radeConnected && radeError}
@@ -25485,4 +25947,10 @@ Slider: share of denoised audio, the rest is the original"
       border-width: 2px;
     }
   }
+
+  /* Disconnect + Sleep timer menu */
+  .leave-menu { width: 15.5rem; background: #161a20 !important; }
+  .leave-chip { background: #374151; color: #e5e7eb; border: 1px solid #4b5563; min-width: 2.4rem; }
+  .leave-chip:hover { background: #4b5563; }
+  .leave-chip-on { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
 </style>

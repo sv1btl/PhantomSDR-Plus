@@ -512,7 +512,7 @@ For a file you edited, you choose **[K]eep mine**, **[u]pstream** (the new one; 
 ./update.sh --check               # report only — for cron (exit 10 = update waiting)
 ./update.sh --apply --yes         # never asks; every file you edited is kept
 ./update.sh --from FILE|DIR       # from a downloaded .zip/.tar.gz or folder, no network
-./update.sh --ref v6.4.0          # a tag, branch or commit instead of the current version
+./update.sh --ref v6.5.0          # a tag, branch or commit instead of the current version
 ```
 
 An old installation without `update.sh` fetches it once:
@@ -563,7 +563,7 @@ On the **Fine Tuning** row, **◀ ▶** scan down or up and stop on the first ch
 | **FM** | narrow FM: VHF repeaters and voice, 12.5 kHz channels above 30 MHz |
 | **WBFM** | wideband FM broadcasting |
 | **IQ** | the raw signal (12 kHz, or 24/48 kHz where the station allows), for recording or other software, with optional demodulators |
-| **RADE-v2U**, **RADE-v1U**, **RADE-v1L** | FreeDV digital voice (chapter 11) |
+| **NORA**, **MOND**, **RADE2**, **RADE1U**, **RADE1L** | digital voice: NORA V2, Mondrian and FreeDV RADE (chapter 11) |
 
 Change the bandwidth by dragging the edges of the passband on the waterfall, or in the **IF Filters** window. Picking a digital mode sets both the sideband and the passband.
 
@@ -603,13 +603,14 @@ The analog or digital meter shows S-units and dBm, with the SNR and the noise fl
 ### More on the page
 
 - **Your name or callsign** — up to 10 characters, beside **Open Additional Info**; shown to the other listeners, on your chat lines and on your waterfall label. Leave it empty to stay anonymous. No listener's IP address is ever shown to the others.
-- **Users** — who is listening, from where, on which frequency, mode and decoder; **Tune** puts you on what they hear.
+- **Users** — who is listening, from where, on which frequency, mode and decoder; **Tune** puts you on what they hear. Digital voice (NORA, Mondrian, RADE) is followed too.
 - **Chat** — with the other listeners; **↪ Reply** answers a message, and a frequency in a message is a link that tunes there.
 - **Bookmarks** — save frequencies with a name and a label shown on the waterfall; export and import them as a file to share.
 - **EiBi** — searches the worldwide EiBi broadcast schedule by station, language, target, band, frequency and time; a click on a row tunes it, and digital modes start their decoder.
 - **Propagation** — band conditions from 160 m to 6 m for this receiver's location, from live ionosonde and solar data, on a globe.
 - **Recording** — **Audio**, or **Video** with the spectrum and waterfall; **Plotter** draws the signal strength as a running graph and saves it as a picture.
 - **Light theme** — the sun/moon button switches between a light and a dark page.
+- **Disconnect** — the ⏻ button after the sun/moon button (in the header on `/mobile`) leaves the receiver at once and frees your place, or sets a sleep timer of 15, 30, 60 or 90 minutes; **Connect again** brings you back.
 - **Receivers** — on a station with several receivers, one button each, and **Show All** for their live strips.
 
 ### On a phone
@@ -621,7 +622,7 @@ The frequency and mode travel with you between the two views and in the address 
 
 ### Keyboard and screen readers
 
-The page works with NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca and ChromeVox; every control has a spoken name and pop-up windows take and return the focus. Shortcuts that work anywhere: **Alt + Shift + F** says the frequency, mode and bandwidth; **Alt + Shift + S** the signal strength, SNR and peak; **Alt + Shift + R** reads the decoders' text aloud; **Alt + Shift + C** reads new chat messages; **Alt + Ctrl** opens the number pad; **Alt + Shift + H** says the shortcuts. The keys **l**, **u**, **a**, **q** and **f** change the mode.
+The page works with NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca and ChromeVox; every control has a spoken name and pop-up windows take and return the focus. Shortcuts that work anywhere: **Alt + Shift + F** says the frequency, mode and bandwidth; **Alt + Shift + S** the signal strength, SNR and peak; **Alt + Shift + R** reads the decoders' text aloud; **Alt + Shift + C** reads new chat messages; **Alt + Ctrl** opens the number pad; **Alt + Shift + D** opens Disconnect and the sleep timer; **Alt + Shift + H** says the shortcuts. The keys **l**, **u**, **a**, **q** and **f** change the mode.
 
 Full chapter: [User Guide](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/USER_GUIDE.md)
 
@@ -757,14 +758,30 @@ Full chapter: [Decoders](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/doc
 
 **RADE** is FreeDV's digital voice: clear speech from weak HF signals in about 1.5 kHz. Both versions are decoded on the station's server by a small helper that `install_rade.sh` installs (the installer offers it):
 
-- **RADE-v2U** — RADE V2, the stable mode of FreeDV 3.0 and later, always USB. It keeps playing down to about −6 dB SNR.
-- **RADE-v1U** / **RADE-v1L** — RADE V1, on USB or LSB. USB is the default on every band, as in FreeDV; RADE-v1L is for a station that still transmits on LSB.
+- **RADE2** — RADE V2, the stable mode of FreeDV 3.0 and later, always USB. It keeps playing down to about −6 dB SNR.
+- **RADE1U** / **RADE1L** — RADE V1, on USB or LSB. USB is the default on every band, as in FreeDV; RADE1L is for a station that still transmits on LSB.
 
-Press the button and tune the station on its USB frequency (on 40 m, 7.174 MHz). The panel shows when the decoder is in sync and the signal-to-noise ratio. With V2, a **Tune up / Tune down 62 Hz** hint appears when the frequency is one carrier off. Any other mode button switches RADE off. The **FreeDV Reporter** list shows the stations on the air now; a click on one tunes there and picks the right RADE version by itself. V1 and V2 speech come out at the same level.
+Press the button and tune the station on its USB frequency (on 40 m, 7.174 MHz). The panel shows when the decoder is in sync and the signal-to-noise ratio. With V2, a **Tune up / Tune down 62 Hz** hint appears when the frequency is one carrier off. Any other mode button switches RADE off. The **FreeDV Reporter** list shows the stations on the air now; a click on one tunes there and picks the right RADE version by itself. V1 and V2 speech come out at the same level. The panel also shows the callsigns read from the overs (*Heard CALL · SNR · time UTC*).
 
-The sysop keeps the decoders current with `./install_rade.sh`, `./update_rade.sh` (V2 only) or the Dashboard's **UPDATE RADE V2 DECODER** button; System Health shows whether V1 and V2 are ready.
+The sysop keeps the decoders current with `./install_rade.sh`, `./update_rade.sh` (V2 only) or the Dashboard's **UPDATE RADE V2 DECODER** button; System Health shows whether V1 and V2 are ready. With **FreeDV Reporter, receive only** ticked under System Health, the station is listed on qso.freedv.org as a receive-only station: one row for each frequency where listeners decode RADE, at most 4, with the callsigns heard.
 
 Full chapter: [RADE README](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/RADE_README.md)
+
+### NORA V2
+
+**NORA V2** is a neural digital voice mode by Pieter Ibelings, N4IP: speech from weak HF signals in less than 1 kHz on USB. It is decoded in your own browser, not on the server, so the station needs nothing installed for it.
+
+Press **NORA** next to the Mode heading (or pick **Nora v2** in the Decoder list, after DRM) and tune the station's frequency (on 40 m, 7.177 MHz); the decoder finds it up to about 150 Hz off. The first time, the browser loads the decoder (about 7 MB, kept for later visits). The panel shows when the decoder is in sync, the SNR and the callsigns heard. **NORA Map** lists the NORA stations on the air now, from hamdv.rfcake.com; **RADE too**, ticked by default, adds the RADE stations, and a click on a frequency tunes there and starts the right decoder.
+
+With **NORA map (hamdv.rfcake.com), receive only** ticked under System Health, the station is listed on that map as a receive-only station while listeners decode NORA V2, as on FreeDV Reporter. It is off by default and separate from FreeDV Reporter.
+
+Full chapter: [RADE README — NORA V2](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/RADE_README.md#nora-v2)
+
+### Mondrian
+
+**Mondrian**, by the same author, is the wider mode: 2.3 kHz on USB (350–2650 Hz), with better sound when there is room and a good signal. Press **MOND** next to **NORA** (or pick **Mondrian** in the Decoder list) and tune the station's frequency; the decoder finds it up to about 200 Hz off. It is decoded in your browser with the Mondrian Lite weights (3.2 MB, loaded once), and shares NORA's window, the **NORA Map** list and the map listing.
+
+Full chapter: [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/RADE_README.md#mondrian)
 
 ### DRM
 
@@ -867,6 +884,7 @@ Full chapter: [Statistics Server](https://github.com/sv1btl/PhantomSDR-Plus/blob
 | Waterfall stops | Check the connection, close other tabs, reload the page. |
 | A decoder shows nothing | Tune to the frequency its panel suggests, in the mode shown; for FT8, FT4 and WSPR check your computer's clock. |
 | *Disconnected … without activity* | The station's Time Limiter; press **Connect again**. |
+| *You disconnected* / *The sleep timer disconnected you* | Your own **⏻ Disconnect** or sleep timer; press **Connect again**. |
 | *This receiver refused the connection* | The station's connection limit (everyone sharing your internet connection counts as one address), or a page out of date; close other tabs open on the same station and reload. |
 
 ### For sysops

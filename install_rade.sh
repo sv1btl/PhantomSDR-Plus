@@ -492,6 +492,19 @@ fi
 section "Step 3b — rade_c (RADE V2)"
 RADE_C_DIR="$HOME/rade_c"
 RADE_C_BUILD=false
+
+# RADE V2 callsigns: FreeDV's "RADE reliable text" is not in rade_c's own
+# receiver, so rade_c-patches/rade-v2-text.patch adds it (FreeDV's own
+# rade_text.cpp; rade_rx_iq then prints "rade_text: <call>"). The patch is
+# taken off before FreeDV's source is updated, so git pull sees FreeDV's files
+# as FreeDV made them, and put back on before the build. If a new rade_c no
+# longer fits it, rade_c is built without it: V2 decodes as before, without
+# callsigns.
+RADE_TEXT_PATCH="$SCRIPT_DIR/rade_c-patches/rade-v2-text.patch"
+rade_text_on()   { [[ -f "$RADE_TEXT_PATCH" ]] && git -C "$RADE_C_DIR" apply -R --check "$RADE_TEXT_PATCH" 2>/dev/null; }
+rade_text_fits() { [[ -f "$RADE_TEXT_PATCH" ]] && git -C "$RADE_C_DIR" apply --check "$RADE_TEXT_PATCH" 2>/dev/null; }
+rade_text_off()  { if rade_text_on; then git -C "$RADE_C_DIR" apply --whitespace=nowarn -R "$RADE_TEXT_PATCH"; fi; return 0; }
+rade_text_put()  { rade_text_on && return 0; rade_text_fits && git -C "$RADE_C_DIR" apply --whitespace=nowarn "$RADE_TEXT_PATCH"; }
 if [[ -d "$RADE_C_DIR/.git" ]]; then
     info "Found existing rade_c at $RADE_C_DIR"
     C_LOCAL=$(git -C "$RADE_C_DIR" rev-parse HEAD 2>/dev/null || echo "unknown")
@@ -499,6 +512,7 @@ if [[ -d "$RADE_C_DIR/.git" ]]; then
     C_REMOTE=$(git -C "$RADE_C_DIR" rev-parse origin/main 2>/dev/null || echo "unknown")
     if [[ "$C_REMOTE" != "unknown" && "$C_LOCAL" != "$C_REMOTE" ]]; then
         info "rade_c update available: ${C_LOCAL:0:8} → ${C_REMOTE:0:8}"
+        rade_text_off
         if git -C "$RADE_C_DIR" pull --ff-only --quiet 2>/dev/null; then
             RADE_C_BUILD=true
         else
@@ -514,6 +528,16 @@ else
         RADE_C_BUILD=true
     else
         warn "Could not clone rade_c — RADE V2 stays unavailable, RADE V1 is unaffected"
+    fi
+fi
+if [[ -d "$RADE_C_DIR/.git" ]]; then
+    if rade_text_on; then
+        ok "RADE V2 callsign reading: on"
+    elif rade_text_put; then
+        ok "RADE V2 callsign reading: added"
+        RADE_C_BUILD=true
+    else
+        warn "The RADE V2 callsign patch does not fit this rade_c — V2 decodes without callsigns"
     fi
 fi
 

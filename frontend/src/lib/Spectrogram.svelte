@@ -343,7 +343,7 @@
   // ── Recommended-bandwidth markers per mode ──
   function markersFor(m) {
     m = String(m || "").toUpperCase();
-    if (m === "USB" || m === "LSB" || m.startsWith("RADE")) return [
+    if (m === "USB" || m === "LSB" || m.startsWith("RADE") || m === "NORA2" || m === "MOND") return [
       { lo: 300, hi: 2700, label: "SSB standard 300–2700 Hz", color: "34,211,238" },
       { lo: 50, hi: 4000, label: "ESSB 50–4000 Hz", color: "56,189,248", dash: true },
     ];

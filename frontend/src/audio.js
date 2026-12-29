@@ -81,6 +81,8 @@ import { FAXWorkerProxy }  from './faxWorkerProxy.js';
 // decoder instance and its own worker.  See fsk.worker.js.
 import { FSKWorkerProxy }  from './fskWorkerProxy.js';
 import { HFDLWorkerProxy } from './hfdlWorkerProxy.js';
+import { Nora2WorkerProxy } from './nora2WorkerProxy.js';
+import { MondrianWorkerProxy } from './mondrianWorkerProxy.js';
 import { ServicesWorkerProxy } from './servicesWorkerProxy.js';
 // fsk.js is in this bundle already (the proxy's in-thread fallback imports it).
 import { FLDIGI_MODEMS } from './fsk.js';
@@ -201,6 +203,13 @@ import { IQDemodBank } from './lib/iqDemod.js';
 // at -24.7 dB at 12 kHz; WIDE_IQ_LEVEL gives the wide output the same level
 // at the same volume, so switching widths does not jump in loudness.
 const WIDE_IQ_LEVEL = Math.pow(10, -24.7 / 20);
+// AM / C-QUAM volume cap: the gain of the 60 % slider position (lib/volume.js:
+// 10^(2.6 + 4/20), which setGain() divides by 30). Measured 2026-12-27 on
+// 1350 kHz: at 60 % the loudest peaks just reach the limiter.
+const AM_MAX_GAIN = Math.pow(10, 2.6 + 4 / 20) / 30;
+// C-QUAM was 1.4 dB louder than AM on 1350 kHz at the same volume (mean of
+// two side-by-side 30 s runs, +1.0 and +2.0 dB).
+const CQUAM_LEVEL_TRIM = Math.pow(10, -1.4 / 20);
 
 class WideIqOutput {
   constructor(rate) {
@@ -989,6 +998,30 @@ export default class SpectrumAudio {
     this._radeNextTime = 0;    // scheduled end-time of last RADE audio chunk
     this._radeSources  = new Set(); // active/scheduled RADE decoded-audio sources
 
+    // ── NORA V2 digital voice (N4IP), WebAssembly in nora2.worker.js ─────
+    // Decoded in the listener's browser, not on the server. It reads the USB
+    // audio before NR/NB/NS/AN like the other decoders; its 16 kHz speech
+    // replaces the receiver's audio while it runs, as RADE's does.
+    this.decodeNORA    = false;
+    this._noraCallback = null;
+    this._noraNextTime = 0;
+    this._noraSources  = new Set();
+    // Mondrian (N4IP's wider mode, Mondrian Lite weights, mondrian.worker.js)
+    // runs through the same path: one of the two at a time, this._noraKind
+    // says which, and this._noraDecoder is the running one.
+    const noraEvents = (event) => {
+      if (!this.decodeNORA) return;
+      if (event.type === 'speech') this._noraPlayPCM(event.pcm);
+      else {
+        if (event.type === 'status') this._noraReportStatus(event);
+        if (typeof this._noraCallback === 'function') this._noraCallback(event);
+      }
+    };
+    this._noraKind = 'nora2';
+    this._nora2Proxy = new Nora2WorkerProxy({ sampleRate: () => this.decoderPcmSps(), callback: noraEvents });
+    this._mondProxy  = new MondrianWorkerProxy({ sampleRate: () => this.decoderPcmSps(), callback: noraEvents });
+    this._noraDecoder = this._nora2Proxy;
+
     // ── DRM decoder state (autorun/drm-helper.js on the server) ──────────
     this.decodeDRM    = false;
     // True from the moment DRM is switched on until it is switched off, even
@@ -1653,6 +1686,12 @@ async init() {
       try { this._hfdlDecoder.destroy(); } catch (e) { console.warn('[HFDL] destroy error', e); }
     }
     this.hfdlCallback = null;
+    // Clear NORA V2 state
+    if (this.decodeNORA) this.setNORADecoding(false);
+    for (const d of [this._nora2Proxy, this._mondProxy]) {
+      if (d) try { d.destroy(); } catch (e) { console.warn('[NORA2] destroy error', e); }
+    }
+    this._noraCallback = null;
     // Clear SERVICES state
     if (this.decodeServices) { this.decodeServices = false; this._servicesDecoder.setEnabled(false); }
     if (this._servicesDecoder) {
@@ -1690,7 +1729,16 @@ async init() {
   }
 
   _applyOutputGain() {
-    const finalGain = Math.max(0, (this.userGain ?? 1.0) * (this.audioLevelEnabled ? (this.audioLevelGain ?? 1.0) : 1.0));
+    let finalGain = Math.max(0, (this.userGain ?? 1.0) * (this.audioLevelEnabled ? (this.audioLevelGain ?? 1.0) : 1.0));
+    // AM and C-QUAM (2026-12-27): broadcast audio is already compressed at the
+    // station, so 1350 kHz reached full level near 60 % volume and above it the
+    // slider only made the limiter squeeze harder. The gain stops there; louder
+    // is the computer's own volume. C-QUAM played 1-2 dB above AM on the same
+    // station at the same slider, so it is trimmed to AM's level.
+    if (this.demodulation === 'AM' || this.demodulation === 'AM-S') {
+      finalGain = Math.min(finalGain, AM_MAX_GAIN)
+      if (this.demodulation === 'AM-S') finalGain *= CQUAM_LEVEL_TRIM
+    }
     this.gain = finalGain;
     if (this._wideOut) this._wideOut.setGain(finalGain * WIDE_IQ_LEVEL);
     // A chain rebuild has the output ramped to zero; it calls this again on
@@ -1852,7 +1900,7 @@ setAGC(newAGCSpeed) {
   _decoderWantsSteadyAgc() {
     return !!(this.decodeFT8 || this.decodeFT4 || this.decodeFT2 || this.decodeWSPR ||
               this.decodeJS8 || this.decodeFAX || this.decodeSSTV || this.decodeNAVTEX ||
-              this.decodeFSK || this.decodeCW || this.decodeModeID || this.decodeRADE ||
+              this.decodeFSK || this.decodeCW || this.decodeModeID || this.decodeRADE || this.decodeNORA ||
               this.qrssEnabled);
   }
 
@@ -3538,22 +3586,26 @@ setAGC(newAGCSpeed) {
     // built dynamically. Both EQ and compressor are OFF by default and are
     // always bypassed for digital modes (see _rebuildOutputChain).
     this._rebuildOutputChain()
-    // Everything heard or recorded leaves through outputBus. In C-QUAM a peak
-    // limiter sits in front of it (_setPeakLimiter): above ~65 % volume loud
-    // peaks passed 1.0 and clipped hard (4.6x at 100 %, 2026-12-25).
+    // Everything heard or recorded leaves through outputBus. In AM and C-QUAM
+    // a peak limiter sits in front of it (_setPeakLimiter): above ~65 % volume
+    // loud peaks passed 1.0 and clipped hard (4.6x at 100 %, 2026-12-25).
     this.outputBus = new GainNode(this.audioCtx)
     this.outputBus.connect(this.destinationNode);
     this.outputBus.connect(this.audioCtx.destination)
+    // A gentle limiter since 2026-12-27 (was -3 dB, hard knee, 20:1, 1 ms /
+    // 150 ms, which roughened the treble whenever it worked). With the volume
+    // capped in AM (AM_MAX_GAIN) it only catches the odd peak.
     this.peakLimiter = new DynamicsCompressorNode(this.audioCtx)
     this.peakLimiter.threshold.value = -3
-    this.peakLimiter.knee.value = 0
-    this.peakLimiter.ratio.value = 20
-    this.peakLimiter.attack.value = 0.001
-    this.peakLimiter.release.value = 0.15
-    // The node adds a fixed make-up gain, (1 / its output at 0 dBFS)^0.6 =
-    // +1.71 dB here. Taken off again, so below the threshold nothing changes.
+    this.peakLimiter.knee.value = 6
+    this.peakLimiter.ratio.value = 12
+    this.peakLimiter.attack.value = 0.010
+    this.peakLimiter.release.value = 0.40
+    // The node adds a fixed make-up gain: +0.68 dB with these settings,
+    // measured in Firefox (a -20 dBFS tone). Taken off again, so below the
+    // threshold nothing changes.
     this.peakLimiterTrim = new GainNode(this.audioCtx)
-    this.peakLimiterTrim.gain.value = Math.pow(10, -0.6 * 3 * (1 - 1 / 20) / 20)
+    this.peakLimiterTrim.gain.value = Math.pow(10, -0.68 / 20)
     this.peakLimiter.connect(this.peakLimiterTrim)
     this.peakLimiterTrim.connect(this.outputBus)
     this._peakLimiterOn = false
@@ -3567,6 +3619,10 @@ setAGC(newAGCSpeed) {
     // = 2.65x, a normal-level RADE decode clipped 1-3 % of its samples.
     this.radeGainNode.gain.value = 0.10 // <-- TRIM RADE RECORDED AUDIO LEVEL HERE
     this.radeGainNode.connect(this.gainNode)
+    // NORA V2 speech (±1 like RADE's): its own trim, same start as RADE.
+    this.noraGainNode = new GainNode(this.audioCtx)
+    this.noraGainNode.gain.value = 0.10 // <-- TRIM NORA V2 AUDIO LEVEL HERE
+    this.noraGainNode.connect(this.gainNode)
 
     // DRM decoded-audio gain node, into the same volume control.
     this.drmGainNode = new GainNode(this.audioCtx)
@@ -3584,7 +3640,7 @@ setAGC(newAGCSpeed) {
   }
 
   // Peak limiter in or out of the output path. Rewired only when the state
-  // changes, i.e. on a mode change into or out of C-QUAM; every other mode
+  // changes, i.e. on a mode change into or out of AM / C-QUAM; every other mode
   // keeps its direct path, without the limiter's ~6 ms look-ahead.
   _setPeakLimiter(on) {
     if (!this.gainNode || !this.peakLimiter || this._peakLimiterOn === on) return
@@ -3594,7 +3650,8 @@ setAGC(newAGCSpeed) {
   }
 
   updateFilters() {
-    this._setPeakLimiter(this.demodulation === 'AM-S')
+    this._setPeakLimiter(this.demodulation === 'AM-S' || this.demodulation === 'AM')
+    this._applyOutputGain()   // the AM volume cap and the C-QUAM trim are per mode
     // IQ: every filter flat. The voice shaping below works on I and Q alike,
     // so IQ used to keep the previous mode's — AM's 4.5 kHz low-pass cut the
     // outer half of a 10 kHz DRM signal and its +20 dB shelf lifted the middle.
@@ -3660,7 +3717,9 @@ setAGC(newAGCSpeed) {
         this.presenceBoost.gain.value = 2
         // 1350 kHz plays 13-16 dB less at 2.5-4 kHz than at 300-1000 Hz and
         // sounded soft (2026-12-25): +2 dB at 2 kHz, about +4 dB from 3 kHz up.
-        this.trebleShelf.gain.value = 4
+        // 2026-12-27, the sysop: 3 dB less above 3 kHz. With the presence peak
+        // the page now lifts +2.4 dB at 2-2.5 kHz and +1.4..+2.1 dB at 3-4.5 kHz.
+        this.trebleShelf.gain.value = 1
         this.setLowpass(5000)                    // a touch more air than mono AM (4500)
         break
       case 'FM':
@@ -4621,6 +4680,43 @@ setAGC(newAGCSpeed) {
 
 
     this.updateAudioParams();
+    this._radeSendTune();
+    this._noraRetune();
+  }
+
+  // NORA V2 after a retune: start looking afresh (the author: rx_reset after
+  // changing frequency) — but only for a move larger than the ±150 Hz it
+  // follows by itself, so fine tuning on a station does not break its lock.
+  _noraRetune() {
+    if (!this.decodeNORA) return;
+    this._noraReportTune();
+    const hz = this._radeDialHz();
+    if (!hz) return;
+    if (this._noraResetHz && Math.abs(hz - this._noraResetHz) <= 200) return;
+    const first = !this._noraResetHz;
+    this._noraResetHz = hz;
+    if (!first) this._noraDecoder.reset();
+  }
+
+  // The RADE helper's FreeDV Reporter (receive only) lists the frequencies
+  // listeners decode on: tell it this dial, once per change, at most twice
+  // a second (a drag sends the last position).
+  _radeDialHz() {
+    const hz = Math.round(this._binToHz(this.audioM));
+    return hz > 0 ? hz : null;
+  }
+
+  _radeSendTune() {
+    if (!this._radeReady || !this._radeSocket) return;
+    if (this._radeTuneTimer) return;
+    this._radeTuneTimer = setTimeout(() => {
+      this._radeTuneTimer = null;
+      const ws = this._radeSocket;
+      const hz = this._radeDialHz();
+      if (!this._radeReady || !ws || ws.readyState !== 1 || !hz || hz === this._radeTuneSent) return;
+      this._radeTuneSent = hz;
+      try { ws.send(JSON.stringify({ type: 'tune', freq: hz, sideband: this._radeSideband })); } catch (e) {}
+    }, 500);
   }
 
   getAudioRange() {
@@ -5075,7 +5171,7 @@ _updateCTCSSGate(rawPcm) {
   // True when any digital decoder is active — compressor and EQ must never
   // colour the audio for digital modes.
   _isDigitalActive() {
-    return !!(this.decodeFT4 || this.decodeCW || this.decodeSSTV || this.decodeRADE ||
+    return !!(this.decodeFT4 || this.decodeCW || this.decodeSSTV || this.decodeRADE || this.decodeNORA ||
       this.demodulation === 'IQ');
   }
 
@@ -6458,6 +6554,13 @@ js8Pending() {
       catch(e) { console.error('[HFDL] feed error', e); }
     }
 
+    // NORA V2 tap — raw mono PCM before any DSP, and before mute/squelch:
+    // the receiver needs continuous input to keep its frame sync.
+    if (this.decodeNORA) {
+      try { this._noraDecoder.feedPCM(this._monoForDisplay(rawPcm)); }
+      catch(e) { console.error('[NORA2] feed error', e); }
+    }
+
     // SERVICES tap (DSC, ...) — raw mono PCM before any DSP
     if (this.decodeServices) {
       try { this._servicesDecoder.feedPCM(this._monoForDisplay(rawPcm)); }
@@ -6542,7 +6645,7 @@ js8Pending() {
     // suppress raw SSB output so the two audio paths don't clash. DRM the same:
     // the helper's decoded audio replaces the receiver's own, and with no DRM
     // signal decoding there is nothing to hear.
-    if (this.decodeRADE || this.drmSelected) return;
+    if (this.decodeRADE || this.decodeNORA || this.drmSelected) return;
 
     // Every digital decoder was already fed from the raw tap above, before
     // mute/squelch. Nothing below this point reaches a decoder — it is the
@@ -7669,7 +7772,9 @@ js8Pending() {
           sps:      radeReportedSps,
           sideband: this._radeSideband,
           version:  this._radeVersion,
+          freq:     this._radeDialHz(),
         }));
+        this._radeTuneSent = this._radeDialHz();
         this._radeReady = true;
         this.decodeRADE = true;
         this._rebuildOutputChain();
@@ -7774,6 +7879,163 @@ js8Pending() {
     }
   }
 
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  //  NORA V2  (Pieter Ibelings N4IP, MIT) — neural digital voice, 29 OFDM
+  //  carriers at 1111-1889 Hz USB. Decoded in this browser: nora2.worker.js
+  //  runs the author's C receiver as WebAssembly (jsdsp/nora2_wasm).
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  /** Start or stop the NORA V2 receiver. */
+  setNORADecoding(enabled, kind) {
+    enabled = !!enabled;
+    // kind "mondrian" runs Mondrian through this same path; "nora2" NORA V2.
+    const want = kind === 'mondrian' ? 'mondrian' : kind ? 'nora2' : this._noraKind;
+    if (want !== this._noraKind) {
+      this._noraDecoder.setEnabled(false);
+      this._noraKind = want;
+      this._noraDecoder = want === 'mondrian' ? this._mondProxy : this._nora2Proxy;
+    }
+    this.decodeNORA = enabled;
+    this._noraResetHz = enabled ? this._radeDialHz() : 0;
+    this._noraDecoder.setEnabled(enabled);
+    this._noraReportSocket(enabled);
+    this._noraStopPlayback();
+    this._rebuildOutputChain();
+    console.log(this._noraKind === 'mondrian' ? '[MONDRIAN]' : '[NORA2]', enabled ? '\u25ba ENABLED' : '\u25a0 DISABLED');
+  }
+
+  /** Events: {type:'loading'} {type:'ready'} {type:'error', message}
+   *  {type:'status', sync, snr, offset, callsign, grid} */
+  setNORACallback(fn) {
+    this._noraCallback = fn || null;
+  }
+
+  // The NORA map (hamdv.rfcake.com), receive only: what this decoder hears
+  // goes to the station's RADE helper (nora_reporter.py), which lists the
+  // station there if the sysop has turned it on. One try per start, no
+  // reconnect; without a helper NORA V2 works the same, just unreported.
+  _noraReportSocket(on) {
+    this._noraWsGen = (this._noraWsGen || 0) + 1;
+    if (this._noraWs) {
+      try { this._noraWs.close(); } catch (e) {}
+      this._noraWs = null;
+    }
+    clearTimeout(this._noraTuneTimer);
+    this._noraTuneTimer = null;
+    this._noraSent = null;
+    if (!on) return;
+    const gen = (this._noraWsGen = (this._noraWsGen || 0) + 1);
+    // Ask first (proxy.py /nora-reporter.json): connect only while the
+    // station reports — and so never to an older helper.
+    fetch('/nora-reporter.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (gen !== this._noraWsGen || !this.decodeNORA) return;
+        if (d && d.on) this._noraOpenReport();
+      })
+      .catch(() => {});
+  }
+
+  _noraOpenReport() {
+    let ws;
+    try { ws = new WebSocket(sideServiceBase(siteRade, 8074).ws); } catch (e) { return; }
+    this._noraWs = ws;
+    ws.onopen = () => {
+      if (this._noraWs !== ws) return;
+      try { ws.send(JSON.stringify({ type: 'nora', freq: this._radeDialHz(), mode: this._noraKind })); } catch (e) {}
+      this._noraTuneSent = this._radeDialHz();
+    };
+    ws.onmessage = (ev) => {
+      if (this._noraWs !== ws || typeof ev.data !== 'string') return;
+      try {
+        const m = JSON.parse(ev.data);
+        if (m.type === 'nora_reporter' && this._noraCallback)
+          this._noraCallback({ type: 'reporter', on: !!m.on, callsign: m.callsign || '' });
+      } catch (e) {}
+    };
+    ws.onerror = () => {};
+    ws.onclose = () => { if (this._noraWs === ws) this._noraWs = null; };
+  }
+
+  /** Status from the worker → the helper: on a change of sync or callsign at
+   *  once, otherwise at most twice a second while in sync. */
+  _noraReportStatus(ev) {
+    const ws = this._noraWs;
+    if (!ws || ws.readyState !== 1) return;
+    const sync = !!ev.sync, call = String(ev.callsign || '');
+    const now = Date.now();
+    const p = this._noraSent;
+    if (p && p.sync === sync && p.call === call && (!sync || now - p.at < 500)) return;
+    this._noraSent = { sync, call, at: now };
+    try { ws.send(JSON.stringify({ type: 'status', sync, snr: ev.snr, call })); } catch (e) {}
+  }
+
+  _noraReportTune() {
+    if (!this._noraWs || this._noraTuneTimer) return;
+    this._noraTuneTimer = setTimeout(() => {
+      this._noraTuneTimer = null;
+      const ws = this._noraWs, hz = this._radeDialHz();
+      if (!ws || ws.readyState !== 1 || !hz || hz === this._noraTuneSent) return;
+      this._noraTuneSent = hz;
+      try { ws.send(JSON.stringify({ type: 'tune', freq: hz })); } catch (e) {}
+    }, 500);
+  }
+
+  /** After a retune: the receiver looks for a new signal. */
+  resetNORA() {
+    if (this.decodeNORA) this._noraDecoder.reset();
+  }
+
+  _noraStopPlayback() {
+    for (const src of this._noraSources) {
+      try { src.stop(0); } catch (e) {}
+      try { src.disconnect(); } catch (e) {}
+    }
+    this._noraSources.clear();
+    this._noraNextTime = 0;
+  }
+
+  /** Play 16 kHz speech from the NORA V2 receiver. It comes in lumps of
+   *  120 ms frames, sometimes several at once when it locks, so some speech
+   *  is kept queued ahead (the author: keep some speech queued). Measured
+   *  2026-12-29 with 35 ms audio packets: 55 ms is enough on this PC, so the
+   *  queue starts at 0.10 s; each time the speech runs dry in the middle of a
+   *  signal (a slow phone, a busy tab) it grows 50 ms, up to 0.30 s. */
+  _noraPlayPCM(samples) {
+    if (!this.audioCtx || !samples || samples.length === 0) return;
+    if (this.audioCtx.state !== 'running' || this.mute) return;
+    try {
+      const RATE = 16000;
+      if (!(this._noraCushion >= 0.1)) this._noraCushion = 0.1;
+      const now = this.audioCtx.currentTime;
+      if (this._noraNextTime < now + 0.01) {
+        // Ran dry less than half a second ago: an underrun inside a signal,
+        // not the start of a new one — keep more queued from now on.
+        if (this._noraNextTime > 0 && now - this._noraNextTime < 0.5 && this._noraCushion < 0.3) {
+          this._noraCushion = Math.min(0.3, this._noraCushion + 0.05);
+          console.log('[NORA2] playback queue', Math.round(this._noraCushion * 1000), 'ms');
+        }
+        this._noraNextTime = now + this._noraCushion;
+      }
+      // Far behind after a long lump: drop what is too late rather than drift.
+      if (this._noraNextTime > now + 1.5) this._noraNextTime = now + this._noraCushion;
+      const buf = this.audioCtx.createBuffer(1, samples.length, RATE);
+      buf.getChannelData(0).set(samples);
+      const src = this.audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.noraGainNode || this.radeGainNode || this.audioCtx.destination);
+      this._noraSources.add(src);
+      src.start(this._noraNextTime);
+      src.onended = () => {
+        this._noraSources.delete(src);
+        try { src.disconnect(); } catch (_) {}
+      };
+      this._noraNextTime += samples.length / RATE;
+    } catch (e) {
+      console.error('[NORA2] playback error', e);
+    }
+  }
 
   // ═══════════════════════════════════════════════════════════════════════════
   //  DRM  (Digital Radio Mondiale) — decoded on the server by drm-helper.js

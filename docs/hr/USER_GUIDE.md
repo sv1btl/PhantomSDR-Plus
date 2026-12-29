@@ -93,15 +93,15 @@ Kada se stranica učita, vidjet ćete:
 │   Compressor Equalizer├────────────────────────────┤ Zoom In Out Max Min │
 │ Filters               │  Fine Tuning (kHz)         │ Waterfall Spectrum  │
 │   NR NB NS AN CTCSS   │  VFO A · Modes · Bands     │ Auto Adj. Height    │
-│ Modes  RADE-v2U       │           · IF Filters     │ [ profile ▾ ]       │
-│   RADE-v1L RADE-v1U   │  Wheel Tuning Steps        │ [ Bookmarks ]       │
+│ Mode NORA MOND RADE2  │           · IF Filters     │ [ profile ▾ ]       │
+│   RADE1L RADE1U       │  Wheel Tuning Steps        │ [ Bookmarks ]       │
 │   USB LSB CW AM QUAM  │  Decoders                  │                     │
 │   FM IQ               │   FT8 FT4 FT2 JS8 CW WSPR  │                     │
 │ Band selector         │   FAX SSTV NAVTEX RTTY ... │                     │
 └───────────────────────┴────────────────────────────┴─────────────────────┘
 ```
 
-Tri ploče ispod slapa pomiču se kao jedna stranica; u uskom se prozoru slažu jedna ispod druge umjesto jedna uz drugu. **RADE-v2U**, **RADE-v1L** i **RADE-v1U** stoje na samom retku naslova *Modes*, njemu zdesna.
+Tri ploče ispod slapa pomiču se kao jedna stranica; u uskom se prozoru slažu jedna ispod druge umjesto jedna uz drugu. **NORA**, **MOND**, **RADE2**, **RADE1L** i **RADE1U** stoje na samom retku naslova *Mode*, njemu zdesna.
 
 U prozoru preglednika širokom od 640 do 1379 px prikazuje se cijela desktop stranica kao na širokom zaslonu, samo smanjena da stane (oko 92 % pri 1280 px, 73 % pri 1024 px, 50 % pri 700 px); tek se u užim prozorima paneli slažu jedan ispod drugoga. Stranica /mobile ostaje ista.
 
@@ -144,7 +144,7 @@ Odaberite način demodulacije:
 - **QUAM**: C-QUAM AM stereo — natpis postaje zelen kada se otkrije stereo pilot
 - **IQ**: sirovi I/Q — 12 kHz pojasa kako stižu, za snimanje ili za drugi program (vidi odjeljak IQ niže)
 
-Uz naslov **Modes** nalaze se gumbi **RADE-v2U**, **RADE-v1L** i **RADE-v1U**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1. **RADE-v1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE-v1L** je za postaju koja još odašilje na LSB-u.
+Uz naslov **Mode** nalaze se gumbi **NORA**, **MOND**, **RADE2**, **RADE1L** i **RADE1U**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE2** pokreće RADE V2, uvijek u USB-u; **RADE1L** i **RADE1U** pokreću RADE v1. **RADE1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE1L** je za postaju koja još odašilje na LSB-u. **NORA** pokreće NORA V2, neuronski digitalni glas koji se dekodira u pregledniku — pogledajte [NORA V2](RADE_README.md#nora-v2). **MOND** pokreće Mondrian, širi način rada istog autora — pogledajte [Mondrian](RADE_README.md#mondrian).
 
 ### 5. Upravljačka ploča
 
@@ -439,15 +439,21 @@ Ako se zvuk prekida, povećajte spremnik za jedan korak. Na telefonu preko kućn
 
 Pokraj **Open Additional Info** nalazi se polje za vaše ime ili pozivni znak: najviše 10 znakova i bez razmaka, kao na WebSDR-u. Upišite ga i pritisnite **Save** (ili Enter); s **Edit** ga kasnije mijenjate. Preglednik ga pamti, i kad prijeđete na druge prijemnike postaje. Ostavite li polje prazno, ostajete anonimni: *anonymous* i broj u chatu, a svugdje drugdje samo vaša lokacija. Na mobitelu je isto polje iznad prikaza frekvencije.
 
-Vaše ime pojavljuje se u prozoru **Users**, u vašim redcima chata i na oznaci koju drugi slušatelji vide ispod svog waterfalla — vaše ime, a zatim vaša lokacija, na primjer `SV1BTL-Athens`. Vaš vlastiti položaj je žuta ★ s vašim imenom pokraj. Prijeđite mišem preko oznake drugog slušatelja da vidite frekvenciju i način na koji je ugođen; klikom se ugađate onamo.
+Vaše ime pojavljuje se u prozoru **Users**, u vašim redcima chata i na oznaci koju drugi slušatelji vide ispod svog waterfalla — vaše ime, a zatim vaša lokacija, na primjer `SV1BTL-Athens`. Vaš vlastiti položaj je žuta ★ s vašim imenom pokraj. Prijeđite mišem preko oznake drugog slušatelja da vidite frekvenciju i način na koji je ugođen te dekoder koji koristi (`14074.00 kHz USB · FT8`); klikom ga slijedite: njegovu frekvenciju, način, filtar i dekoder, kao **Tune** u prozoru Users, a vodopad zadržava svoj prikaz.
 
 Kao na WebSDR-u, IP adresa nijednog slušatelja ne prikazuje se drugima — ni u prozoru Users ni u Statistici korisnika, koja posjetitelje broji po anonimnom kodu.
 
-Prozor Users prikazuje i koji dekoder pojedini slušatelj koristi — FT8, CW, DRM, HFDL itd. — kao malu zelenu oznaku iza načina rada, a Statistika korisnika ima ploču **Decoder Popularity**: koliko je sesija koristilo koji dekoder. U prozoru Users otvorenom sa stranice prijemnika, **Tune** pokraj slušatelja postavlja vas na ono što on sluša: istu frekvenciju i način rada, širinu njegova filtra i njegov dekoder — pokrenut za vas, ili se vaš zaustavlja kad on ne koristi nijedan. Zatim se pojas uokviruje kao s **To Band**: slap prikazuje cijeli pojas u kojem je, sa svjetlinom, kontrastom i korakom ugađanja tog pojasa.
+Prozor Users prikazuje i koji dekoder pojedini slušatelj koristi — FT8, CW, DRM, HFDL itd. — kao malu zelenu oznaku iza načina rada, a Statistika korisnika ima ploču **Decoder Popularity**: koliko je sesija koristilo koji dekoder. U prozoru Users otvorenom sa stranice prijemnika, **Tune** pokraj slušatelja postavlja vas na ono što on sluša: istu frekvenciju i način rada, širinu njegova filtra i njegov dekoder — pokrenut za vas, ili se vaš zaustavlja kad on ne koristi nijedan. Zatim se pojas uokviruje kao s **To Band**: slap prikazuje cijeli pojas u kojem je, sa svjetlinom, kontrastom i korakom ugađanja tog pojasa. Prate se i načini digitalnog glasa: slušatelj na NORA V2, Mondrian ili RADE prebacuje vas u isti način rada, na ovoj stranici i na `/mobile`, a čitač zaslona zatim kaže gdje ste stigli (*7097.00 kilohertz, NORA V2*).
 
 ### Svijetla tema
 
 Gumb **☀️** odmah iza **Open Additional Info** prebacuje stranicu na svijetlu temu; na svijetloj stranici pokazuje mjesec i vraća tamnu. Ploče, gumbi, prozori dekodera i skočni prozori postaju svijetlosivi, u sivim tonovima svijetle skale analognog S-metra — a sam instrument dobiva tu skalu. Zasloni namjerno ostaju tamni, kao zasloni pravog prijemnika: vodopad i spektar, polje frekvencije, tekstualni prozori dekodera, DX Cluster i tablica EiBi. Ostaje i pozadinska slika stanice. Zadana je tamna tema; vaš preglednik pamti vaš izbor.
+
+### Odspajanje i tajmer za spavanje
+
+Gumb **⏻ Disconnect** odmah nakon gumba ☀️/🌙 omogućuje da napustite prijemnik kad god želite; na `/mobile` to je gumb **⏻ Disconnect** u zaglavlju, nakon **SDR Map**. Otvara mali izbornik. **Disconnect now** odmah završava vašu sesiju: zvuk, vodopad i chat staju zajedno, a vaše mjesto na prijemniku odmah je slobodno za nekog drugog. Dolazite na kratku stranicu *Disconnected* čiji vas gumb **Connect again** vraća na istu frekvenciju i vrstu rada; ništa se ne spaja ponovno samo. Audio ili video snimanje koje je u tijeku najprije se zaustavlja i sprema.
+
+Ispod njega, **Sleep timer** radi kao tajmer na radiju pokraj kreveta: **Off**, **15′**, **30′**, **60′** ili **90′**. Dok teče, gumb pokazuje preostale minute (*⏻ 💤 29′*). Minutu prije kraja okvir pita slušate li još: **Keep listening** ponovno pokreće isto vrijeme, a **Timer off** ga isključuje; inače se odspajate kao s **Disconnect now**, a stranica kaže da je to učinio tajmer. Tajmer pripada samo vašem pregledniku i ne ostaje nakon ponovnog učitavanja; Time Limiter stanice i dalje vrijedi uz njega. S čitačem zaslona **Alt + Shift + D** otvara izbornik, a postavljanje tajmera, upozorenje minutu prije i odspajanje izgovaraju se naglas.
 
 ### Propagacija na opsezima
 
@@ -549,8 +555,9 @@ Cijeli priručnik — svaka postavka, podržani uređaji, kako se sprječava da 
 - Dva dekodera rade usporedno — potpuni C-QUAM dekoder za najbolje odvajanje kanala dok je nosilac stabilan i robusniji dok slabi — a prijemnik sam prelazi s jednog na drugi. Pilot od 25 Hz filtrira se iz zvuka
 - Iz AM-a novi pritisak prebacuje na sinkronu detekciju na nosiocu; natpis postaje **žut** i prikazuje `SAM`. Treći pritisak vraća na obični AM
 - Dok SAM radi, ispod pokazivača stanja pojavljuje se redak poput `SAM +3.2 Hz · 97%` (kod digitalnog S-metra ispod VFO | način rada | širina pojasa): koliko je nosilac stanice udaljen od ugođene frekvencije (+ = iznad nje) i koliko je dobro detektor zaključan — žut od 85 %, ispod 60 % opet siv. Žuto znači samo da postoji stabilan nosilac, ne i koji je način rada: i obični AM nosilac na frekvenciji označenoj kao DRM boji ga žuto Budući da prijemnik svaki način rada ugađa točno na frekvenciju skale, stanica na svojoj nazivnoj frekvenciji pokazuje nekoliko desetinki herca; veća vrijednost je odstupanje same stanice.
-- Zvuk je prilagođen glazbi: visoki tonovi pojačani su za oko 4 dB od 3 kHz naviše, što AM i ostali načini nemaju, a limiter vršnih vrijednosti sprječava izobličenje glasnih dijelova kada je glasnoća visoka. Kod glasne glazbe limiter blago stišava najviše vrhove već od oko 50 % glasnoće, a što je glasnoća veća, stišava ih više, pa za najprirodniji zvuk ostanite na oko 50 % i radije pojačajte zvučnike
-- C-QUAM zvuk prenosi se stereo Opusom pri 192 kbit/s; svi ostali načini koriste FLAC
+- Zvuk je prilagođen glazbi: blago pojačanje visokih tonova za oko 2 dB od 2 kHz naviše, što AM i ostali načini nemaju. Iznad oko 3,7 kHz visoki tonovi sviraju mono, jer je ondje stereo razlika srednjevalne postaje uglavnom šum i zamućuje visoke tonove; ispod 3,5 kHz stereo ostaje netaknut
+- U AM i QUAM klizač glasnoće prestaje pojačavati na oko 60 %: zvuk radiodifuzije već je komprimiran na postaji i ondje doseže punu razinu, pa za glasniji zvuk pojačajte računalo ili zvučnike. AM i QUAM sviraju jednako glasno, a blagi limiter vršnih vrijednosti hvata pokoji vrh
+- C-QUAM zvuk prenosi se stereo Opusom pri 320 kbit/s, podešenim za glazbu; svi ostali načini koriste FLAC
 
 **Preporuke:**
 - Noću tražite zeleni natpis na jakim srednjovalnim signalima
@@ -644,7 +651,7 @@ PhantomSDR-Plus uključuje ugrađene dekodere za digitalne načine rada. Za potp
 
 Najbrži je put red gumba **Decoders** na glavnoj ploči, odmah ispod **Wheel Tuning Steps**: deset gumba — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — od kojih svaki jednim pritiskom pokreće svoj dekoder, uključuje glavni prekidač Decoder i dovodi prozor dekodera na zaslon. Gumb ostaje plav dok dekoder radi; pritisnite ga ponovno da zaustavite dekoder i zatvorite njegov prozor. Padajući izbornik **Decoder Options** radi točno kao i prije te ostaje usklađen s gumbima.
 
-**RADE-v2U**, **RADE-v1L** i **RADE-v1U** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Modes** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE-v2U** pokreće RADE V2, uvijek u USB-u; **RADE-v1L** i **RADE-v1U** pokreću RADE v1. **RADE-v1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE-v1L** je za postaju koja još odašilje na LSB-u.
+**NORA**, **MOND**, **RADE2**, **RADE1L** i **RADE1U** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Mode** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE2** pokreće RADE V2, uvijek u USB-u; **RADE1L** i **RADE1U** pokreću RADE v1. **RADE1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE1L** je za postaju koja još odašilje na LSB-u. Dok RADE radi, njegov prozor prikazuje pozivne znakove pročitane iz javljanja: **Heard VK5KVA · 12 dB · 19:21 UTC**, zadnjih pet, najnoviji prvi. **NORA** pokreće NORA V2, neuronski digitalni glas koji se dekodira u pregledniku — pogledajte [NORA V2](RADE_README.md#nora-v2). **MOND** pokreće Mondrian, širi način rada istog autora — pogledajte [Mondrian](RADE_README.md#mondrian).
 
 ---
 
@@ -685,9 +692,12 @@ Ovi prečaci rade bilo gdje na stranici, i dok tipkate u polju:
 - **Alt + Shift + S**: izgovori jačinu signala (S-jedinice i dBm) i SNR, i zadržani vrh dok je uključen
 - **Alt + Shift + R**: čitanje teksta dekodera naglas, uključeno / isključeno (FT8, FT4, FT2, JS8, WSPR, CW, NAVTEX, prozor FLDIGI, HFDL, DSC, HF Selcall i ALE)
 - **Alt + Shift + C**: čitanje novih poruka chata naglas, uključeno / isključeno
+- **Alt + Shift + D**: otvori izbornik za odspajanje i tajmer za spavanje
 - **Alt + Shift + H**: izgovori ove prečace
 
 Na Macu je Alt tipka **Option**. Oba prekidača za čitanje ostaju isključena dok ih ne uključite, a preglednik ih pamti. Nakon ugađanja strelicama ili promjene načina rada tipkama **l**, **u**, **a**, **q** ili **f**, nova frekvencija i način rada izgovaraju se čim tipke miruju. S NVDA-om ili JAWS-om jednoslovne tipke za način rada trebaju način fokusa (NVDA + razmaknica), jer u načinu pregledavanja čitač zaslona sam koristi ta slova; prečaci Alt + Shift rade u oba.
+
+Neke se stvari izgovaraju same, jednom: pozivni znak koji pročita RADE dekoder (*RADE heard S V 1 A B C, 12 d B*), RADE V2 napomena da se pojavio gumb **Tune up / Tune down 62 Hz**, i upozorenje prijamnika o neaktivnosti (pritisnite bilo koju tipku da ostanete spojeni). U QUAM-u gumb načina kaže kada je otkriven stereo pilot, a u SAM-u kada je zaključan; to kaže i **Alt + Shift + F**. Da slijedite drugog slušatelja, otvorite prozor **Users**: svaki gumb **Tune** kaže koga slijedi, frekvenciju, način i dekoder (*Follow SV1ABC, 14074.00 kilohertz USB, decoder FT8*). U popisu FreeDV Reporter stanica na koju ste ugođeni čita se kao *tuned here*.
 
 Na telefonu koristite stranicu /mobile: frekvencija, koraci, načini rada i kartice imaju nazive i kažu koji je odabran, S-metar se može pročitati, gumbi **+** i **−** izgovaraju novu frekvenciju, a nove poruke chata čitaju se naglas dok je kartica Chat otvorena.
 

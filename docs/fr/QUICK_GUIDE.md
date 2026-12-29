@@ -513,7 +513,7 @@ Pour un fichier que vous avez modifié, vous choisissez **[K]eep mine** (garder 
 ./update.sh --check               # rapport seul, pour cron (sortie 10 = mise à jour en attente)
 ./update.sh --apply --yes         # ne demande jamais ; chaque fichier modifié est gardé
 ./update.sh --from FILE|DIR       # depuis un .zip/.tar.gz ou un dossier téléchargé, sans réseau
-./update.sh --ref v6.4.0          # une étiquette, branche ou commit au lieu de la version actuelle
+./update.sh --ref v6.5.0          # une étiquette, branche ou commit au lieu de la version actuelle
 ```
 
 Une ancienne installation sans `update.sh` le récupère une fois :
@@ -564,7 +564,7 @@ Sur la ligne **Fine Tuning**, **◀ ▶** balaient vers le bas ou vers le haut e
 | **FM** | FM étroite : relais et phonie VHF, canaux de 12,5 kHz au-dessus de 30 MHz |
 | **WBFM** | radiodiffusion FM large bande |
 | **IQ** | le signal brut (12 kHz, ou 24/48 kHz si la station le permet), pour l'enregistrement ou un autre logiciel, avec démodulateurs optionnels |
-| **RADE-v2U**, **RADE-v1U**, **RADE-v1L** | voix numérique FreeDV (chapitre 11) |
+| **NORA**, **MOND**, **RADE2**, **RADE1U**, **RADE1L** | voix numérique : NORA V2, Mondrian et FreeDV RADE (chapitre 11) |
 
 Changez la largeur de bande en faisant glisser les bords de la bande passante sur la cascade, ou dans la fenêtre **IF Filters**. Choisir un mode numérique fixe à la fois la bande latérale et la bande passante.
 
@@ -604,13 +604,14 @@ L'instrument analogique ou numérique affiche les unités S et les dBm, avec le 
 ### Encore sur la page
 
 - **Votre nom ou indicatif** : jusqu'à 10 caractères, à côté de **Open Additional Info** ; montré aux autres auditeurs, sur vos lignes de chat et sur votre étiquette dans la cascade. Laissez-le vide pour rester anonyme. L'adresse IP d'un auditeur n'est jamais montrée aux autres.
-- **Users** : qui écoute, d'où, sur quelle fréquence, dans quel mode et avec quel décodeur ; **Tune** vous met sur ce qu'il entend.
+- **Users** : qui écoute, d'où, sur quelle fréquence, dans quel mode et avec quel décodeur ; **Tune** vous met sur ce qu'il entend. La voix numérique (NORA, Mondrian, RADE) est suivie aussi.
 - **Chat** : avec les autres auditeurs ; **↪ Reply** répond à un message, et une fréquence dans un message est un lien qui s'y accorde.
 - **Bookmarks** : enregistrez des fréquences avec un nom et une étiquette affichée sur la cascade ; exportez-les et importez-les en fichier pour les partager.
 - **EiBi** : cherche dans la grille mondiale de radiodiffusion EiBi par station, langue, zone visée, bande, fréquence et heure ; un clic sur une ligne l'accorde, et les modes numériques démarrent leur décodeur.
 - **Propagation** : conditions des bandes de 160 m à 6 m pour l'emplacement de ce récepteur, à partir de données en direct de ionosondes et de données solaires, sur un globe.
 - **Enregistrement** : **Audio**, ou **Video** avec le spectre et la cascade ; **Plotter** trace la force du signal en courbe continue et l'enregistre en image.
 - **Thème clair** : le bouton soleil/lune bascule entre une page claire et une page sombre.
+- **Déconnexion** : le bouton ⏻ après le bouton soleil/lune (dans l'en-tête sur `/mobile`) quitte le récepteur aussitôt et libère votre place, ou règle une minuterie de sommeil de 15, 30, 60 ou 90 minutes ; **Connect again** vous ramène.
 - **Receivers** : sur une station à plusieurs récepteurs, un bouton chacun, et **Show All** pour leurs bandes en direct.
 
 ### Sur un téléphone
@@ -622,7 +623,7 @@ La fréquence et le mode vous suivent entre les deux vues et dans la barre d'adr
 
 ### Clavier et lecteurs d'écran
 
-La page fonctionne avec NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca et ChromeVox ; chaque commande a un nom parlé et les fenêtres prennent et rendent le focus. Raccourcis qui marchent partout : **Alt + Maj + F** dit la fréquence, le mode et la largeur de bande ; **Alt + Maj + S** la force du signal, le SNR et la pointe ; **Alt + Maj + R** lit à voix haute le texte des décodeurs ; **Alt + Maj + C** lit les nouveaux messages du chat ; **Alt + Ctrl** ouvre le pavé numérique ; **Alt + Maj + H** dit les raccourcis. Les touches **l**, **u**, **a**, **q** et **f** changent le mode.
+La page fonctionne avec NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca et ChromeVox ; chaque commande a un nom parlé et les fenêtres prennent et rendent le focus. Raccourcis qui marchent partout : **Alt + Maj + F** dit la fréquence, le mode et la largeur de bande ; **Alt + Maj + S** la force du signal, le SNR et la pointe ; **Alt + Maj + R** lit à voix haute le texte des décodeurs ; **Alt + Maj + C** lit les nouveaux messages du chat ; **Alt + Ctrl** ouvre le pavé numérique ; **Alt + Maj + D** ouvre la déconnexion et la minuterie de sommeil ; **Alt + Maj + H** dit les raccourcis. Les touches **l**, **u**, **a**, **q** et **f** changent le mode.
 
 Chapitre complet : [Guide de l'utilisateur](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/USER_GUIDE.md)
 
@@ -758,14 +759,30 @@ Chapitre complet : [Décodeurs](https://github.com/sv1btl/PhantomSDR-Plus/blob/m
 
 **RADE** est la voix numérique de FreeDV : une parole claire tirée de signaux HF faibles, dans environ 1,5 kHz. Les deux versions sont décodées sur le serveur de la station par un petit assistant qu'installe `install_rade.sh` (l'installateur le propose) :
 
-- **RADE-v2U** : RADE V2, le mode stable de FreeDV 3.0 et suivants, toujours en USB. Il continue de jouer jusqu'à environ −6 dB de SNR.
-- **RADE-v1U** / **RADE-v1L** : RADE V1, en USB ou LSB. L'USB est le défaut sur toutes les bandes, comme dans FreeDV ; RADE-v1L sert pour une station qui émet encore en LSB.
+- **RADE2** : RADE V2, le mode stable de FreeDV 3.0 et suivants, toujours en USB. Il continue de jouer jusqu'à environ −6 dB de SNR.
+- **RADE1U** / **RADE1L** : RADE V1, en USB ou LSB. L'USB est le défaut sur toutes les bandes, comme dans FreeDV ; RADE1L sert pour une station qui émet encore en LSB.
 
-Appuyez sur le bouton et accordez la station sur sa fréquence USB (sur 40 m, 7.174 MHz). Le panneau montre quand le décodeur est synchronisé et le rapport signal sur bruit. Avec V2, une indication **Tune up / Tune down 62 Hz** apparaît quand la fréquence est décalée d'une porteuse. Tout autre bouton de mode coupe RADE. La liste **FreeDV Reporter** montre les stations à l'antenne en ce moment ; un clic sur l'une s'y accorde et choisit tout seul la bonne version de RADE. La parole V1 et V2 sort au même niveau.
+Appuyez sur le bouton et accordez la station sur sa fréquence USB (sur 40 m, 7.174 MHz). Le panneau montre quand le décodeur est synchronisé et le rapport signal sur bruit. Avec V2, une indication **Tune up / Tune down 62 Hz** apparaît quand la fréquence est décalée d'une porteuse. Tout autre bouton de mode coupe RADE. La liste **FreeDV Reporter** montre les stations à l'antenne en ce moment ; un clic sur l'une s'y accorde et choisit tout seul la bonne version de RADE. La parole V1 et V2 sort au même niveau. Le panneau affiche aussi les indicatifs lus dans les passages (*Heard INDICATIF · SNR · heure UTC*).
 
-Le sysop tient les décodeurs à jour avec `./install_rade.sh`, `./update_rade.sh` (V2 seul) ou le bouton **UPDATE RADE V2 DECODER** du Dashboard ; System Health montre si V1 et V2 sont prêts.
+Le sysop tient les décodeurs à jour avec `./install_rade.sh`, `./update_rade.sh` (V2 seul) ou le bouton **UPDATE RADE V2 DECODER** du Dashboard ; System Health montre si V1 et V2 sont prêts. Avec **FreeDV Reporter, receive only** coché dans System Health, la station est inscrite sur qso.freedv.org comme station en réception seule : une ligne pour chaque fréquence où des auditeurs décodent RADE, au plus 4, avec les indicatifs entendus.
 
 Chapitre complet : [RADE README](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RADE_README.md)
+
+### NORA V2
+
+**NORA V2** est une voix numérique neuronale de Pieter Ibelings, N4IP : de la parole à partir de signaux HF faibles en moins de 1 kHz en USB. Elle est décodée dans votre propre navigateur, pas sur le serveur, la station n'a donc rien à installer pour elle.
+
+Appuyez sur **NORA** à côté du titre Mode (ou choisissez **Nora v2** dans la liste Decoder, après DRM) et accordez-vous sur la fréquence de la station (sur 40 m, 7,177 MHz) ; le décodeur la trouve jusqu'à environ 150 Hz d'écart. La première fois, le navigateur charge le décodeur (environ 7 Mo, gardés pour les visites suivantes). Le panneau montre quand le décodeur est synchronisé, le rapport signal/bruit et les indicatifs entendus. **NORA Map** liste les stations NORA en l'air, d'après hamdv.rfcake.com ; **RADE too**, cochée par défaut, ajoute les stations RADE, et un clic sur une fréquence s'y accorde et lance le bon décodeur.
+
+Avec **NORA map (hamdv.rfcake.com), receive only** cochée sous System Health, la station apparaît sur cette carte comme station de réception seule tant que des auditeurs décodent NORA V2, comme sur FreeDV Reporter. C'est désactivé par défaut et séparé de FreeDV Reporter.
+
+Chapitre complet : [RADE README — NORA V2](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RADE_README.md#nora-v2)
+
+### Mondrian
+
+**Mondrian**, du même auteur, est le mode le plus large : 2,3 kHz en USB (350–2650 Hz), avec un meilleur son quand il y a de la place et un bon signal. Appuyez sur **MOND** à côté de **NORA** (ou choisissez **Mondrian** dans la liste Decoder) et accordez-vous sur la fréquence de la station ; le décodeur la trouve jusqu'à environ 200 Hz d'écart. Il est décodé dans votre navigateur avec les poids de Mondrian Lite (3,2 Mo, chargés une fois) et partage la fenêtre de NORA, la liste **NORA Map** et l'inscription sur la carte.
+
+Chapitre complet : [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RADE_README.md#mondrian)
 
 ### DRM
 
@@ -868,6 +885,7 @@ Chapitre complet : [Serveur de statistiques](https://github.com/sv1btl/PhantomSD
 | La cascade s'arrête | Vérifiez la connexion, fermez les autres onglets, rechargez la page. |
 | Un décodeur n'affiche rien | Accordez-vous sur la fréquence que propose son panneau, dans le mode indiqué ; pour FT8, FT4 et WSPR, vérifiez l'horloge de votre ordinateur. |
 | *Disconnected … without activity* | Le Time Limiter de la station ; appuyez sur **Connect again**. |
+| *You disconnected* / *The sleep timer disconnected you* | Votre propre **⏻ Disconnect** ou la minuterie de sommeil ; appuyez sur **Connect again**. |
 | *This receiver refused the connection* | La limite de connexions de la station (tous ceux qui partagent votre connexion internet comptent pour une adresse), ou une page périmée ; fermez les autres onglets ouverts sur la même station et rechargez. |
 
 ### Pour les sysops

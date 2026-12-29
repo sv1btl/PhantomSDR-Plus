@@ -36,6 +36,7 @@
   import { srFeed, announce, describeSignal } from '../lib/a11y.js'
   import WfTicker from '../lib/WfTicker.svelte'
   import { startIdleWatch } from '../lib/idleWatch.js'
+  import { createSleepTimer, leaveReceiver, sleepLeftSpoken, SLEEP_CHOICES } from '../lib/sleepTimer.js'
 
   // ── Header ───────────────────────────────────────────────────────────────
   // Plain text, no links — same source the desktop App.svelte imports.
@@ -118,6 +119,47 @@
     radeMistuneHoldUntil = Date.now() + 3000
   }
   let radeVersion = 1   // 2 while the RADE2 chip (RADE V2, USB) runs
+
+  // ── NORA V2 and Mondrian (N4IP) — decoded in this browser (nora2.worker.js,
+  // mondrian.worker.js); noraKind says which of the two runs ──────────────
+  let noraEnabled = false
+  let noraKind = 'nora2'
+  $: noraName = noraKind === 'mondrian' ? 'Mondrian' : 'NORA V2'
+  let noraReady = false
+  let noraError = ''
+  let noraSynced = false
+  let noraSnr = null
+  let noraCall = ''
+  function startNora (kind = 'nora2') {
+    noraKind = kind
+    noraEnabled = true
+    noraReady = false
+    noraError = ''
+    noraSynced = false
+    noraSnr = null
+    noraCall = ''
+    audio.setNORACallback((event) => {
+      if (!event) return
+      if (event.type === 'ready') { noraReady = true; noraError = '' }
+      else if (event.type === 'error') { noraReady = false; noraError = String(event.message || 'error') }
+      else if (event.type === 'status') {
+        noraSynced = !!event.sync
+        noraSnr = Number.isFinite(event.snr) ? event.snr : null
+        if (event.callsign) noraCall = event.callsign + (event.grid ? ' ' + event.grid : '')
+      }
+    })
+    audio.setNORADecoding(true, noraKind)
+  }
+  function stopNora () {
+    noraEnabled = false
+    noraReady = false
+    noraSynced = false
+    noraSnr = null
+    try { audio.setNORADecoding(false) } catch (e) {}
+    try { audio.setNORACallback(null) } catch (e) {}
+  }
+  // Chip labels where the mode name is not what the button should say.
+  const MODE_LABELS = { NORA2: 'NORA' }   // MOND is the Mondrian chip
   let radeError = ''    // the helper's own refusal (e.g. V2 not installed)
 
   // ── Receive diversity ────────────────────────────────────────────────────
@@ -332,6 +374,45 @@
     }, 1000)
   }
   function idlePoke () { try { idleWatch && idleWatch.poke() } catch (e) {} }
+  // Disconnect button + Sleep timer (lib/sleepTimer.js): the ⏻ pill in the
+  // header opens a row with "Disconnect now" and the sleep choices. A take
+  // being recorded is stopped and saved before the page leaves.
+  let leaveOpen = false
+  let sleepMin = 0
+  let sleepLeft = 0
+  let sleepWarnLeft = 0
+  let leaving = false
+  const sleepTimer = createSleepTimer({
+    onTick: (s, m) => {
+      sleepLeft = s
+      sleepMin = m
+      if (sleepWarnLeft > 0) sleepWarnLeft = Math.max(1, Math.round(s))
+    },
+    onWarn: (s) => {
+      sleepWarnLeft = s
+      announce(`Sleep timer: disconnecting in ${sleepLeftSpoken(s)}. Press Keep listening to stay.`, { urgent: true })
+    },
+    onFire: () => { sleepWarnLeft = 0; disconnectNow('sleep') },
+  })
+  function setSleep (min) {
+    sleepWarnLeft = 0
+    if (min > 0) sleepTimer.start(min); else sleepTimer.stop()
+    announce(min > 0 ? `Sleep timer set: disconnecting in ${min} minutes.` : 'Sleep timer off.')
+  }
+  function keepListening () {
+    sleepWarnLeft = 0
+    sleepTimer.keepListening()
+    announce(`Sleep timer set again: ${sleepMin} minutes.`)
+  }
+  function disconnectNow (why = 'self') {
+    if (leaving) return
+    leaving = true
+    leaveOpen = false
+    announce('Disconnecting.', { urgent: true })
+    let wait = 0
+    try { if (isRecording) { toggleRecording(); wait = 2500 } } catch (e) {}
+    setTimeout(() => leaveReceiver(why), wait)
+  }
 
   // ── Chat ─────────────────────────────────────────────────────────────────
   let chatSocket = null
@@ -520,6 +601,7 @@
     if (diagTimer) clearInterval(diagTimer)
     if (audioLinkTimer) clearTimeout(audioLinkTimer)
     idleClearWarn()
+    sleepTimer.stop()
     try { idleWatch && idleWatch.stop() } catch (e) {}
     if (smeterRaf) cancelAnimationFrame(smeterRaf)
     try { chatSocket && chatSocket.close() } catch (e) {}
@@ -698,7 +780,7 @@
     if (!m) return
     // RADE owns the receiver while it runs, the way a decoder does on the
     // desktop: moving the dial must not drop it back to a listening mode.
-    if (isRadeMode(mode)) return
+    if (isRadeMode(mode) || mode === 'NORA2' || mode === 'MOND') return
     mode = m
   }
 
@@ -747,9 +829,16 @@
 
     mode = m
     retune()
+    voiceDecodersFor(wasRade, m)
+  }
 
+  // Start or stop the RADE / NORA V2 / Mondrian decoders for mode m.
+  function voiceDecodersFor (wasRade, m) {
     if (wasRade) stopRade()
-    if (isRade) startRade(m === 'RADEL' ? 'LSB' : 'USB', m === 'RADE2' ? 2 : 1)
+    if (isRadeMode(m)) startRade(m === 'RADEL' ? 'LSB' : 'USB', m === 'RADE2' ? 2 : 1)
+    const noraWanted = m === 'NORA2' ? 'nora2' : m === 'MOND' ? 'mondrian' : ''
+    if (noraEnabled && noraWanted !== noraKind) stopNora()
+    if (noraWanted && !noraEnabled) startNora(noraWanted)
   }
 
   function isRadeMode (m) { return m === 'RADE2' || m === 'RADEL' || m === 'RADEU' }
@@ -1125,10 +1214,35 @@
     usersTimer = setInterval(fetchUsers, 5000)
   }
 
+  // The mode that hears what that listener hears: their digital voice decoder
+  // (reported as "NORA V2", "Mondrian", "RADE V2", "RADE") is a mode of its
+  // own here; otherwise their server mode.
+  function followMode (u) {
+    const dec = String(u.decoder || '').toUpperCase()
+    if (dec === 'NORA V2') return 'NORA2'
+    if (dec === 'MONDRIAN') return 'MOND'
+    if (dec === 'RADE V2') return 'RADE2'
+    if (dec === 'RADE') return String(u.mode || '').toLowerCase() === 'lsb' ? 'RADEL' : 'RADEU'
+    return normaliseServerMode(u.mode)
+  }
+
   function tuneToUser (u) {
     // What the other listener is actually using wins over the band plan —
     // the point of the button is to hear what they hear.
-    setFrequency(Number(u.freq_hz), normaliseServerMode(u.mode))
+    const prev = mode
+    setFrequency(Number(u.freq_hz), followMode(u))
+    if (mode !== prev) voiceDecodersFor(isRadeMode(prev), mode)
+    announce(`${(frequency / 1000).toFixed(2)} kilohertz, ${modeSpoken(mode)}`)
+  }
+
+  function modeSpoken (m) {
+    return m === 'NORA2' ? 'NORA V2' : m === 'MOND' ? 'Mondrian' : m === 'RADE2' ? 'RADE V2'
+      : m === 'RADEL' ? 'RADE lower sideband' : m === 'RADEU' ? 'RADE upper sideband' : m
+  }
+
+  function followLabel (u) {
+    return `Follow ${u.name || u.geo || 'listener'}, ${Number(u.freq_khz).toFixed(2)} kilohertz, ` +
+      `${u.decoder ? u.decoder : String(u.mode || '').toUpperCase()}`
   }
 
   /** Our own row, so the list can mark it. */
@@ -1481,7 +1595,25 @@
          title="sdr.shbrg.nl/sdr">SHsdr</a>
       <a class="site-link-btn" href={SDR_MAP_URL} target="_blank" rel="noopener noreferrer"
          title="map-sdr.p00lack.cc">SDR Map</a>
+      <button type="button" class="site-link-btn leave-pill" class:leave-pill-on={sleepMin}
+              aria-expanded={leaveOpen} aria-controls="leave-row"
+              aria-label={sleepMin ? `Disconnect. Sleep timer: disconnecting in ${sleepLeftSpoken(sleepLeft)}` : 'Disconnect and sleep timer'}
+              on:click={() => (leaveOpen = !leaveOpen)}>⏻ {#if sleepMin}💤 {Math.ceil(sleepLeft / 60)}′{:else}Disconnect{/if}</button>
     </div>
+    {#if leaveOpen}
+      <div id="leave-row" class="leave-row" role="group" aria-label="Disconnect and sleep timer">
+        <button type="button" class="leave-now" on:click={() => disconnectNow('self')}>Disconnect now</button>
+        <span class="leave-label" id="m-sleep-label">Sleep{#if sleepMin}: {sleepLeftSpoken(sleepLeft)} left{/if}</span>
+        <span class="leave-chips" role="group" aria-labelledby="m-sleep-label">
+          <button type="button" class="leave-chip" class:on={!sleepMin} aria-pressed={!sleepMin}
+                  on:click={() => setSleep(0)}>Off</button>
+          {#each SLEEP_CHOICES as m}
+            <button type="button" class="leave-chip" class:on={sleepMin === m} aria-pressed={sleepMin === m}
+                    aria-label={`${m} minutes`} on:click={() => setSleep(m)}>{m}′</button>
+          {/each}
+        </span>
+      </div>
+    {/if}
     {#if receiverPicker}
       <!-- Other receivers of this station (lib/receivers.js); each opens its
            own /mobile page. -->
@@ -1515,6 +1647,16 @@
   {:else}
     {#if status === 'needs-gesture'}
       <button class="tap-start" on:click={handleStart}>Tap to start audio</button>
+    {/if}
+
+    {#if sleepWarnLeft > 0 && !leaving}
+      <div class="link-banner sleep-banner" role="alert">
+        Sleep timer: disconnecting in {sleepWarnLeft} s.
+        <span class="sleep-btns">
+          <button class="idle-btn" on:click={keepListening}>Keep listening</button>
+          <button class="idle-btn" on:click={() => setSleep(0)}>Timer off</button>
+        </span>
+      </div>
     {/if}
 
     {#if idleWarnLeft > 0 && audioLink === 'connected'}
@@ -1581,9 +1723,25 @@
         <div class="grid-row modes">
           <!-- No CW-L chip (user's choice); CW-L still works from links and markers. -->
           {#each MODES.filter((x) => x !== 'CW-L') as m}
-            <button class="chip" class:active={mode === m} aria-pressed={mode === m} on:click={() => setMode(m)}>{m}</button>
+            <button class="chip" class:active={mode === m} aria-pressed={mode === m} on:click={() => setMode(m)}>{MODE_LABELS[m] || m}</button>
           {/each}
         </div>
+
+        {#if noraEnabled}
+          <div class="rade-status" role="status">
+            <span class="dot" class:ok={noraReady && noraSynced}
+                  class:warn={noraReady && !noraSynced} class:bad={!!noraError}></span>
+            {#if noraError}
+              {noraName}: {noraError}
+            {:else if !noraReady}
+              {noraName} loading the decoder…
+            {:else if noraSynced}
+              {noraName} synced{noraSnr !== null ? ` · SNR ${Number(noraSnr).toFixed(1)} dB` : ''}{noraCall ? ` · ${noraCall}` : ''}
+            {:else}
+              {noraName} searching…{noraCall ? ` · last ${noraCall}` : ''}
+            {/if}
+          </div>
+        {/if}
 
         {#if radeEnabled}
           <div class="rade-status">
@@ -1704,7 +1862,7 @@
                   </div>
                   <!-- No Tune on our own row: it would retune us to where we already are. -->
                   {#if !(myId && u.id === myId)}
-                    <button class="btn small" on:click={() => tuneToUser(u)}>Tune</button>
+                    <button class="btn small" on:click={() => tuneToUser(u)} aria-label={followLabel(u)}>Tune</button>
                   {/if}
                 </li>
               {/each}
@@ -2368,6 +2526,25 @@
     display: block; margin: 8px auto 0; padding: 6px 16px; border-radius: 7px;
     background: #2a2f36; border: 1px solid #d1741f; color: #ffe6cc; font-size: 0.85rem;
   }
+  .sleep-banner { background: #10263f; border-color: #2f7fb5; color: #dbeafe; }
+  .sleep-banner .idle-btn { display: inline-block; margin: 8px 4px 0; border-color: #2f7fb5; color: #dbeafe; }
+  .leave-pill { cursor: pointer; font-family: inherit; }
+  .leave-pill-on { color: #93c5fd; border-color: #60a5fa; }
+  .leave-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+    padding: 4px 0 2px;
+  }
+  .leave-now {
+    padding: 5px 12px; font-size: 0.72rem; line-height: 1; border-radius: 999px;
+    background: #7f1d1d; border: 1px solid #ef4444; color: #fff; font-family: inherit;
+  }
+  .leave-label { font-size: 0.72rem; color: #9fb3c8; }
+  .leave-chips { display: inline-flex; gap: 4px; }
+  .leave-chip {
+    padding: 5px 8px; font-size: 0.72rem; line-height: 1; border-radius: 999px; min-width: 2.2rem;
+    background: #16202c; border: 1px solid #2f4a63; color: #cfe3ff; font-family: inherit;
+  }
+  .leave-chip.on { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
   .diag { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.68rem; line-height: 1.5; word-break: break-word; }
   .diag b { color: #9fd0ee; }
 

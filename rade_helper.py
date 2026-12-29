@@ -46,7 +46,79 @@ import json
 import os
 import struct
 import sys
+import time
 from pathlib import Path
+
+# FreeDV Reporter, receive only (fdv_reporter.py): off unless the sysop turns
+# it on. A missing or broken module must never stop RADE decoding.
+try:
+    from fdv_reporter import REPORTER as FDV
+except Exception as _exc:  # pragma: no cover
+    FDV = None
+    print("[RADE] FreeDV Reporter unavailable: %s" % _exc, file=sys.stderr)
+
+# The NORA map (hamdv.rfcake.com), receive only (nora_reporter.py): NORA V2 and
+# Mondrian are decoded in the listener's browser, which tells this helper what it hears
+# over a {"type": "nora"} connection. Off unless the sysop turns it on.
+try:
+    from nora_reporter import REPORTER as NORA
+except Exception as _exc:  # pragma: no cover
+    NORA = None
+    print("[RADE] NORA map reporter unavailable: %s" % _exc, file=sys.stderr)
+
+import re as _re
+_NORA_CALL_RE = _re.compile(r"^(?:[A-Z0-9]{1,4}/)?[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,3}[A-Z](?:/[A-Z0-9]{1,4})?$")
+
+
+async def handle_nora(websocket, addr, cfg):
+    """A page running NORA V2 or Mondrian: no decoder here, only what its decoder hears,
+    for the NORA map. Bad or too many messages are dropped, and nothing is
+    reported unless the listener list shows that listener on NORA V2."""
+    if NORA is None:
+        await _send_json(websocket, {"type": "nora_reporter", "on": False})
+        return
+    NORA.register_nora(addr, cfg.get("freq"), cfg.get("mode") or "nora2")
+    told = None
+    window, count = time.monotonic(), 0
+    try:
+        while True:
+            on = bool(NORA.enabled and NORA.identity[0] and NORA.identity[1])
+            state = (on, NORA.identity[0] if on else "")
+            if state != told:
+                told = state
+                await _send_json(websocket, {"type": "nora_reporter", "on": on,
+                                             "callsign": state[1]})
+            try:
+                msg = await asyncio.wait_for(websocket.recv(), timeout=5.0)
+            except asyncio.TimeoutError:
+                continue
+            if not isinstance(msg, str) or len(msg) > 300:
+                continue
+            now = time.monotonic()
+            if now - window >= 1.0:
+                window, count = now, 0
+            count += 1
+            if count > 10:
+                continue
+            try:
+                m = json.loads(msg)
+            except Exception:
+                continue
+            if not isinstance(m, dict):
+                continue
+            if m.get("type") == "tune":
+                NORA.tune(addr, m.get("freq"))
+            elif m.get("type") == "status":
+                call = str(m.get("call") or "").strip().upper()
+                if not _NORA_CALL_RE.match(call):
+                    call = ""
+                NORA.status(addr, bool(m.get("sync")), m.get("snr"), call)
+    except websockets.exceptions.ConnectionClosed:
+        pass
+    except Exception as exc:
+        print("[RADE] %s NORA error: %s" % (addr, exc), file=sys.stderr)
+    finally:
+        NORA.unregister(addr)
 
 # websockets version-agnostic
 try:
@@ -64,6 +136,10 @@ PORT          = int(os.environ.get("RADE_HELPER_PORT", 8074))
 HOST          = os.environ.get("RADE_HELPER_HOST", "0.0.0.0")
 RADAE_DIR     = Path(os.environ.get("RADAE_DIR", Path.home() / "radae")).expanduser()
 RADAE_RX      = str(RADAE_DIR / "radae_rxe.py")
+# Our wrapper around radae's V1 receiver: the same decoding, plus the callsign
+# from each over's end of over (rade_v1_rx.py, rade_text.py). Without it V1
+# runs radae_rxe.py directly, without callsigns.
+RADE_V1_RX    = str(Path(__file__).resolve().parent / "rade_v1_rx.py")
 RADE_MODEL    = os.environ.get(
     "RADE_MODEL",
     str(RADAE_DIR / "model19_check3" / "checkpoints" / "checkpoint_epoch_100.pth")
@@ -350,6 +426,8 @@ async def handle_client(websocket):
 
     input_sps = SPS_RADAE
     version   = 1
+    sideband  = "USB"
+    dial_hz   = None
 
     # Wait for JSON init frame
     try:
@@ -359,6 +437,12 @@ async def handle_client(websocket):
             input_sps = int(cfg.get("sps", SPS_RADAE))
             sideband  = cfg.get("sideband", "USB")
             version   = 2 if str(cfg.get("version", 1)) == "2" else 1
+            dial_hz   = cfg.get("freq")
+            if cfg.get("type") == "nora":
+                print("[RADE] %s %s listener (map reporting only)" % (addr, "Mondrian" if str(cfg.get("mode")).lower() == "mondrian" else "NORA V2"), file=sys.stderr)
+                await handle_nora(websocket, addr, cfg)
+                print("[RADE] %s NORA V2 / Mondrian listener left" % addr, file=sys.stderr)
+                return
             print("[RADE] %s  sps=%d sideband=%s version=V%d" % (addr, input_sps, sideband, version), file=sys.stderr)
     except asyncio.TimeoutError:
         print("[RADE] %s timeout waiting for init frame" % addr, file=sys.stderr)
@@ -391,7 +475,10 @@ async def handle_client(websocket):
         radae_cmd  = pin + [RADE_C_RX, "--v2", "-v", "2"]
         lpcnet_cmd = pin + [RADE_C_LPCNET, "-fargan-synthesis", "-", "-"]
     else:
-        radae_cmd  = pin + ["python3", RADAE_RX, "--model_name", RADE_MODEL]
+        if Path(RADE_V1_RX).exists():
+            radae_cmd = pin + ["python3", RADE_V1_RX, "--radae", RADAE_RX, "--model_name", RADE_MODEL]
+        else:
+            radae_cmd = pin + ["python3", RADAE_RX, "--model_name", RADE_MODEL]
         if not USE_AUXDATA:
             radae_cmd.append("--noauxdata")
         lpcnet_cmd = pin + [LPCNET_DEMO, "-fargan-synthesis", "-", "-"]
@@ -448,6 +535,8 @@ async def handle_client(websocket):
         return
 
     await _send_json(websocket, {"type": "status", "connected": True})
+    if FDV is not None:
+        FDV.register(addr, version, sideband, dial_hz)
 
     send_q = asyncio.Queue(maxsize=128)
     # Both versions resample continuously (see _StreamResampler) from the rate the
@@ -506,6 +595,11 @@ async def handle_client(websocket):
             state_re = re.compile(r'state:\s*(\w+)')
         last_state = None
         n_lines    = 0
+        last_snr   = None
+        logged     = {}            # callsign -> when it was last logged
+        # V1: "callsign: X" (rade_v1_rx.py); V2: "rade_text: X" (rade_rx_iq
+        # built with rade-v2-text.patch, see install_rade.sh)
+        call_re    = re.compile(r'^(?:callsign|rade_text):\s*(\S+)')
         mistune_re = re.compile(r'mistune:\s*(-?\d+)')
         mistunes   = collections.deque(maxlen=MISTUNE_WINDOW)
         hint       = 0
@@ -515,6 +609,20 @@ async def handle_client(websocket):
                 if not line:
                     break
                 text = line.decode('utf-8', errors='replace').strip()
+                # A callsign decoded from an over (V1: its end of over; V2:
+                # its data channel): to the listener's page and FreeDV Reporter.
+                cm = call_re.match(text)
+                if cm:
+                    call = cm.group(1).upper()[:16]
+                    # V2 repeats the callsign every few seconds: log it once a minute
+                    if time.monotonic() - logged.get(call, -1e9) > 60:
+                        logged[call] = time.monotonic()
+                        print("[RADE] %s heard %s" % (addr, call), file=sys.stderr)
+                    if FDV is not None:
+                        FDV.heard(addr, call, last_snr)
+                    await _send_json(websocket, {"type": "heard", "call": call,
+                                                 "snr": None if last_snr is None else int(round(last_snr))})
+                    continue
                 # Parse state
                 sm = state_re.search(text)
                 ss = snr_re.search(text)
@@ -543,6 +651,10 @@ async def handle_client(websocket):
                     }
                     if version == 2:
                         frame["mistune"] = 0 if synced else hint
+                    if synced:
+                        last_snr = snr
+                    if FDV is not None:
+                        FDV.snr(addr, synced, snr)
                     await _send_json(websocket, frame)
         except asyncio.CancelledError:
             pass
@@ -595,11 +707,21 @@ async def handle_client(websocket):
                     await proc_radae.stdin.drain()
                 except Exception:
                     break
+            elif FDV is not None:
+                # Text frame after init: the listener's dial ({type: tune}).
+                try:
+                    m = json.loads(msg)
+                    if m.get("type") == "tune":
+                        FDV.tune(addr, m.get("freq"), m.get("sideband"))
+                except Exception:
+                    pass
     except websockets.exceptions.ConnectionClosed:
         pass
     except Exception as exc:
         print("[RADE] %s receive error: %s" % (addr, exc), file=sys.stderr)
     finally:
+        if FDV is not None:
+            FDV.unregister(addr)
         t_lpcnet.cancel()
         t_send.cancel()
         t_stderr.cancel()
@@ -641,6 +763,10 @@ async def main():
         if not Path(path).exists():
             print("[RADE] WARNING: %s not found: %s" % (label, path), file=sys.stderr)
 
+    if FDV is not None:
+        asyncio.create_task(FDV.run())
+    if NORA is not None:
+        asyncio.create_task(NORA.run())
     async with _ws_serve(handle_client, HOST, PORT):
         print("[RADE] listening — waiting for PhantomSDR-Plus clients", file=sys.stderr)
         await asyncio.Future()

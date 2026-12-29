@@ -339,3 +339,23 @@ html[data-theme="light"] .sws-filters.sws-filters label,
 html[data-theme="light"] .sws-filters.sws-filters > div {
   color: #2e2d2a;
 }
+
+/* RADE window: "Sidecar OK" (green) and "Frame Sync" (blue) - white letters
+   on their dark badges in the light theme too */
+html[data-theme="light"] .rade-badge-on.rade-badge-on { color: #ffffff !important; }
+
+/* Mode buttons: QUAM with a stereo pilot in light green, AM locked by SAM in
+   bright red (the panel rule above would darken them to dark green / brown) */
+html[data-theme="light"] .mode-quam-lit.mode-quam-lit.mode-quam-lit { color: #4ade80 !important; }
+html[data-theme="light"] .mode-sam-lit.mode-sam-lit.mode-sam-lit { color: #ff1f1f !important; }
+
+/* NORA V2 / Mondrian window: "shown on the NORA map as …" line — the dark
+   theme's light blue is unreadable on white, so a deep blue here. */
+html[data-theme="light"] .nora-reported {
+  color: #1d4ed8 !important;
+}
+html[data-theme="light"] .leave-chip { background: #e5e7eb !important; color: #111827 !important; border-color: #9ca3af !important; }
+html[data-theme="light"] .leave-chip:hover { background: #d1d5db !important; }
+html[data-theme="light"] .leave-chip-on { background: #1d4ed8 !important; color: #fff !important; border-color: #1e40af !important; }
+html[data-theme="light"] .leave-menu { background: #ffffff !important; border-color: #cbd5e1 !important; color: #111827 !important; box-shadow: 0 10px 30px rgba(0, 0, 0, .15) !important; }
+html[data-theme="light"] .leave-menu .text-gray-300 { color: #374151 !important; }

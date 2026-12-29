@@ -6,7 +6,7 @@
 
 Ovaj dokument obrađuje potpunu integraciju prijama RADE v1 u PhantomSDR-Plus, izvedenu kao sidecar proces u Pythonu (`rade_helper.py`) koji povezuje preglednik s lancem dekodiranja `radae_rxe.py` + `lpcnet_demo`.
 
-Dekodira i **RADE V2**, novi valni oblik FreeDV-a 3.0, gumbom **RADE-v2U** — pogledajte [RADE V2 — RADE2](#rade-v2--rade2).
+Dekodira i **RADE V2**, novi valni oblik FreeDV-a 3.0, gumbom **RADE2** — pogledajte [RADE V2 — RADE2](#rade-v2--rade2).
 
 ## Instalacija — kraći put
 
@@ -32,6 +32,9 @@ To je cijela instalacija. Skripta instalira sistemske pakete preko upravitelja p
 6. [Upravljanje sidecarom](#upravljanje-sidecarom)
 7. [Vrata 9012](#vrata-9012)
 8. [Korištenje RADE-a u pregledniku](#korištenje-rade-a-u-pregledniku)
+   - [FreeDV Reporter, samo prijem](#freedv-reporter-samo-prijem)
+   - [NORA V2](#nora-v2)
+   - [Mondrian](#mondrian)
 9. [Provjera i otklanjanje pogrešaka](#provjera-i-otklanjanje-pogrešaka)
 10. [Varijable okruženja](#varijable-okruženja)
 11. [Rješavanje problema](#rješavanje-problema)
@@ -115,8 +118,8 @@ RADE v1 uvijek se prenosi putem SSB-a. FreeDV radi RADE **na USB-u na svim pojas
 
 | Gumb | Verzija | Bočni pojas | Filtar |
 |---|---|---|---|
-| **RADE-v2U** (RADE2) | RADE V2 | USB na svakom pojasu | 1040–1930 Hz |
-| **RADE-v1L** / **RADE-v1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
+| **RADE2** | RADE V2 | USB na svakom pojasu | 1040–1930 Hz |
+| **RADE1L** / **RADE1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
 
 V2 se dekodira na poslužitelju FreeDV-ovim prijenosom u C, **rade_c** (`rade_rx_iq --v2` i njegov vlastiti `lpcnet_demo`), izgrađenim u vlastitoj mapi `~/rade_c`, tako da se V1 instalacija u `~/radae` nikada ne dira. `./install_rade.sh` ga preuzima i gradi (korak „rade_c (RADE V2)”); ako taj korak ne uspije, samo upozorava, a RADE V1 se svejedno instalira. `rade_helper.py` koristi rade_c od sljedeće RADE2 veze — ponovno pokretanje nije potrebno — a bez njega RADE2 slušatelju javlja „RADE V2 is not installed on this station yet”. Dekodiranje V2 stoji oko 1 % jedne CPU jezgre po slušatelju (V1: oko 70–80 %).
 
@@ -127,7 +130,7 @@ V2 se dekodira na poslužitelju FreeDV-ovim prijenosom u C, **rade_c** (`rade_rx
 - Ispod oko **−2 dB SNR-a** zvuk V2 se utišava, a ploča piše „Searching for signal…” — osim ako zadnje 2 sekunde izgledaju kao pravi V2 (dekoder većinu vremena vidi svoj signal, a njegova procjena frekvencije ostaje mirna); tada svira do oko **−6 dB**. Na zauzetim LSB fonijskim frekvencijama slušanima u USB-u (40 m) V2 se može zaključati na obične glasove i puštati nerazumljiv zvuk; oni nikad ne izgledaju mirno pa ostaju utišani. `RADE_V2_MIN_SNR` i `RADE_V2_WEAK_SNR` određuju oba praga.
 - Između javljanja ploča se vraća na „Searching for signal…”.
 
-**Da biste ažurirali dekoder**, pokrenite `./update_rade.sh` — ili pritisnite **⬆ UPDATE RADE V2 DECODER** na Dashboardu administratorske ploče — i nove RADE2 veze tada koriste novu verziju. Dohvaća i gradi najnoviji FreeDV-ov rade_c, čuva dekoder koji je radio (i vraća ga ako se novi ne da izgraditi) i ponovno gradi web-stranicu; poslužitelj se ne gradi ponovno i nijedan se prijamnik ne pokreće ponovno. `./update_rade.sh --revert` (ili **↩ PREVIOUS RADE V2 DECODER**) vraća dekoder koji je posljednje ažuriranje zamijenilo. Isto ažuriranje donosi ispravke rade_c-a i prije toga: ažuriranje od 17. studenoga 2026. dodalo je uputu za ugađanje i sprječava da se V2 zaključa na stanicu pomaknutu za jedan nosilac.
+**Da biste ažurirali dekoder**, pokrenite `./update_rade.sh` — ili pritisnite **⬆ UPDATE RADE V2 DECODER** na Dashboardu administratorske ploče — i nove RADE2 veze tada koriste novu verziju. Dohvaća i gradi najnoviji FreeDV-ov rade_c, čuva dekoder koji je radio (i vraća ga ako se novi ne da izgraditi) i ponovno gradi web-stranicu; poslužitelj se ne gradi ponovno i nijedan se prijamnik ne pokreće ponovno. `./update_rade.sh --revert` (ili **↩ PREVIOUS RADE V2 DECODER**) vraća dekoder koji je posljednje ažuriranje zamijenilo. Isto ažuriranje donosi ispravke rade_c-a i prije toga: ažuriranje od 17. studenoga 2026. dodalo je uputu za ugađanje i sprječava da se V2 zaključa na stanicu pomaknutu za jedan nosilac. `install_rade.sh` i `update_rade.sh` ugrađuju u dekoder i FreeDV-ov vlastiti kod za pozivne znakove (`rade_c-patches/rade-v2-text.patch`), pa ploča RADE i FreeDV Reporter prikazuju pozivne znakove postaja V2. Zakrpa se uklanja prije ažuriranja FreeDV-ova izvornog koda i vraća prije izgradnje; ako noviji rade_c više ne odgovara zakrpi, dekoder se gradi bez nje i V2 se i dalje dekodira, bez pozivnih znakova.
 
 ---
 
@@ -198,17 +201,17 @@ ss -tlnp | grep 9012
    - **RADE v1 — RADEL (LSB)** samo za postaju koja još odašilje na LSB-u
 5. Kliknite **Decoder: ON**
 
-### Gumbi RADE-v1L / RADE-v1U (jedan pritisak)
+### Gumbi RADE1L / RADE1U (jedan pritisak)
 
-Korake 4 i 5 može zamijeniti jedan pritisak. Par gumba **RADE-v1L** / **RADE-v1U** dostupan je na tri mjesta:
+Korake 4 i 5 može zamijeniti jedan pritisak. Par gumba **RADE1L** / **RADE1U** dostupan je na tri mjesta:
 
-- uz naslov **Modes** na glavnoj ploči;
+- uz naslov **Mode** na glavnoj ploči;
 - u skočnom prozoru **Modes**;
 - u skočnom prozoru **Bands**.
 
 Pritisak odabire dekoder, uključuje dekoder (ON), zatvara skočni prozor u kojem ste ga pritisnuli i dovodi RADE ploču na zaslon. Gumb je plav dok RADE radi. **Ponovni pritisak na isti gumb isključuje RADE** — ploča se zatvara, a način rada i propusni pojas vraćaju se kako je opisano niže. Gumbi, padajući izbornik **Decoder Options** i gumb ON/OFF dijele isto stanje.
 
-Gumb **RADE-v2U** stoji ispred RADE-v1L i RADE-v1U na ista tri mjesta (i gumb RADE2 na `/mobile`); pokreće RADE V2 u USB-u — pogledajte [RADE V2 — RADE2](#rade-v2--rade2).
+Gumb **RADE2** stoji ispred RADE1L i RADE1U na ista tri mjesta (i gumb RADE2 na `/mobile`); pokreće RADE V2 u USB-u — pogledajte [RADE V2 — RADE2](#rade-v2--rade2).
 
 Odabir drugog načina rada dok RADE radi — gumb načina rada (LSB, USB, AM, FM, CW …), skočni prozor Modes ili tipke **l**, **u**, **a**, **q** i **f** — isključuje RADE, kao da ste ponovno pritisnuli njegov gumb, a prijemnik prelazi na odabrani način rada. Drugi gumb RADE i dalje mijenja između RADE dekodera, a promjene načina rada koje stranica napravi sama (plan pojasa pri ugađanju, poveznica) ostavljaju RADE da radi.
 
@@ -216,7 +219,11 @@ Odabir drugog načina rada dok RADE radi — gumb načina rada (LSB, USB, AM, FM
 
 **📡 FreeDV Reporter** u RADE ploči otvara živi popis FreeDV postaja na pojasu na koji ste ugođeni (s qso.freedv.org): pozivni znak, lokator, frekvencija, odašilju li, njihov način rada — **RADEV1** ili **RADEV2** — i koga su zadnje čuli. Mali **USB** ili **LSB** iza frekvencije bočni je pojas koji javlja sam FreeDV postaje; šalju ga samo novije verzije FreeDV-a s upravljanjem uređajem.
 
-Kliknite frekvenciju postaje da se ugodite na nju. Kad je RADE uključen, dekoder prati postaju: postaja **RADEV2** pokreće **RADE-v2U**; postaja **RADEV1** pokreće **RADE-v1L** ili **RADE-v1U** na bočnom pojasu koji javlja ili, ako ne javlja nijedan, na USB-u. Postaja koja još nije odašiljala ostavlja RADE-v2U uključen ako je uključen.
+Kliknite frekvenciju postaje da se ugodite na nju. Kad je RADE uključen, dekoder prati postaju: postaja **RADEV2** pokreće **RADE2**; postaja **RADEV1** pokreće **RADE1L** ili **RADE1U** na bočnom pojasu koji javlja ili, ako ne javlja nijedan, na USB-u. Postaja koja još nije odašiljala ostavlja RADE2 uključen ako je uključen.
+
+### Čuti pozivni znakovi
+
+FreeDV šalje pozivni znak operatera u svakom javljanju: RADE V1 na kraju javljanja, RADE V2 svakih nekoliko sekundi tijekom njega. Dekoder ga čita, a ploča RADE prikazuje zadnjih pet ispod svog retka stanja kao **Heard VK5KVA · 12 dB · 19:21 UTC**, najnoviji prvi. Pozivni znak prikazuje se samo kad se dekodira bez pogreške, pa kod slabog signala ili signala s fadingom neka javljanja ne donesu nijedan. Pozivni znakovi RADE V2 trebaju dekoder V2 postaje izgrađen s FreeDV-ovim kodom za pozivne znakove (vidi [RADE V2](#rade-v2--rade2)).
 
 ### Stanja pokazatelja na ploči
 
@@ -230,6 +237,62 @@ Kliknite frekvenciju postaje da se ugodite na nju. Kad je RADE uključen, dekode
 ### Kada isključite dekoder
 
 Način rada i propusni pojas automatski se vraćaju na ispravnu zadanu vrijednost za trenutačnu frekvenciju, kako je određeno u `bands-config.js` — jednako kao kod FAX-a, NAVTEX-a i FSK-a.
+
+---
+
+## FreeDV Reporter, samo prijem
+
+Postaja se može prikazati na [FreeDV Reporteru](https://qso.freedv.org) kao postaja **samo za prijem**, da FreeDV operateri vide da ih se ondje čuje:
+
+- **Jedan redak po frekvenciji.** Svaka frekvencija na kojoj slušatelji koriste dekoder RADE dobiva svoj redak, pod pozivnim znakom i lokatorom postaje; slušatelji udaljeni manje od 300 Hz dijele redak. Najviše **4 retka**: kad se koristi više frekvencija, prikazuju se one s najviše slušatelja.
+- Redak se pojavljuje kad slušatelj ostane **10 sekundi** na frekvenciji, a nestaje **30 sekundi** nakon što ga zadnji slušatelj napusti ili se ugodi drugamo.
+- Svaki redak javlja što čuju njegovi dekoderi: način rada (**RADEV1** ili **RADEV2**), SNR i pozivne znakove pročitane iz javljanja (vidi [Čuti pozivni znakovi](#čuti-pozivni-znakovi)). Njegova poruka je *PhantomSDR-Plus WebSDR, receive only*, a softver *PhantomSDR-Plus* s verzijom.
+- O slušateljima se ne javlja ništa: ni adrese, ni imena, ni broj.
+- U popisu **FreeDV Reporter** u prozoru RADE vlastiti redovi ove stanice istaknuti su svijetloplavo, s oznakom *this receiver* pokraj pozivnog znaka (čitači zaslona također kažu *this receiver*) i dolaze prvi, iznad stanica koje odašilju. Radio sysopa s istim pozivnim znakom nije označen.
+
+**Uključivanje.** Zadano je **isključeno**. Na **Dashboardu** admin panela, u kartici **SYSTEM HEALTH**, označite **FreeDV Reporter, receive only** ispod redaka RADE; redak ispod tada kaže *on as SV1ABC KM17VX - listed while listeners decode RADE* ili koje su frekvencije prikazane. Uklanjanjem oznake svi redci nestaju za nekoliko sekundi. Postavka se čuva u `admin_config.json` (`"freedv_reporter": true`).
+
+**Što treba:**
+
+- `siteCallsign` (ili pozivni znak u `siteSysop`) i `siteGridSquare` u `frontend/site_information.json`; lokator se šalje sa 6 znakova.
+- RADE sidecar (`rade_helper.py`, vidi [Upravljanje sidecarom](#upravljanje-sidecarom)): on drži veze s qso.freedv.org, pa postaja treba odlazni https pristup.
+- Za pozivne znakove RADE V2, dekoder V2 izgrađen sa zakrpom za pozivne znakove: `./update_rade.sh` (ili **⬆ UPDATE RADE V2 DECODER**) je dodaje. Pozivni znakovi RADE V1 ne trebaju ništa više.
+
+Kad se redak otvori, `rade.log` piše `[FreeDV Reporter] listed as SV1ABC, receive only, on 14.2360 MHz`.
+
+---
+
+## NORA V2
+
+**NORA V2** je neuronski digitalni glas autora Pietera Ibelingsa, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), licenca MIT). Prenosi govor u manje od 1 kHz na USB-u, otprilike 1,1 do 1,9 kHz iznad prikazane frekvencije, i nastavlja dekodirati i kod slabih signala. Za razliku od RADE-a dekodira se **u pregledniku slušatelja**: stranica učitava autorov dekoder, preveden za web, s njegovim težinama (oko 7 MB, učitava se jednom i zatim ga preglednik čuva). Postaja za njega ne mora ništa instalirati, i dekodira bez RADE sidecara.
+
+- **Pokretanje.** Pritisnite **NORA**, prvi od pet gumba uz naslov **Mode** (ispred **MOND**, **RADE2**, **RADE1L** i **RADE1U**, i u skočnom prozoru **Modes**), ili odaberite **Nora v2** u popisu **Decoder**, nakon DRM. Na `/mobile` to je čip **NORA**. Drugi od pet gumba prelazi izravno na taj dekoder; bilo koji drugi način rada isključuje NORA.
+- **Ugađanje.** Ugodite frekvenciju postaje (na 40 m, 7,177 MHz). Dekoder pronalazi postaju do oko 150 Hz pomaka.
+- **Ploča** pokazuje *Decoder OK* kad je dekoder učitan i *Frame Sync* dok čuje NORA signal, s omjerom signal/šum, pomakom frekvencije i čutim pozivnim znakovima (zadnjih pet, s lokatorom, SNR-om i vremenom UTC). Čitači zaslona javljaju kad je signal pronađen ili izgubljen i čitaju svaki pozivni znak.
+- **Zvuk.** Dok NORA radi, jedini zvuk je dekodirani govor: vlastiti zvuk prijemnika je utišan, kao kod RADE-a. Od antene do uha NORA dodaje oko 0,6 s.
+
+### NORA Map
+
+**NORA Map** na ploči NORA otvara popis uživo postaja s [NORA karte](https://hamdv.rfcake.com) (hamdv.rfcake.com, vodi je autor NORA-e) na pojasu na koji ste ugođeni: pozivni znak, lokator, frekvencija, odašilju li, njihov način rada i koga su zadnjeg čuli. **RADE too**, uključen prema zadanim postavkama, dodaje RADE postaje koje karta prikazuje. Kliknite frekvenciju postaje da biste je ugodili: NORA postaja zadržava NORA, RADE postaja pokreće svoj RADE dekoder. **open in tab** otvara samu kartu. Proxy postaje dohvaća popis za sve slušatelje zajedno, svakih 10 sekundi (`/nora-map.json`).
+
+### NORA karta, samo prijem
+
+Kao na FreeDV Reporteru (pogledajte [FreeDV Reporter, samo prijem](#freedv-reporter-samo-prijem)), postaja se može prikazati na NORA karti kao postaja **samo za prijem**: jedan redak za svaku frekvenciju na kojoj slušatelji koriste NORA V2 (slušatelji unutar 300 Hz dijele redak, najviše 4 retka), s načinom rada **NORAV2**, omjerom signal/šum i čutim pozivnim znakovima. Redak se pojavi kad slušatelj ostane 10 sekundi na frekvenciji i nestane 30 sekundi nakon što ode zadnji. O slušateljima se ništa ne javlja. U popisu **NORA Map** vlastiti retci postaje istaknuti su oznakom *this receiver* i dolaze prvi, a ploča NORA kaže slušatelju da se ono što dekoder čuje prikazuje na karti.
+
+**Uključivanje.** Prema zadanim postavkama je **isključeno** i odvojeno od FreeDV Reportera: NORA se nikad ne šalje FreeDV Reporteru, a uključivanje FreeDV Reportera ne stavlja postaju na NORA kartu. Na **Dashboardu** admin ploče, pod **SYSTEM HEALTH**, uključite **NORA map (hamdv.rfcake.com), receive only**; redak ispod kaže *on as SV1ABC KM17VX - listed while listeners decode NORA V2* ili koje su frekvencije prikazane. Postavka se čuva u `admin_config.json` (`"nora_reporter": true`).
+
+**Što treba:** `siteCallsign` i `siteGridSquare`, kao za FreeDV Reporter, i pokrenut RADE sidecar. Preglednik javlja sidecaru što njegov dekoder čuje, a sidecar javlja samo slušatelje koje vlastiti popis slušatelja postaje pokazuje na NORA V2. Slušatelj kojemu je NORA već radio kad je uključeno ponovno pritisne **NORA**. Kad se redak otvori, `rade.log` piše `[NORA map] listed as SV1ABC, receive only, on 7.1770 MHz`.
+
+---
+
+## Mondrian
+
+**Mondrian** je širi neuronski digitalni glas istog autora, Pietera Ibelingsa, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), licenca MIT): signal širok 2,3 kHz na USB-u, od 350 do 2650 Hz iznad prikazane frekvencije, koji zvuči bolje od NORA-e kad ima mjesta i dobar signal. Kao NORA V2 dekodira se **u pregledniku slušatelja**, s autorovim težinama **Mondrian Lite** (3,2 MB, učitavaju se jednom i zatim ih preglednik čuva). Lite prima isti signal kao puni Mondrian, od punih i Lite postaja jednako, s četvrtinom računanja, pa stiže na običnim računalima i telefonima; pune težine od 15 MB radile su na brzom računalu samo oko tri puta brže od stvarnog vremena. Postaja za njega ne mora ništa instalirati.
+
+- **Pokretanje.** Pritisnite **MOND**, drugi od pet gumba uz naslov **Mode** (nakon **NORA**, i u skočnom prozoru **Modes**), ili odaberite **Mondrian** u popisu **Decoder**, nakon Nora v2. Na `/mobile` to je čip **MOND**. Način rada ispod frekvencije glasi **MOND** (USB, 150–2850 Hz).
+- **Ugađanje.** Ugodite frekvenciju postaje; dekoder pronalazi postaju do oko 200 Hz pomaka.
+- **Ploča** je prozor NORA-e, s naslovom *Mondrian*, s istim pokazivačima, omjerom signal/šum, pomakom i čutim pozivnim znakovima. Mondrian, NORA i RADE ne mogu dekodirati jedan drugoga: obje strane moraju koristiti isti način rada.
+- **NORA Map i prikaz na karti.** Popis **NORA Map** prikazuje i Mondrian postaje, a klik na jednu pokreće Mondrian. Uz uključeno **NORA map (hamdv.rfcake.com), receive only**, postaja se prikazuje i za slušatelje koji dekodiraju Mondrian, s načinom rada **MONDRIAN1**. Mondrian se nikad ne šalje FreeDV Reporteru.
 
 ---
 

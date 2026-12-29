@@ -563,38 +563,59 @@ def _receivers_toml():
         return {}
 
 
+def _own_main_conf():
+    """--config of THIS tree's running main spectrumserver, or None. Another
+    PhantomSDR installation on the same computer (a separate server listed in
+    receivers.toml) runs a spectrumserver too: only a config inside this tree
+    and not under instances/ is the main receiver's."""
+    if not HAS_PSUTIL:
+        return None
+    base = get_sdr_dir().resolve()
+    for proc in psutil.process_iter(["name", "cmdline"]):
+        try:
+            cmd = proc.info.get("cmdline") or []
+            if "spectrumserver" not in (proc.info.get("name") or "") or "--config" not in cmd:
+                continue
+            i = cmd.index("--config")
+            if i + 1 >= len(cmd):
+                continue
+            conf = Path(cmd[i + 1])
+            if not conf.is_absolute():
+                conf = Path(proc.cwd()) / conf
+            conf = conf.resolve()
+            if base not in conf.parents or conf.relative_to(base).parts[0] == "instances":
+                continue
+            return conf
+        except Exception:
+            continue
+    return None
+
+
 def _main_receiver_port():
     """(port, source) of the MAIN receiver's spectrumserver — the one public_port
     must name — or (None, None). Taken from the running spectrumserver's own
     --config (the copies of the receiver templates in the base dir all say 9001,
     so a file on disk cannot tell which one is live), else from the receivers.toml
     entry without an instance."""
-    if HAS_PSUTIL and tomllib is not None:
+    if tomllib is not None:
         try:
-            for proc in psutil.process_iter(["name", "cmdline"]):
-                cmd = proc.info.get("cmdline") or []
-                if "spectrumserver" not in (proc.info.get("name") or "") or "--config" not in cmd:
-                    continue
-                i = cmd.index("--config")
-                if i + 1 >= len(cmd):
-                    continue
-                conf = Path(cmd[i + 1])
-                if not conf.is_absolute():
-                    conf = get_sdr_dir() / conf
-                if "instances" in conf.parts:
-                    continue
+            conf = _own_main_conf()
+            if conf is not None:
                 with open(conf, "rb") as f:
                     port = tomllib.load(f).get("server", {}).get("port")
                 if port:
                     return int(port), conf.name + " [server] port (running receiver)"
         except Exception:
             pass
-    for r in _receivers_toml().get("receiver", []):
-        if not str(r.get("instance") or "").strip() and r.get("port"):
-            try:
-                return int(r["port"]), "receivers.toml (main receiver)"
-            except (TypeError, ValueError):
-                pass
+    # Not running: the receivers.toml entry without an instance on this
+    # computer, the default one first (a separate server has no instance too).
+    rt = [r for r in _receivers_toml().get("receiver", [])
+          if not str(r.get("instance") or "").strip() and r.get("port") and not _is_remote_host(_rx_host(r))]
+    for r in sorted(rt, key=lambda r: not r.get("default")):
+        try:
+            return int(r["port"]), "receivers.toml (main receiver)"
+        except (TypeError, ValueError):
+            pass
     return None, None
 
 
@@ -1699,7 +1720,7 @@ html[data-theme=light]{color-scheme:light;}
     <div class="sidebar-logo">
       <div class="icon">📡</div>
       <div class="title">PHANTOM<span style="color:var(--amber)">SDR</span></div>
-      <div class="sub">ADMIN v6.4.0</div>
+      <div class="sub">ADMIN v6.5.0</div>
     </div>
     <div class="nav-section">
       <div class="nav-label">MAIN</div>
@@ -1844,6 +1865,16 @@ html[data-theme=light]{color-scheme:light;}
               <div id="hl-rx" style="font-size:.75rem;line-height:1.7;">Loading...</div>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">RADE</div>
               <div id="hl-rade" style="font-size:.75rem;line-height:1.7;"></div>
+              <div id="hl-fdv" style="font-size:.75rem;line-height:1.7;margin-top:.2rem;">
+                <label style="cursor:pointer;" title="List this station on FreeDV Reporter (qso.freedv.org) as a receive-only station, under siteCallsign and siteGridSquare: one row per frequency where listeners run the RADE decoder (at most 4), with what they hear. Nothing about the listeners is reported.">
+                  <input type="checkbox" id="fdv-on" onchange="saveFdvReporter()" style="vertical-align:middle;"> FreeDV Reporter, receive only
+                </label>
+                <div id="fdv-status" role="status" aria-live="polite" style="color:var(--text3);font-size:.7rem;"></div>
+                <label style="cursor:pointer;display:inline-block;margin-top:.3rem;" title="List this station on the NORA map (hamdv.rfcake.com, by NORA V2's author) as a receive-only station, under siteCallsign and siteGridSquare: one row per frequency where listeners run the NORA V2 or Mondrian decoder (at most 4), with what they hear. The map is public and shows the callsign, locator, frequency and what is heard. Nothing about the listeners is reported. Separate from FreeDV Reporter: NORA and Mondrian are never sent there.">
+                  <input type="checkbox" id="nora-on" onchange="saveNoraReporter()" style="vertical-align:middle;"> NORA map (hamdv.rfcake.com), receive only
+                </label>
+                <div id="nora-status" role="status" aria-live="polite" style="color:var(--text3);font-size:.7rem;"></div>
+              </div>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">UPDATES <button class="btn btn-blue" style="padding:.15rem .55rem;font-size:.6rem;margin-left:.5rem;vertical-align:middle;" onclick="loadHealth(true)" title="Ask GitHub now instead of waiting for the daily check">↻ CHECK NOW</button></div>
               <div id="hl-upd" style="font-size:.75rem;line-height:1.7;"></div>
               <div id="upd-actions" role="group" aria-label="Update buttons" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;"></div>
@@ -3255,6 +3286,8 @@ async function loadHealth(check) {
     return '<span style="color:' + c + '">●</span> ' + escHtml(r.label) + ' — ' + txt + old;
   }).join('<br>');
   _radeOutdated = (d.rade || []).some(x => x.outdated);
+  loadFdvReporter();
+  loadNoraReporter();
   _renderUpdates(d.updates || {});
   const dot = document.getElementById('hl-dot');
   dot.style.background = allUp ? 'var(--ok)' : 'var(--red)';
@@ -4887,17 +4920,19 @@ async function loadReceiversPage() {
     if (r.changeable || r.settable) act += '<button class="btn btn-amber" onclick="rxShowChange(' + i + ')">✎ CHANGE SETTINGS</button>';
     // A receiver with the change form renames there; RENAME is for the others (HF direct sampling, main).
     if (r.renamable && !r.changeable && !r.settable) act += '<button class="btn" onclick="rxShowRename(' + i + ')">🏷 RENAME BUTTON</button>';
-    if (r.on_air) act += '<button class="btn btn-amber" id="rx-pw' + i + '" onclick="rxPower(' + i + ', ' + "'stop'" + ')">■ STOP</button>';
+    if (r.outside) {}  // a separate server: started and stopped in its own panel
+    else if (r.on_air) act += '<button class="btn btn-amber" id="rx-pw' + i + '" onclick="rxPower(' + i + ', ' + "'stop'" + ')">■ STOP</button>';
     else if (r.launcher) act += '<button class="btn btn-green" id="rx-pw' + i + '" onclick="rxPower(' + i + ', ' + "'start'" + ')">▶ START</button>';
     if (r.deletable) act += '<button class="btn btn-red" onclick="rxShowDelete(' + i + ')">🗑 DELETE</button>';
     act += '</div>';
-    if (!r.changeable && r.direct) act += '<div style="color:var(--text3);">direct sampling — covers 0–' + _mhz(r.high) + ' MHz, no band to change</div>';
+    if (r.outside) act += '<div style="color:var(--text3);">' + _esc(r.note) + (r.on_air && !r.span ? ' Its band could not be read (site_information.json).' : '') + '</div>';
+    else if (!r.changeable && r.direct) act += '<div style="color:var(--text3);">direct sampling — covers 0–' + _mhz(r.high) + ' MHz, no band to change</div>';
     else if (!r.changeable && !r.instance) act += '<div style="color:var(--text3);">main receiver — change its band in a terminal: <code>bash configure-station.sh</code></div>';
     h += '<tr><td>' + _esc(r.name) + '</td><td>' + _esc(r.id) + '</td><td>' + _esc(r.hardware) + (r.gain ? '<br><span style="color:var(--text3);">gain ' +
          (r.gain.kind === 'rx888' ? r.gain.gain + ' ' + r.gain.mode + (r.gain.pga ? ' +PGA' : '') + (r.gain.att ? ', att ' + r.gain.att : '')
                                   : (r.gain.gain === 'auto' ? 'auto' : r.gain.gain + ' dB')) + '</span>' : '') + '</td>' +
-         '<td>' + _mhz(r.low) + ' – ' + _mhz(r.high) + ' MHz' + (r.direct ? '' : '<br><span style="color:var(--text3);">centre ' + _mhz(r.tune || r.frequency) + '</span>') + '</td>' +
-         '<td>' + _rate(r.span) + '</td><td>' + (r.default_frequency ? _mhz(r.default_frequency) + ' MHz ' + _esc(r.modulation) + (r.default_volume !== null && r.default_volume !== undefined ? ' · ' + r.default_volume + ' %' : '') : '') + '</td>' +
+         '<td>' + (r.outside && !r.span ? '?' : _mhz(r.low) + ' – ' + _mhz(r.high) + ' MHz') + (r.direct || r.outside ? '' : '<br><span style="color:var(--text3);">centre ' + _mhz(r.tune || r.frequency) + '</span>') + '</td>' +
+         '<td>' + (r.span ? _rate(r.span) : '?') + '</td><td>' + (r.default_frequency ? _mhz(r.default_frequency) + ' MHz ' + _esc(r.modulation) + (r.default_volume !== null && r.default_volume !== undefined ? ' · ' + r.default_volume + ' %' : '') : '') + '</td>' +
          '<td style="color:' + (r.on_air ? 'var(--green)' : 'var(--red)') + ';">' + (r.on_air ? '● on air' : '● off') + '</td><td>' + act + '</td></tr>';
   });
   tb.innerHTML = h + '</tbody>';
@@ -6133,6 +6168,114 @@ async function saveIdleLimit() {
   }
 }
 
+// FreeDV Reporter, receive only (fdv_reporter.py in the RADE helper)
+function _fdvShow(d) {
+  var box = document.getElementById('fdv-on');
+  var st = document.getElementById('fdv-status');
+  if (!box || !st || !d) return;
+  box.checked = !!d.enabled;
+  st.style.color = 'var(--text3)';
+  if (!d.enabled) { st.textContent = 'off'; return; }
+  if (!d.callsign || !d.locator) {
+    st.style.color = 'var(--amber)';
+    st.textContent = 'set siteCallsign (or siteSysop) and siteGridSquare in site_information.json first';
+    return;
+  }
+  var h = d.helper || null;
+  if (!h) {
+    st.style.color = 'var(--amber)';
+    st.textContent = 'on as ' + d.callsign + ' - the RADE helper has not answered yet (restart the receiver once, with this update)';
+    return;
+  }
+  if (h.refused) {
+    st.style.color = 'var(--red)';
+    st.textContent = 'qso.freedv.org refused to list ' + d.callsign + ' ' + d.locator;
+    return;
+  }
+  var rows = (h.rows || []).filter(function (r) { return r.listed; });
+  if (!rows.length) { st.textContent = 'on as ' + d.callsign + ' ' + d.locator + ' - listed while listeners decode RADE'; return; }
+  st.textContent = 'listed as ' + d.callsign + ' on ' + rows.map(function (r) {
+    return (r.freq / 1e6).toFixed(4) + ' MHz (' + r.listeners + (r.listeners === 1 ? ' listener' : ' listeners') + (r.synced ? ', in sync' : '') + ')';
+  }).join(', ');
+}
+// NORA map, receive only (nora_reporter.py in the RADE helper)
+function _noraShow(d) {
+  var box = document.getElementById('nora-on');
+  var st = document.getElementById('nora-status');
+  if (!box || !st || !d) return;
+  box.checked = !!d.enabled;
+  st.style.color = 'var(--text3)';
+  if (!d.enabled) { st.textContent = 'off'; return; }
+  if (!d.callsign || !d.locator) {
+    st.style.color = 'var(--amber)';
+    st.textContent = 'set siteCallsign (or siteSysop) and siteGridSquare in site_information.json first';
+    return;
+  }
+  var h = d.helper || null;
+  if (!h) {
+    st.style.color = 'var(--amber)';
+    st.textContent = 'on as ' + d.callsign + ' - the RADE helper has not answered yet (restart the receiver once, with this update)';
+    return;
+  }
+  if (h.refused) {
+    st.style.color = 'var(--red)';
+    st.textContent = 'hamdv.rfcake.com refused to list ' + d.callsign + ' ' + d.locator;
+    return;
+  }
+  var rows = (h.rows || []).filter(function (r) { return r.listed; });
+  if (!rows.length) { st.textContent = 'on as ' + d.callsign + ' ' + d.locator + ' - listed while listeners decode NORA V2 or Mondrian'; return; }
+  st.textContent = 'listed as ' + d.callsign + ' on ' + rows.map(function (r) {
+    return (r.freq / 1e6).toFixed(4) + ' MHz (' + r.listeners + (r.listeners === 1 ? ' listener' : ' listeners') + (r.synced ? ', in sync' : '') + ')';
+  }).join(', ');
+}
+async function loadNoraReporter() {
+  try {
+    var r = await fetch('/admin/api/nora-reporter', {cache: 'no-store'});
+    _noraShow(await r.json());
+  } catch (e) {}
+}
+async function saveNoraReporter() {
+  var box = document.getElementById('nora-on');
+  if (!box) return;
+  try {
+    var r = await fetch('/admin/api/nora-reporter', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({enabled: box.checked})
+    });
+    var d = await r.json();
+    _noraShow(d);
+    if (d.ok !== false && typeof toast === 'function')
+      toast(d.enabled ? 'NORA map on (receive only)' : 'NORA map off', 'ok');
+  } catch (e) {
+    var st = document.getElementById('nora-status');
+    if (st) { st.style.color = 'var(--red)'; st.textContent = 'save failed'; }
+  }
+}
+
+async function loadFdvReporter() {
+  try {
+    var r = await fetch('/admin/api/freedv-reporter', {cache: 'no-store'});
+    _fdvShow(await r.json());
+  } catch (e) {}
+}
+async function saveFdvReporter() {
+  var box = document.getElementById('fdv-on');
+  if (!box) return;
+  try {
+    var r = await fetch('/admin/api/freedv-reporter', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({enabled: box.checked})
+    });
+    var d = await r.json();
+    _fdvShow(d);
+    if (d.ok !== false && typeof toast === 'function')
+      toast(d.enabled ? 'FreeDV Reporter on (receive only)' : 'FreeDV Reporter off', 'ok');
+  } catch (e) {
+    var st = document.getElementById('fdv-status');
+    if (st) { st.style.color = 'var(--red)'; st.textContent = 'save failed'; }
+  }
+}
+
 async function loadBans() {
   var card = document.getElementById('bans-card');
   var tbody = document.getElementById('bans-tbody');
@@ -7145,36 +7288,38 @@ def _receivers_info():
         for r in rt:
             entries.append({"id": str(r.get("id", "")), "name": str(r.get("name") or r.get("id") or ""),
                             "port": int(r.get("port") or 0), "launcher": str(r.get("launcher") or ""),
-                            "instance": str(r.get("instance") or "").strip(),
+                            "instance": str(r.get("instance") or "").strip(), "host": _rx_host(r),
                             "default": bool(r.get("default")), "in_toml": True})
     else:
         port, _ = _main_receiver_port()
         cfg = load_admin_config()
         entries.append({"id": "main", "name": "Main receiver", "port": port or int(cfg.get("public_port", PUBLIC_PORT)),
-                        "launcher": "", "instance": "", "default": True, "in_toml": False})
+                        "launcher": "", "instance": "", "host": "127.0.0.1", "default": True, "in_toml": False})
     sc = _station_conf() or {}
     on_air = {r["port"]: r for r in _receiver_list()}
     base = get_sdr_dir()
+    # Which entry without an instance is this tree's main receiver. Any other
+    # one (on another computer, or a second entry with no instance) is a
+    # separate PhantomSDR server with its own admin panel: this panel shows
+    # it, but cannot start, stop or change it, and reads none of its files.
+    main_port, _ = _main_receiver_port()
+    main_id = None
+    for e in sorted(entries, key=lambda e: (e["port"] != main_port, not e["default"])):
+        if not e["instance"] and not _is_remote_host(e["host"]):
+            main_id = e["id"]
+            break
     out = []
     for e in entries:
         inst = e["instance"]
+        if not inst and e["id"] != main_id:
+            out.append(_outside_receiver_info(e, len(entries)))
+            continue
         launcher = e["launcher"] or sc.get("STATION_LAUNCHER", "")
         if inst:
             conf = base / "instances" / inst / "config.toml"
         else:
-            conf = None
             # The running main receiver names its config; else its launcher's CONFIG=.
-            if HAS_PSUTIL:
-                try:
-                    for proc in psutil.process_iter(["name", "cmdline"]):
-                        cmd = proc.info.get("cmdline") or []
-                        if "spectrumserver" in (proc.info.get("name") or "") and "--config" in cmd:
-                            c = Path(cmd[cmd.index("--config") + 1])
-                            if "instances" not in c.parts:
-                                conf = c
-                                break
-                except Exception:
-                    pass
+            conf = _own_main_conf()
             if conf is None and launcher and (base / launcher).exists():
                 m = re.search(r'^CONFIG="\$PHANTOMDIR/([^"]+)"', read_file_safe(base / launcher), re.M)
                 if m:
@@ -7208,7 +7353,8 @@ def _receivers_info():
                         activity=str(v.get(("activity", "enabled"), "true")).strip().lower() != "false",
                         direct=bool(real), low=max(lo, 0), high=hi, span=hi - max(lo, 0),
                         fft_size=int(v.get(("input", "fft_size"), 0) or 0),
-                        on_air=bool(st.get("pid")), uptime_s=st.get("uptime_s"),
+                        on_air=bool(st.get("pid") or st.get("listening")), uptime_s=st.get("uptime_s"),
+                        outside=False,
                         changeable=bool(inst) and not real and launcher in _RX_HW and bool(hw.get("rates")),
                         renamable=e["in_toml"],
                         gain=_gain_read({"launcher": launcher, "instance": inst}),
@@ -7218,6 +7364,40 @@ def _receivers_info():
                         rates=hw.get("rates", []), ranges=hw.get("ranges", []), note=hw.get("note", ""),
                         modes=_RX_MODES))
     return out
+
+
+def _outside_receiver_info(e, n_entries):
+    """A receivers.toml entry that is a separate PhantomSDR server (its own
+    installation, here or on another computer): on air when its port answers,
+    band from its own site_information.json. Only renaming its button and
+    taking it out of receivers.toml are done here; the rest in its own panel."""
+    import urllib.request
+    host, port = e["host"], e["port"]
+    up, site = False, {}
+    try:
+        with _socket.create_connection((host, port), timeout=1.5):
+            up = True
+    except Exception:
+        pass
+    if up:
+        try:
+            with urllib.request.urlopen("http://%s:%d/site_information.json" % (host, port), timeout=3) as r:
+                site = json.loads(r.read().decode("utf-8", "replace")) or {}
+        except Exception:
+            site = {}
+    try:
+        lo = max(int(float(site.get("siteSDRBaseFrequency") or 0)), 0)
+        span = max(int(float(site.get("siteSDRBandwidth") or 0)), 0)
+    except (TypeError, ValueError):
+        lo = span = 0
+    where = "another computer (%s)" % host if _is_remote_host(host) else "a separate installation on this computer"
+    return dict(e, hardware="separate PhantomSDR server", config="", sps=span, frequency=lo + span // 2,
+                tune=None, default_frequency=0, modulation="", default_volume=None, iq=None,
+                activity=None, direct=False, low=lo, high=lo + span, span=span, fft_size=0,
+                on_air=up, uptime_s=None, outside=True, gain=None,
+                changeable=False, renamable=e["in_toml"], settable=False, deletable=False,
+                rates=[], ranges=[], modes=_RX_MODES,
+                note="Separate PhantomSDR server on %s, managed in its own admin panel." % where)
 
 
 @app.route("/admin/api/receivers-info")
@@ -7523,6 +7703,9 @@ def api_receivers_power():
     rx = next((r for r in _receivers_info() if r["id"] == rid), None)
     if not rx:
         return jsonify({"ok": False, "msg": "no receiver " + rid})
+    if rx.get("outside"):
+        return jsonify({"ok": False, "msg": rid + " is a separate PhantomSDR server: start or stop it "
+                        "in its own admin panel"})
     inst = rx["instance"] or "main"
     if not re.fullmatch(r"[A-Za-z0-9_-]+", inst):
         return jsonify({"ok": False, "msg": "odd instance name " + inst})
@@ -9689,6 +9872,68 @@ def api_idle_limit():
         minutes = live[0] if live else 0
     return jsonify({"ok": True, "min": minutes, "receivers": rx})
 
+# FreeDV Reporter, receive only: fdv_reporter.py inside the RADE helper reads
+# admin_config.json "freedv_reporter" (within a second, no restart) and writes
+# what it lists to FDV_STATUS_FILE.
+FDV_STATUS_FILE = Path(os.environ.get("FREEDV_REPORTER_STATUS", "/tmp/phantomsdr_freedv_reporter.json"))
+
+def _fdv_state():
+    cfg = load_admin_config()
+    on = bool(cfg.get("freedv_reporter", False))
+    call, grid = "", ""
+    try:
+        si = json.loads(read_file_safe(BASE_DIR / "frontend" / "site_information.json") or "{}")
+        call = str(si.get("siteCallsign") or "").strip().upper()
+        if not call:
+            m = re.search(r"(?:^|[^A-Z0-9/])((?:[A-Z0-9]{1,4}/)?[A-Z0-9]{0,3}[0-9][A-Z0-9]{0,3}[A-Z](?:/[A-Z0-9]{1,4})?)(?![A-Z0-9/])",
+                          str(si.get("siteSysop") or ""), re.I)
+            call = m.group(1).upper() if m else ""
+        grid = str(si.get("siteGridSquare") or "").strip()[:6]
+    except Exception:
+        pass
+    helper = None
+    try:
+        st = json.loads(FDV_STATUS_FILE.read_text())
+        if time.time() - float(st.get("updated", 0)) < 60:
+            helper = st
+    except Exception:
+        pass
+    return {"ok": True, "enabled": on, "callsign": call, "locator": grid, "helper": helper}
+
+# The NORA map (hamdv.rfcake.com), receive only: nora_reporter.py, the same
+# way — admin_config.json "nora_reporter", status in NORA_STATUS_FILE.
+NORA_STATUS_FILE = Path(os.environ.get("NORA_REPORTER_STATUS", "/tmp/phantomsdr_nora_reporter.json"))
+
+@app.route("/admin/api/nora-reporter", methods=["GET", "POST"])
+@login_required
+def api_nora_reporter():
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        cfg = load_admin_config()
+        cfg["nora_reporter"] = bool(data.get("enabled"))
+        save_admin_config(cfg)
+    st = _fdv_state()
+    st["enabled"] = bool(load_admin_config().get("nora_reporter", False))
+    helper = None
+    try:
+        h = json.loads(NORA_STATUS_FILE.read_text())
+        if time.time() - float(h.get("updated", 0)) < 60:
+            helper = h
+    except Exception:
+        pass
+    st["helper"] = helper
+    return jsonify(st)
+
+@app.route("/admin/api/freedv-reporter", methods=["GET", "POST"])
+@login_required
+def api_freedv_reporter():
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        cfg = load_admin_config()
+        cfg["freedv_reporter"] = bool(data.get("enabled"))
+        save_admin_config(cfg)
+    return jsonify(_fdv_state())
+
 def start_ban_keeper():
     threading.Thread(target=_ban_keeper, name="ban-keeper", daemon=True).start()
 
@@ -10076,12 +10321,16 @@ def _receiver_labels():
 def _receiver_list():
     """[{label, port, pid, folder, uptime_s}] — pid None when nothing listens."""
     labels, folders = _receiver_labels()
-    listen = {}
+    # A port can listen with no PID to see: the process belongs to another
+    # Linux user (a separate PhantomSDR installation run by that user).
+    listen, listening = {}, set()
     if HAS_PSUTIL:
         try:
             for c in psutil.net_connections(kind="tcp"):
-                if c.status == psutil.CONN_LISTEN and c.pid and c.laddr:
-                    listen.setdefault(c.laddr.port, c.pid)
+                if c.status == psutil.CONN_LISTEN and c.laddr:
+                    listening.add(c.laddr.port)
+                    if c.pid:
+                        listen.setdefault(c.laddr.port, c.pid)
         except Exception:
             pass
     out = []
@@ -10095,7 +10344,7 @@ def _receiver_list():
             except Exception:
                 pid = None
         out.append({"label": labels.get(port) or "port %d" % port, "port": port,
-                    "pid": pid, "folder": str(folder), "uptime_s": up})
+                    "pid": pid, "listening": port in listening, "folder": str(folder), "uptime_s": up})
     return out
 
 
@@ -10694,7 +10943,7 @@ def _alert_monitor():
             receivers = _receiver_list()
             for r in receivers:
                 port, label = r["port"], r["label"]
-                up = bool(r["pid"]) and _receiver_answers(port)
+                up = bool(r["pid"] or r["listening"]) and _receiver_answers(port)
                 st = state.setdefault(port, {"up": up, "pid": r["pid"], "fails": 0, "down": False})
                 if up:
                     if st["down"] and not first:
@@ -11069,7 +11318,7 @@ def api_health():
     rx, receivers = [], _receiver_list()
     for r in receivers:
         rx.append({"label": r["label"], "port": r["port"], "pid": r["pid"],
-                   "uptime_s": r["uptime_s"], "up": bool(r["pid"]) and _receiver_answers(r["port"])})
+                   "uptime_s": r["uptime_s"], "up": bool(r["pid"] or r["listening"]) and _receiver_answers(r["port"])})
     newest = None
     for label, f in _crash_files(receivers):
         try:
@@ -11108,6 +11357,7 @@ _QUIET_PATHS = ("/admin/api/status", "/admin/api/thermal", "/admin/api/logs",
                 # every open listener page polls these every few seconds; who
                 # listened is in the /audio and /waterfall lines and logs/users_*.jsonl
                 "/users", "/wf-message.json", "/receivers.json", "/api/dxspots", "/activity.json",
+                "/nora-map.json", "/nora-reporter.json",
                 "/logo.jpg", "/favicon.ico", "/stats/api/system-stats",
                 # websdr.org's registration check, every 10 s while listed
                 "/~~orgstatus")

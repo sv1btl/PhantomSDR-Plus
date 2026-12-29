@@ -220,7 +220,7 @@ export function createScanner(ctx) {
     const m = String(mode == null ? ctx.getMode() : mode || "").toUpperCase();
     if (m === "CW" || m === "CW-L")
       return { stepHz: STEP_CW_HZ, anchorHz: 0 };
-    if (m === "USB" || m === "LSB" || m === "RADEU" || m === "RADEL" || m === "RADE2")
+    if (m === "USB" || m === "LSB" || m === "RADEU" || m === "RADEL" || m === "RADE2" || m === "NORA2" || m === "MOND")
       return { stepHz: STEP_SSB_HZ, anchorHz: 0 };
     if (m === "AM" || m === "QUAM" || m === "SAM") {
       if (hz >= LW_LO_HZ && hz <= LW_HI_HZ)

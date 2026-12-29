@@ -2,6 +2,7 @@
   // Native FreeDV Reporter list — replaces the qso.freedv.org <iframe>.
   // Data comes live from the shared Socket.IO store in freedv-reporter.js.
   import { reporter, sortStations } from "./freedv-reporter.js";
+  import { siteCallsign } from "../siteInfo.js";
 
   // dialHz: where the receiver is tuned; only the stations on that amateur
   // band are listed (all of them outside the bands). onTune(hz, station): QSY
@@ -16,15 +17,31 @@
   $: dialBand = band(dialHz);
   $: sorted = sortStations(
     $reporter.stations.filter((s) => !dialBand || band(s.freq) === dialBand),
+    isThisRx, // this receiver's own rows first, before the transmitting ones
   );
   $: connected = $reporter.connected;
   $: count = sorted.length;
+
+  // This receiver's own rows (fdv_reporter.py lists the station as
+  // siteCallsign, receive only, software "PhantomSDR-Plus x.y.z"); the
+  // software check keeps the sysop's own radio, same callsign, unmarked.
+  function isThisRx(s) {
+    return !!siteCallsign && s.callsign === siteCallsign && s.rxOnly &&
+      /^PhantomSDR-Plus\b/.test(s.version || "");
+  }
 
   // On the press, not the click: the list re-renders on every reporter
   // update, and a press + release split by one was lost as a click.
   function tune(ev, s) {
     if (ev.button !== 0 || !s.freq || !onTune) return;
     ev.preventDefault();
+    onTune(s.freq, s);
+  }
+
+  // Enter, Space or a screen reader's double tap: a click with no mouse
+  // press before it (detail 0) tunes too; a mouse click was done on mousedown.
+  function tuneKey(ev, s) {
+    if (ev.detail !== 0 || !s.freq || !onTune) return;
     onTune(s.freq, s);
   }
 
@@ -75,26 +92,30 @@
   </div>
 
   <div class="fdv-scroll">
-    <table class="fdv-table">
+    <table class="fdv-table" aria-label="FreeDV Reporter stations">
       <thead>
         <tr>
-          <th>Callsign</th>
-          <th>Locator</th>
-          <th>Freq</th>
-          <th>Status</th>
-          <th>Message</th>
-          <th>TX Mode</th>
-          <th>Last TX</th>
-          <th>RX Callsign</th>
-          <th>RX Mode</th>
-          <th>SNR</th>
-          <th>Updated</th>
+          <th scope="col">Callsign</th>
+          <th scope="col">Locator</th>
+          <th scope="col">Freq</th>
+          <th scope="col">Status</th>
+          <th scope="col">Message</th>
+          <th scope="col">TX Mode</th>
+          <th scope="col">Last TX</th>
+          <th scope="col">RX Callsign</th>
+          <th scope="col">RX Mode</th>
+          <th scope="col">SNR</th>
+          <th scope="col">Updated</th>
         </tr>
       </thead>
       <tbody>
         {#each sorted as s (s.sid)}
-          <tr class:tx={s.status === "Transmitting"}>
-            <td class="call">{s.callsign}</td>
+          <tr class:tx={s.status === "Transmitting"} class:me={isThisRx(s)}>
+            <td class="call">{s.callsign}{#if isThisRx(s)}<span
+                  class="me-tag"
+                  title="This receiver, listed on FreeDV Reporter while listeners run the RADE decoder"
+                  ><span aria-hidden="true">this receiver</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;">, this receiver</span></span
+                >{/if}</td>
             <td class="mono">{dash(s.grid)}</td>
             <td class="mono">
               {#if s.freq != null}
@@ -102,7 +123,9 @@
                   type="button"
                   class="qsy"
                   title="Tune to {freqMHz(s.freq)} MHz{s.sideband ? ' ' + s.sideband : ''}"
+                  aria-label="Tune to {freqMHz(s.freq)} megahertz{s.sideband ? ' ' + s.sideband : ''}, {s.callsign || 'unknown station'}"
                   on:mousedown={(ev) => tune(ev, s)}
+                  on:click={(ev) => tuneKey(ev, s)}
                   >{freqMHz(s.freq)}<span class="unit"> MHz</span></button
                 >{#if s.sideband}<span
                     class="sb"
@@ -110,7 +133,7 @@
                     >{s.sideband}</span
                   >{/if}{#if Math.abs(s.freq - dialHz) <= ONFREQ_HZ}<span
                     class="onfreq"
-                    title="Tuned here"> ●</span
+                    title="Tuned here"><span aria-hidden="true"> ●</span><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;">, tuned here</span></span
                   >{/if}
               {:else}--{/if}
               {#if !dialBand && band(s.freq)}<span class="band">{band(s.freq)}</span>{/if}
@@ -217,6 +240,20 @@
     bottom: 0;
     overflow: auto;
   }
+  /* The list stays dark in the light theme too: its scroll bars stay light
+     on dark (the light theme's dark-grey ones could not be seen). */
+  :global(html[data-theme="light"]) .fdv-scroll {
+    scrollbar-color: rgba(255, 255, 255, 0.4) rgba(255, 255, 255, 0.08);
+  }
+  :global(html[data-theme="light"]) .fdv-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  :global(html[data-theme="light"]) .fdv-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.4);
+    border-radius: 5px;
+  }
   .fdv-table {
     width: 100%;
     border-collapse: collapse;
@@ -244,6 +281,23 @@
   }
   .fdv-table tbody tr.tx:hover {
     background: rgba(34, 197, 94, 0.2);
+  }
+  /* This receiver's own rows: a sky-blue tint and edge. */
+  .fdv-table tbody tr.me {
+    background: rgba(56, 189, 248, 0.14);
+    box-shadow: inset 3px 0 0 #38bdf8;
+  }
+  .fdv-table tbody tr.me:hover {
+    background: rgba(56, 189, 248, 0.22);
+  }
+  .me-tag {
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 3px;
+    background: #0c4a6e;
+    color: #7dd3fc;
+    font-size: 0.85em;
+    font-weight: 500;
   }
   .mono {
     font-variant-numeric: tabular-nums;

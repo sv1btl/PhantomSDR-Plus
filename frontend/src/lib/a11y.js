@@ -285,6 +285,7 @@ export const A11Y_SHORTCUTS = [
   ["Alt + Shift + S", "say signal strength, SNR and the held peak"],
   ["Alt + Shift + R", "read decoder text aloud on/off"],
   ["Alt + Shift + C", "read new chat messages aloud on/off"],
+  ["Alt + Shift + D", "open the Disconnect and Sleep timer menu"],
   ["Alt + Shift + H", "say these screen-reader shortcuts"],
 ];
 
@@ -317,7 +318,8 @@ export function describeSignal(dbm, frequencyHz) {
 export function handleA11yKey(e, ctx) {
   if (!e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return false;
   const c = e.code;
-  if (!/^Key[FSRCH]$/.test(c)) return false;
+  if (!/^Key[FSRCHD]$/.test(c)) return false;
+  if (c === "KeyD" && typeof ctx.onLeaveMenu !== "function") return false;
   e.preventDefault();
   e.stopPropagation();
   const st = ctx.get();
@@ -331,6 +333,7 @@ export function handleA11yKey(e, ctx) {
     announce(parts.join(", ") || "No signal reading", { urgent: true });
   } else if (c === "KeyR") toggleReading("decoder");
   else if (c === "KeyC") toggleReading("chat");
+  else if (c === "KeyD") ctx.onLeaveMenu();
   else if (c === "KeyH")
     announce(A11Y_SHORTCUTS.map(([k, d]) => `${k}: ${d}`).join(". "), { urgent: true });
   return true;

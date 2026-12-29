@@ -126,14 +126,31 @@ OpusAudioEncoder::OpusAudioEncoder(websocketpp::connection_hdl hdl,
     // Pre-allocate the reusable encode buffer (avoids a heap alloc every 20 ms)
     frame_buf.resize(frame_size * opus_channels);
 
-    // Bitrate: 192 kbps for stereo (C-QUAM; 128 until 2026-12-24, 6-10 dB more
+    // Bitrate for stereo (C-QUAM; 128 until 2026-12-24, 6-10 dB more
     // coding error on 1350 kHz), 80 kbps for mono
-    int bitrate = (opus_channels == 2) ? 192000 : 80000;
+    // 320 kbps since 2026-12-27: on a 1350 kHz capture the coding error at
+    // 192k was only ~28 dB under L-R and ~37 dB under L+R; 320k lowers it by
+    // ~13 / ~7 dB, and more than 320k gains nothing.
+    int bitrate = (opus_channels == 2) ? 320000 : 80000;
     err = opus_encoder_ctl(encoder, OPUS_SET_BITRATE(bitrate));
     if (err != OPUS_OK) {
         std::cerr << "OpusAudioEncoder: failed to set bitrate, err=" << err << "\n";
     }
-    
+
+    // Stereo Opus is C-QUAM, i.e. music: tell the encoder so, and give it the
+    // best settings for music -- highest complexity, unconstrained VBR (bits
+    // go where the music needs them, the average stays at the bitrate) and a
+    // 24-bit input depth (the server encodes float). Offline on a 1350 kHz
+    // capture (2026-12-27) the coding error at 192 kbit/s fell by 0.3-0.9 dB;
+    // the encoder already picked CELT, its music coder.
+    if (opus_channels == 2) {
+        opus_encoder_ctl(encoder, OPUS_SET_SIGNAL(OPUS_SIGNAL_MUSIC));
+        opus_encoder_ctl(encoder, OPUS_SET_COMPLEXITY(10));
+        opus_encoder_ctl(encoder, OPUS_SET_VBR(1));
+        opus_encoder_ctl(encoder, OPUS_SET_VBR_CONSTRAINT(0));
+        opus_encoder_ctl(encoder, OPUS_SET_LSB_DEPTH(24));
+    }
+
     // Initialization message commented out - uncomment to debug
     /*
     std::cout << "OpusAudioEncoder initialized: " 

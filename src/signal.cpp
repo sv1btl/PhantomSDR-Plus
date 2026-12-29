@@ -383,12 +383,58 @@ struct SAM_PLL {
             sum  = notch(notch(sum, cq_ns1, cq_ns2), cq_ns3, cq_ns4);
         }
 
+        // High blend (2026-12-27): above ~3.7 kHz the L-R of 1350 kHz is mostly
+        // noise (L/R coherence 0.21 at 4-4.5 kHz against ~0.5 below 3 kHz), and
+        // the sysop heard the treble blurred. A linear-phase low-pass on L-R,
+        // with L+R delayed by the same 31 samples, plays the top octave in mono
+        // and leaves the stereo below 3 kHz as it was.
+        {
+            cq_hb_s[cq_hb_i] = diff;
+            cq_hb_m[cq_hb_i] = sum;
+            float d = 0.0f;
+            int j = cq_hb_i;
+            for (int k = 0; k < CQ_HB_TAPS; k++) {
+                d += cq_hb_h[k] * cq_hb_s[j];
+                j = (j == 0) ? CQ_HB_TAPS - 1 : j - 1;
+            }
+            int jm = cq_hb_i - CQ_HB_TAPS / 2;
+            if (jm < 0) jm += CQ_HB_TAPS;
+            sum  = cq_hb_m[jm];
+            diff = d;
+            cq_hb_i = (cq_hb_i + 1 == CQ_HB_TAPS) ? 0 : cq_hb_i + 1;
+        }
+
         float L = 0.5f * (sum + diff);
         float R = 0.5f * (sum - diff);
 
         // Use separate DC blockers for each channel
         outL = dcblock_L(L);
         outR = dcblock_R(R);
+    }
+
+    // High-blend filter state (see the end of step_cquam).
+    static constexpr int CQ_HB_TAPS = 63;
+    float cq_hb_h[CQ_HB_TAPS] = {};
+    float cq_hb_s[CQ_HB_TAPS] = {};
+    float cq_hb_m[CQ_HB_TAPS] = {};
+    int   cq_hb_i = 0;
+    inline void setup_cquam_hb() {
+        // Blackman-windowed sinc, cut-off 3.7 kHz, unity gain at DC:
+        // 0 dB to 3.0 kHz, -0.4 dB at 3.4, -6 dB at 3.7, -27 dB at 4.0 and
+        // below -80 dB from 4.4 kHz (checked on the 1350 kHz capture).
+        const double fc = 3700.0 / fs;
+        const int M = CQ_HB_TAPS - 1;
+        double sumh = 0.0, h[CQ_HB_TAPS];
+        for (int n = 0; n <= M; n++) {
+            const double x = n - M / 2.0;
+            const double sinc = (x == 0.0) ? 2.0 * fc : std::sin(2.0 * M_PI * fc * x) / (M_PI * x);
+            const double w = 0.42 - 0.5 * std::cos(2.0 * M_PI * n / M) + 0.08 * std::cos(4.0 * M_PI * n / M);
+            h[n] = sinc * w;
+            sumh += h[n];
+        }
+        for (int n = 0; n <= M; n++) cq_hb_h[n] = (float)(h[n] / sumh);
+        for (int n = 0; n < CQ_HB_TAPS; n++) cq_hb_s[n] = cq_hb_m[n] = 0.0f;
+        cq_hb_i = 0;
     }
 
     // C-QUAM decoder B + blend state (see step_cquam).
@@ -421,6 +467,7 @@ struct SAM_PLL {
     float  cq_nd3 = 0.0f, cq_nd4 = 0.0f, cq_ns3 = 0.0f, cq_ns4 = 0.0f;
 
     inline void setup_cquam_b() {
+        setup_cquam_hb();
         const double wn = 2.0 * M_PI * 4.0 / fs;
         cq_kp = 2.0 * 0.707 * wn;
         cq_ki = wn * wn;

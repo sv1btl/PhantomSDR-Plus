@@ -6,7 +6,7 @@
 
 This document covers the complete integration of RADE v1 receive support into PhantomSDR-Plus, implemented as a Python sidecar (`rade_helper.py`) that bridges the browser to the `radae_rxe.py` + `lpcnet_demo` decode pipeline.
 
-It also decodes **RADE V2**, the new waveform of FreeDV 3.0, with the **RADE-v2U** button — see [RADE V2 — RADE2](#rade-v2--rade2).
+It also decodes **RADE V2**, the new waveform of FreeDV 3.0, with the **RADE2** button — see [RADE V2 — RADE2](#rade-v2--rade2).
 
 ## Installing it — the short way
 
@@ -32,6 +32,9 @@ That is the whole installation. The script installs the system packages through 
 6. [Sidecar control](#sidecar-control)
 7. [Port 9012](#port-9012)
 8. [Using RADE in the Browser](#using-rade-in-the-browser)
+   - [FreeDV Reporter, receive only](#freedv-reporter-receive-only)
+   - [NORA V2](#nora-v2)
+   - [Mondrian](#mondrian)
 9. [Verification and Debugging](#verification-and-debugging)
 10. [Environment Variables](#environment-variables)
 11. [Troubleshooting](#troubleshooting)
@@ -115,8 +118,8 @@ RADE v1 is always transmitted over SSB. FreeDV works RADE on **USB on every band
 
 | Button | Version | Sideband | Filter |
 |---|---|---|---|
-| **RADE-v2U** (RADE2) | RADE V2 | USB on every band | 1040–1930 Hz |
-| **RADE-v1L** / **RADE-v1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
+| **RADE2** | RADE V2 | USB on every band | 1040–1930 Hz |
+| **RADE1L** / **RADE1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
 
 V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and its own `lpcnet_demo`), built in its own folder `~/rade_c`, so the V1 installation in `~/radae` is never touched. `./install_rade.sh` clones and builds it (step "rade_c (RADE V2)"); if that step fails it only warns, and RADE V1 is installed anyway. `rade_helper.py` uses rade_c from the next RADE2 connection — no restart is needed — and without it RADE2 tells the listener "RADE V2 is not installed on this station yet". A V2 decode costs about 1 % of one CPU core per listener (V1: about 70–80 %).
 
@@ -127,7 +130,7 @@ V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and
 - Below about **−2 dB SNR** V2's audio is muted and the panel says "Searching for signal…" — unless the last 2 seconds look like real V2 (the decoder sees its signal most of the time and its frequency estimate stays steady); then it plays down to about **−6 dB**. On busy LSB phone frequencies heard on USB (40 m) V2 can lock onto ordinary voices and play garbled sound; those never look steady, so they stay muted. `RADE_V2_MIN_SNR` and `RADE_V2_WEAK_SNR` set the two levels.
 - Between overs the panel goes back to "Searching for signal…".
 
-**To bring the decoder up to date**, run `./update_rade.sh` — or press **⬆ UPDATE RADE V2 DECODER** on the admin panel's Dashboard — and new RADE2 connections then use the new build. It fetches and builds FreeDV's latest rade_c, keeps the decoder that was working (and puts it back if the new one does not build), and rebuilds the web page; the server is not rebuilt and no receiver is restarted. `./update_rade.sh --revert` (or **↩ PREVIOUS RADE V2 DECODER**) goes back to the decoder the last update replaced. The same update brings in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off.
+**To bring the decoder up to date**, run `./update_rade.sh` — or press **⬆ UPDATE RADE V2 DECODER** on the admin panel's Dashboard — and new RADE2 connections then use the new build. It fetches and builds FreeDV's latest rade_c, keeps the decoder that was working (and puts it back if the new one does not build), and rebuilds the web page; the server is not rebuilt and no receiver is restarted. `./update_rade.sh --revert` (or **↩ PREVIOUS RADE V2 DECODER**) goes back to the decoder the last update replaced. The same update brings in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off. `install_rade.sh` and `update_rade.sh` also build FreeDV's own callsign code into the decoder (`rade_c-patches/rade-v2-text.patch`), so the RADE panel and FreeDV Reporter show the callsigns of V2 stations. The patch is taken off before FreeDV's source is updated and put back before the build; if a newer rade_c no longer fits it, the decoder is built without it and V2 still decodes, without callsigns.
 
 ---
 
@@ -198,17 +201,17 @@ ss -tlnp | grep 9012
    - **RADE v1 — RADEL (LSB)** only for a station still transmitting on LSB
 5. Click **Decoder: ON**
 
-### The RADE-v1L / RADE-v1U buttons (one-touch)
+### The RADE1L / RADE1U buttons (one-touch)
 
-Steps 4 and 5 can be replaced by a single press. A pair of **RADE-v1L** / **RADE-v1U** buttons is available in three places:
+Steps 4 and 5 can be replaced by a single press. A pair of **RADE1L** / **RADE1U** buttons is available in three places:
 
-- next to the **Modes** heading on the main panel;
+- next to the **Mode** heading on the main panel;
 - inside the **Modes** popup window;
 - inside the **Bands** popup window.
 
 Pressing one selects the decoder, switches the decoder ON, closes the popup you pressed it in, and scrolls the RADE panel into view. The button turns blue while RADE is running. **Press the same button again to switch RADE off** — the panel closes and mode and passband revert as described below. The buttons, the **Decoder Options** dropdown and the ON/OFF button all share the same state.
 
-A **RADE-v2U** button sits before RADE-v1L and RADE-v1U in the same three places (and a RADE2 button on `/mobile`); it starts RADE V2 on USB — see [RADE V2 — RADE2](#rade-v2--rade2).
+A **RADE2** button sits before RADE1L and RADE1U in the same three places (and a RADE2 button on `/mobile`); it starts RADE V2 on USB — see [RADE V2 — RADE2](#rade-v2--rade2).
 
 Choosing another mode while RADE runs — a mode button (LSB, USB, AM, FM, CW …), the Modes pop-up or the **l**, **u**, **a**, **q** and **f** keys — switches RADE off, as pressing its button again would, and the receiver goes to the mode you chose. Another RADE button still switches between the RADE decoders, and mode changes the page makes by itself (the band plan while tuning, a link) leave RADE running.
 
@@ -216,7 +219,11 @@ Choosing another mode while RADE runs — a mode button (LSB, USB, AM, FM, CW �
 
 **📡 FreeDV Reporter** in the RADE panel opens a live list of the FreeDV stations on the band you are tuned to (from qso.freedv.org): callsign, locator, frequency, whether they are transmitting, their mode — **RADEV1** or **RADEV2** — and whom they last heard. A small **USB** or **LSB** after the frequency is the sideband the station's own FreeDV reports; only newer FreeDV versions with rig control send it.
 
-Click a station's frequency to tune to it. With RADE on, the decoder follows the station: a **RADEV2** station starts **RADE-v2U**; a **RADEV1** station starts **RADE-v1L** or **RADE-v1U** on the sideband it reports or, when it reports none, on USB. A station that has not transmitted yet leaves RADE-v2U on if it is on.
+Click a station's frequency to tune to it. With RADE on, the decoder follows the station: a **RADEV2** station starts **RADE2**; a **RADEV1** station starts **RADE1L** or **RADE1U** on the sideband it reports or, when it reports none, on USB. A station that has not transmitted yet leaves RADE2 on if it is on.
+
+### Callsigns heard
+
+FreeDV sends the operator's callsign with every over: RADE V1 at the end of the over, RADE V2 every few seconds during it. The decoder reads it, and the RADE panel shows the last five under its status line as **Heard VK5KVA · 12 dB · 19:21 UTC**, the newest first. A callsign is shown only when it decodes without error, so on a weak or fading signal some overs bring none. RADE V2 callsigns need the station's V2 decoder built with FreeDV's callsign code (see [RADE V2](#rade-v2--rade2)).
 
 ### Panel indicator states
 
@@ -230,6 +237,62 @@ Click a station's frequency to tune to it. With RADE on, the decoder follows the
 ### When you turn the decoder OFF
 
 Mode and passband automatically revert to the correct default for the current frequency as defined in `bands-config.js` — identical to FAX, NAVTEX, FSK.
+
+---
+
+## FreeDV Reporter, receive only
+
+The station can list itself on [FreeDV Reporter](https://qso.freedv.org) as a **receive-only** station, so FreeDV operators see that they are heard there:
+
+- **One row per frequency.** Each frequency where listeners run a RADE decoder gets its own row, under the station's callsign and locator; listeners within 300 Hz of each other share a row. At most **4 rows**: when more frequencies are in use, those with the most listeners are listed.
+- A row appears after a listener has stayed **10 seconds** on a frequency, and goes **30 seconds** after its last listener leaves or tunes away.
+- Each row reports what its decoders hear: the mode (**RADEV1** or **RADEV2**), the SNR and the callsigns read from the overs (see [Callsigns heard](#callsigns-heard)). Its message is *PhantomSDR-Plus WebSDR, receive only*, and its software *PhantomSDR-Plus* with the version.
+- Nothing about the listeners is reported: no addresses, names or numbers.
+- In the RADE window's **FreeDV Reporter** list, this station's own rows are highlighted in light blue with a *this receiver* tag beside the callsign (screen readers say *this receiver* too), and come first, above the transmitting stations. A radio of the sysop's on the same callsign is not marked.
+
+**Switching it on.** It is **off** by default. On the admin panel's **Dashboard**, in the **SYSTEM HEALTH** card, tick **FreeDV Reporter, receive only** under the RADE lines; the line below it then says *on as SV1ABC KM17VX - listed while listeners decode RADE*, or which frequencies are listed. Unticking it takes every row off within a few seconds. The setting is kept in `admin_config.json` (`"freedv_reporter": true`).
+
+**What it needs:**
+
+- `siteCallsign` (or a callsign in `siteSysop`) and `siteGridSquare` in `frontend/site_information.json`; the locator is sent with 6 characters.
+- The RADE sidecar (`rade_helper.py`, see [Sidecar control](#sidecar-control)): it holds the connections to qso.freedv.org, so the station needs outgoing https access.
+- For RADE V2 callsigns, the V2 decoder built with the callsign patch: `./update_rade.sh` (or **⬆ UPDATE RADE V2 DECODER**) adds it. RADE V1 callsigns need nothing more.
+
+When a row opens, `rade.log` says `[FreeDV Reporter] listed as SV1ABC, receive only, on 14.2360 MHz`.
+
+---
+
+## NORA V2
+
+**NORA V2** is a neural digital voice mode by Pieter Ibelings, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), MIT licence). It carries speech in less than 1 kHz on USB, about 1.1 to 1.9 kHz above the dial, and keeps decoding on weak signals. Unlike RADE it is decoded **in the listener's browser**: the page loads the author's decoder, built for the web, with its weights (about 7 MB, loaded once and then kept by the browser). The station needs nothing installed for it, and it decodes without the RADE sidecar.
+
+- **Starting it.** Press **NORA**, the first of the five buttons next to the **Mode** heading (before **MOND**, **RADE2**, **RADE1L** and **RADE1U**, also in the **Modes** popup window), or pick **Nora v2** in the **Decoder** list, after DRM. On `/mobile` it is the **NORA** chip. Pressing another of the five buttons switches straight to that decoder; any other mode switches NORA off.
+- **Tuning.** Tune the station's dial frequency (on 40 m, 7.177 MHz). The decoder finds a station up to about 150 Hz off.
+- **The panel** shows *Decoder OK* when the decoder is loaded and *Frame Sync* while it hears a NORA signal, with the SNR, the frequency offset and the callsigns heard (the last five, with locator, SNR and time UTC). Screen readers say when a signal is found or lost and read each callsign.
+- **Sound.** While NORA runs, the only sound is decoded speech: the receiver's own audio is muted, as with RADE. From antenna to ear NORA adds about 0.6 s.
+
+### NORA Map
+
+**NORA Map** in the NORA panel opens a live list of the stations on the [NORA map](https://hamdv.rfcake.com) (hamdv.rfcake.com, run by NORA's author) on the band you are tuned to: callsign, locator, frequency, whether they are transmitting, their mode and whom they last heard. **RADE too**, ticked by default, adds the RADE stations the map shows. Click a station's frequency to tune to it: a NORA station keeps NORA on, a RADE station starts its RADE decoder. **open in tab** opens the map itself. The station's proxy fetches the list for all listeners together, every 10 seconds (`/nora-map.json`).
+
+### NORA map, receive only
+
+As on FreeDV Reporter (see [FreeDV Reporter, receive only](#freedv-reporter-receive-only)), the station can list itself on the NORA map as a **receive-only** station: one row for each frequency where listeners run NORA V2 (listeners within 300 Hz share a row, at most 4 rows), with the mode **NORAV2**, the SNR and the callsigns heard. A row appears after a listener has stayed 10 seconds on a frequency and goes 30 seconds after the last one leaves. Nothing about the listeners is reported. In the **NORA Map** list this station's own rows are highlighted with a *this receiver* tag and come first, and the NORA panel tells the listener that what the decoder hears is shown on the map.
+
+**Switching it on.** It is **off** by default and separate from FreeDV Reporter: NORA is never sent to FreeDV Reporter, and ticking FreeDV Reporter does not list the station on the NORA map. On the admin panel's **Dashboard**, in **SYSTEM HEALTH**, tick **NORA map (hamdv.rfcake.com), receive only**; the line below it says *on as SV1ABC KM17VX - listed while listeners decode NORA V2*, or which frequencies are listed. The setting is kept in `admin_config.json` (`"nora_reporter": true`).
+
+**What it needs:** `siteCallsign` and `siteGridSquare`, as for FreeDV Reporter, and the RADE sidecar running. The browser tells the sidecar what its decoder hears, and the sidecar reports only listeners that the station's own listener list shows on NORA V2. A listener who already had NORA running when it was switched on presses **NORA** again. When a row opens, `rade.log` says `[NORA map] listed as SV1ABC, receive only, on 7.1770 MHz`.
+
+---
+
+## Mondrian
+
+**Mondrian** is the wider neural digital voice mode by the same author, Pieter Ibelings, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), MIT licence): a 2.3 kHz signal on USB, 350 to 2650 Hz above the dial, which sounds better than NORA when there is room and a good signal. Like NORA V2 it is decoded **in the listener's browser**, with the author's **Mondrian Lite** weights (3.2 MB, loaded once and then kept by the browser). Lite receives the same signal as full Mondrian, from full and Lite stations alike, with a quarter of the computing, so it keeps up on ordinary computers and phones; the full 15 MB weights ran only about three times faster than real time on a fast PC. The station needs nothing installed for it.
+
+- **Starting it.** Press **MOND**, the second of the five buttons next to the **Mode** heading (after **NORA**, also in the **Modes** popup window), or pick **Mondrian** in the **Decoder** list, after Nora v2. On `/mobile` it is the **MOND** chip. The mode under the frequency reads **MOND** (USB, 150–2850 Hz).
+- **Tuning.** Tune the station's dial frequency; the decoder finds a station up to about 200 Hz off.
+- **The panel** is NORA's window, titled *Mondrian*, with the same lamps, SNR, offset and callsigns heard. Mondrian, NORA and RADE cannot decode each other: both ends must use the same mode.
+- **NORA Map and the map listing.** The **NORA Map** list shows the Mondrian stations as well, and a click on one starts Mondrian. With **NORA map (hamdv.rfcake.com), receive only** on, the station is also listed for the listeners who decode Mondrian, with the mode **MONDRIAN1**. Mondrian is never sent to FreeDV Reporter.
 
 ---
 

@@ -11,6 +11,7 @@ Reads all configuration from admin_config.json (written by setup_admin.sh):
 
 Routes:
   /admin*  → Admin panel     (localhost:{port})
+  /nora-map.json → station list of hamdv.rfcake.com (NORA Map), cached 10 s
   /*       → Spectrumserver  ({sdr_host}:{public_port})
 
 Several receivers on one port: see receivers.toml.example. With a
@@ -764,9 +765,96 @@ async def proxy_websocket(request: web.Request, upstream: str,
     return ws_client
 
 
+# ── NORA Map relay ────────────────────────────────────────────────────────────
+# The live map of digital voice stations, hamdv.rfcake.com (NORA V2's author,
+# N4IP), has a public station list at /api/state but does not allow other
+# sites to read it from a browser (no CORS). The page's "NORA Map" list reads
+# it through here instead. One fetch serves every listener: at most one every
+# NORA_MAP_TTL seconds, and none at all while nobody has the list open.
+NORA_MAP_URL = "https://hamdv.rfcake.com/api/state"
+NORA_MAP_TTL = 10.0
+_nora_map = {"at": 0.0, "body": None, "lock": None}
+
+_NORA_KEEP = ("call", "grid", "ver", "rxo", "freq", "sb", "mode", "tx", "msg",
+              "lastTx", "act")
+
+
+async def _nora_map_body() -> bytes:
+    import time
+    if _nora_map["lock"] is None:
+        _nora_map["lock"] = asyncio.Lock()
+    async with _nora_map["lock"]:
+        now = time.monotonic()
+        if _nora_map["body"] is not None and now - _nora_map["at"] < NORA_MAP_TTL:
+            return _nora_map["body"]
+        try:
+            async with ClientSession(timeout=ClientTimeout(total=8)) as s:
+                async with s.get(NORA_MAP_URL, headers={
+                        "User-Agent": "PhantomSDR-Plus NORA Map relay",
+                        "Cache-Control": "no-cache"}) as r:
+                    if r.status != 200:
+                        raise RuntimeError(f"HTTP {r.status}")
+                    d = await r.json(content_type=None)
+            stations = []
+            for st in d.get("stations") or []:
+                if not isinstance(st, dict):
+                    continue
+                row = {k: st.get(k) for k in _NORA_KEEP}
+                rx = st.get("rx")
+                row["rx"] = ({k: rx.get(k) for k in ("call", "mode", "snr", "at")}
+                             if isinstance(rx, dict) else None)
+                stations.append(row)
+            body = json.dumps({"ok": True, "now": d.get("now"),
+                               "stations": stations}).encode()
+        except Exception as e:
+            # Keep serving the last good list for a while; say so if there is none.
+            if _nora_map["body"] is not None and now - _nora_map["at"] < 120:
+                return _nora_map["body"]
+            body = json.dumps({"ok": False, "msg": f"map unreachable: {e}",
+                               "stations": []}).encode()
+            _nora_map["at"] = now - NORA_MAP_TTL + 5   # try again in 5 s
+            _nora_map["body"] = body
+            return body
+        _nora_map["at"] = now
+        _nora_map["body"] = body
+        return body
+
+
+async def handle_nora_map(request: web.Request) -> web.Response:
+    body = await _nora_map_body()
+    return web.Response(body=body, content_type="application/json",
+                        headers={"Cache-Control": "no-cache",
+                                 "Access-Control-Allow-Origin": "*"})
+
+
+# Whether the station reports to the NORA map right now: the RADE helper's
+# nora_reporter.py writes this file every few seconds while it runs. The page
+# connects to the helper only when this says on, so an older helper (which
+# would take that connection for a RADE V1 decoder) never sees it.
+NORA_STATUS_FILE = Path("/tmp/phantomsdr_nora_reporter.json")
+
+
+async def handle_nora_reporter(request: web.Request) -> web.Response:
+    import time
+    on, call = False, ""
+    try:
+        st = json.loads(NORA_STATUS_FILE.read_text())
+        if (time.time() - float(st.get("updated", 0)) < 60 and st.get("enabled")
+                and st.get("callsign") and st.get("locator") and not st.get("refused")):
+            on, call = True, str(st.get("callsign"))
+    except Exception:
+        pass
+    return web.json_response({"on": on, "callsign": call},
+                             headers={"Cache-Control": "no-cache"})
+
+
 async def handle(request: web.Request) -> web.StreamResponse:
     if _via_tls(request) and not _front_trusted(request):
         return web.Response(status=403, text="forbidden: not the station's https front\n")
+    if request.path == "/nora-map.json":
+        return await handle_nora_map(request)
+    if request.path == "/nora-reporter.json":
+        return await handle_nora_reporter(request)
     if request.path == "/__proxy_control/kick":
         return await handle_kick(request)
     # spectrumserver's /~~kick is allowed for a loopback TCP peer — and to it,
@@ -827,6 +915,7 @@ _QUIET_PATHS = ("/admin/api/status", "/admin/api/thermal", "/admin/api/logs",
                 # every open listener page polls these every few seconds; who
                 # listened is in the /audio and /waterfall lines and logs/users_*.jsonl
                 "/users", "/wf-message.json", "/receivers.json", "/api/dxspots", "/activity.json",
+                "/nora-map.json", "/nora-reporter.json",
                 "/logo.jpg", "/favicon.ico", "/stats/api/system-stats",
                 # websdr.org's registration check, every 10 s while listed
                 "/~~orgstatus")

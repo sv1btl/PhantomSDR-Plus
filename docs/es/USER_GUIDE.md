@@ -93,15 +93,15 @@ Al cargarse la página verá:
 │   Compressor Equalizer├────────────────────────────┤ Zoom In Out Max Min │
 │ Filters               │  Fine Tuning (kHz)         │ Waterfall Spectrum  │
 │   NR NB NS AN CTCSS   │  VFO A · Modes · Bands     │ Auto Adj. Height    │
-│ Modes  RADE-v2U       │           · IF Filters     │ [ profile ▾ ]       │
-│   RADE-v1L RADE-v1U   │  Wheel Tuning Steps        │ [ Bookmarks ]       │
+│ Mode NORA MOND RADE2  │           · IF Filters     │ [ profile ▾ ]       │
+│   RADE1L RADE1U       │  Wheel Tuning Steps        │ [ Bookmarks ]       │
 │   USB LSB CW AM QUAM  │  Decoders                  │                     │
 │   FM IQ               │   FT8 FT4 FT2 JS8 CW WSPR  │                     │
 │ Band selector         │   FAX SSTV NAVTEX RTTY ... │                     │
 └───────────────────────┴────────────────────────────┴─────────────────────┘
 ```
 
-Los tres paneles bajo la cascada se desplazan como una sola página; en una ventana estrecha se apilan en lugar de ponerse uno al lado del otro. **RADE-v2U**, **RADE-v1L** y **RADE-v1U** están en la propia línea del encabezado *Modes*, a su derecha.
+Los tres paneles bajo la cascada se desplazan como una sola página; en una ventana estrecha se apilan en lugar de ponerse uno al lado del otro. **NORA**, **MOND**, **RADE2**, **RADE1L** y **RADE1U** están en la propia línea del encabezado *Mode*, a su derecha.
 
 En una ventana del navegador de 640 a 1379 px de ancho se muestra la página de escritorio completa como en una pantalla ancha, reducida para que quepa (alrededor del 92 % a 1280 px, 73 % a 1024 px, 50 % a 700 px); solo en ventanas más estrechas se apilan los paneles. La página /mobile no cambia.
 
@@ -144,7 +144,7 @@ Seleccione el modo de demodulación:
 - **QUAM**: AM estéreo C-QUAM — la etiqueta se pone verde cuando se detecta un piloto estéreo
 - **IQ**: I/Q en bruto — 12 kHz de la banda tal como llegan, para grabar o para otro programa (vea la sección IQ más abajo)
 
-Junto al encabezado **Modes** están los botones **RADE-v2U**, **RADE-v1L** y **RADE-v1U**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE-v2U** inicia RADE V2, siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1. **RADE-v1U** es la opción habitual: FreeDV trabaja RADE en USB en todas las bandas; **RADE-v1L** es para una estación que aún transmite en LSB.
+Junto al encabezado **Mode** están los botones **NORA**, **MOND**, **RADE2**, **RADE1L** y **RADE1U**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE2** inicia RADE V2, siempre en USB; **RADE1L** y **RADE1U** inician RADE v1. **RADE1U** es la opción habitual: FreeDV trabaja RADE en USB en todas las bandas; **RADE1L** es para una estación que aún transmite en LSB. **NORA** inicia NORA V2, una voz digital neuronal que se decodifica en el navegador — consulte [NORA V2](RADE_README.md#nora-v2). **MOND** inicia Mondrian, el modo más ancho del mismo autor — consulte [Mondrian](RADE_README.md#mondrian).
 
 ### 5. Panel de control
 
@@ -439,15 +439,21 @@ Si el audio se corta, suba el búfer un paso. En un teléfono con Wi-Fi domésti
 
 Junto a **Open Additional Info** hay una casilla para su nombre o indicativo: hasta 10 caracteres y sin espacios, como en un WebSDR. Escríbalo y pulse **Save** (o Intro); con **Edit** lo cambia más tarde. Su navegador lo recuerda, también cuando pasa a los otros receptores de la estación. Si la deja vacía, sigue anónimo: *anonymous* más un número en el chat, y solo su ubicación en todo lo demás. En el teléfono la misma casilla está encima del indicador de frecuencia.
 
-Su nombre aparece en la ventana **Users**, en sus líneas del chat y en la etiqueta que los demás oyentes ven bajo su cascada — su nombre y después su ubicación, por ejemplo `SV1BTL-Athens`. Su propia posición es la ★ amarilla con su nombre al lado. Pase el ratón sobre la etiqueta de otro oyente para ver la frecuencia y el modo en que está sintonizado; con un clic sintoniza allí.
+Su nombre aparece en la ventana **Users**, en sus líneas del chat y en la etiqueta que los demás oyentes ven bajo su cascada — su nombre y después su ubicación, por ejemplo `SV1BTL-Athens`. Su propia posición es la ★ amarilla con su nombre al lado. Pase el ratón sobre la etiqueta de otro oyente para ver la frecuencia y el modo en que está sintonizado y el decodificador que usa (`14074.00 kHz USB · FT8`); con un clic lo sigue: su frecuencia, modo, filtro y decodificador, como **Tune** en la ventana Users, mientras la cascada mantiene su vista.
 
 Como en un WebSDR, la dirección IP de ningún oyente se muestra a los demás — ni en la ventana Users ni en las Estadísticas de usuarios, que cuentan los visitantes con un código anónimo.
 
-La ventana Users muestra también qué decodificador usa cada oyente — FT8, CW, DRM, HFDL, etc. — como una pequeña etiqueta verde tras el modo, y las Estadísticas de usuarios tienen un panel **Decoder Popularity**: cuántas sesiones usaron cada decodificador. En la ventana Users abierta desde la página del receptor, **Tune** junto a un oyente le pone en lo que él escucha: la misma frecuencia y modo, su ancho de filtro y su decodificador — que se inicia para usted, o se detiene el suyo si él no usa ninguno. Después la banda se encuadra como con **To Band**: la cascada muestra toda la banda en la que está, con el brillo, el contraste y el paso de sintonía de esa banda.
+La ventana Users muestra también qué decodificador usa cada oyente — FT8, CW, DRM, HFDL, etc. — como una pequeña etiqueta verde tras el modo, y las Estadísticas de usuarios tienen un panel **Decoder Popularity**: cuántas sesiones usaron cada decodificador. En la ventana Users abierta desde la página del receptor, **Tune** junto a un oyente le pone en lo que él escucha: la misma frecuencia y modo, su ancho de filtro y su decodificador — que se inicia para usted, o se detiene el suyo si él no usa ninguno. Después la banda se encuadra como con **To Band**: la cascada muestra toda la banda en la que está, con el brillo, el contraste y el paso de sintonía de esa banda. También se siguen los modos de voz digital: un oyente en NORA V2, Mondrian o RADE le lleva al mismo modo, en esta página y en `/mobile`, y un lector de pantalla dice después dónde ha quedado (*7097.00 kilohertz, NORA V2*).
 
 ### Tema claro
 
 El botón **☀️**, justo después de **Open Additional Info**, cambia la página a un tema claro; en la página clara muestra una luna y vuelve al tema oscuro. Los paneles, los botones, las ventanas de los decodificadores y las ventanas emergentes pasan a gris claro, en los grises de la esfera clara del S-meter analógico — y el propio instrumento adopta esa esfera. Las pantallas siguen oscuras a propósito, como las de un receptor real: la cascada y el espectro, la casilla de la frecuencia, las ventanas de texto de los decodificadores, el DX Cluster y la tabla EiBi. La imagen de fondo de la estación también se mantiene. El tema oscuro es el predeterminado; su navegador recuerda la elección.
+
+### Desconexión y temporizador de apagado
+
+El botón **⏻ Disconnect**, justo después del botón ☀️/🌙, le permite dejar el receptor cuando quiera; en `/mobile` es el botón **⏻ Disconnect** de la cabecera, después de **SDR Map**. Abre un pequeño menú. **Disconnect now** termina su sesión al instante: el sonido, la cascada y el chat se detienen a la vez y su plaza en el receptor queda libre enseguida para otra persona. Llega a una breve página *Disconnected* cuyo botón **Connect again** le devuelve a la misma frecuencia y modo; nada se vuelve a conectar solo. Una grabación de audio o vídeo en curso se detiene y se guarda antes.
+
+Debajo, el **Sleep timer** funciona como el de una radio de mesilla: **Off**, **15′**, **30′**, **60′** o **90′**. Mientras corre, el botón muestra los minutos que quedan (*⏻ 💤 29′*). Un minuto antes del final un recuadro pregunta si sigue escuchando: **Keep listening** vuelve a empezar el mismo tiempo y **Timer off** lo apaga; si no, se le desconecta como con **Disconnect now**, y la página dice que lo hizo el temporizador. El temporizador es solo de su navegador y no se conserva al recargar; el Time Limiter de la estación sigue valiendo además. Con un lector de pantalla, **Alt + Shift + D** abre el menú, y se anuncian en voz alta el ajuste del temporizador, el aviso de un minuto y la desconexión.
 
 ### Propagación en las bandas
 
@@ -549,8 +555,9 @@ El manual completo — cada ajuste, los equipos admitidos, cómo se evita que lo
 - Funcionan dos decodificadores a la vez — un decodificador C-QUAM completo para la mejor separación mientras la portadora es estable y otro más robusto mientras se desvanece — y el receptor pasa de uno a otro por sí solo. El piloto de 25 Hz se filtra del sonido
 - Desde AM, pulsar de nuevo el botón pasa a detección síncrona sobre la portadora; la etiqueta se pone **amarilla** y muestra `SAM`. Una tercera pulsación vuelve al AM normal
 - Mientras SAM funciona, bajo los indicadores de estado aparece una línea como `SAM +3.2 Hz · 97%` (con el S-meter digital, bajo VFO | modo | ancho de banda): cuánto se aparta la portadora de la emisora del dial (+ = por encima) y lo bien enganchado que está el detector — amarilla desde el 85 %, gris de nuevo por debajo del 60 %. El amarillo solo indica que hay una portadora estable, no qué modo es: una portadora AM corriente en una frecuencia marcada como DRM también la pone amarilla Como el receptor sintoniza cada modo exactamente en la frecuencia del dial, una emisora en su frecuencia nominal marca unas pocas décimas de hercio; una cifra mayor es el desvío propio de la emisora.
-- El sonido está ajustado para música: un realce de agudos de unos 4 dB a partir de 3 kHz, que AM y los demás modos no tienen, y un limitador de picos que evita que los pasajes fuertes saturen cuando el volumen es alto. Con música fuerte el limitador contiene ligeramente los picos más altos a partir de un 50 % de volumen, aproximadamente, y los contiene más cuanto más se sube; para el sonido más natural quédese en torno al 50 % y suba sus altavoces
-- El audio C-QUAM viaja con Opus estéreo a 192 kbit/s; el resto de modos usa FLAC
+- El sonido está ajustado para música: un realce suave de agudos de unos 2 dB a partir de 2 kHz, que AM y los demás modos no tienen. Por encima de unos 3,7 kHz los agudos suenan en mono, porque ahí la diferencia estéreo de una emisora de onda media es sobre todo ruido y emborrona los agudos; por debajo de 3,5 kHz el estéreo queda intacto
+- En AM y QUAM el control de volumen deja de subir a partir de un 60 %: el sonido de radiodifusión ya llega comprimido de la emisora y alcanza ahí el nivel máximo; para más volumen, suba el del ordenador o los altavoces. AM y QUAM suenan al mismo nivel, y un limitador de picos suave atrapa algún pico suelto
+- El audio C-QUAM viaja con Opus estéreo a 320 kbit/s, ajustado para música; el resto de modos usa FLAC
 
 **Buenas prácticas:**
 - Busque la etiqueta verde en señales fuertes de onda media por la noche
@@ -644,7 +651,7 @@ PhantomSDR-Plus incluye decodificadores integrados para modos digitales. Para un
 
 La vía más rápida es la fila de botones **Decoders** del panel principal, justo debajo de **Wheel Tuning Steps**: diez botones — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — que, con una sola pulsación, activan su decodificador, ponen en ON el interruptor principal Decoder y desplazan la ventana del decodificador hasta hacerla visible. El botón permanece azul mientras el decodificador funciona; púlselo de nuevo para detenerlo y cerrar su ventana. El desplegable **Decoder Options** sigue funcionando igual que antes y se mantiene sincronizado con los botones.
 
-**RADE-v2U**, **RADE-v1L** y **RADE-v1U** (voz digital RADE) tienen sus propios botones junto al encabezado **Modes** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE-v2U** inicia RADE V2, siempre en USB; **RADE-v1L** y **RADE-v1U** inician RADE v1. **RADE-v1U** es la opción habitual: FreeDV trabaja RADE en USB en todas las bandas; **RADE-v1L** es para una estación que aún transmite en LSB.
+**NORA**, **MOND**, **RADE2**, **RADE1L** y **RADE1U** (voz digital RADE) tienen sus propios botones junto al encabezado **Mode** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE2** inicia RADE V2, siempre en USB; **RADE1L** y **RADE1U** inician RADE v1. **RADE1U** es la opción habitual: FreeDV trabaja RADE en USB en todas las bandas; **RADE1L** es para una estación que aún transmite en LSB. Mientras RADE funciona, su ventana muestra los indicativos leídos de las pasadas: **Heard VK5KVA · 12 dB · 19:21 UTC**, los cinco últimos, el más reciente primero. **NORA** inicia NORA V2, una voz digital neuronal que se decodifica en el navegador — consulte [NORA V2](RADE_README.md#nora-v2). **MOND** inicia Mondrian, el modo más ancho del mismo autor — consulte [Mondrian](RADE_README.md#mondrian).
 
 ---
 
@@ -685,9 +692,12 @@ Estos atajos funcionan en cualquier parte de la página, también mientras se es
 - **Alt + Shift + S**: decir la intensidad de la señal (unidades S y dBm) y la SNR, y el pico retenido mientras está activado
 - **Alt + Shift + R**: leer en voz alta el texto de los decodificadores, sí / no (FT8, FT4, FT2, JS8, WSPR, CW, NAVTEX, la ventana FLDIGI, HFDL, DSC, HF Selcall y ALE)
 - **Alt + Shift + C**: leer en voz alta los mensajes nuevos del chat, sí / no
+- **Alt + Shift + D**: abrir el menú de desconexión y temporizador de apagado
 - **Alt + Shift + H**: decir estos atajos
 
 En el Mac, Alt es la tecla **Opción**. Los dos interruptores de lectura siguen apagados hasta que los active, y el navegador los recuerda. Tras sintonizar con las flechas, o cambiar de modo con **l**, **u**, **a**, **q** o **f**, se dicen la nueva frecuencia y el modo en cuanto se dejan de pulsar las teclas. Con NVDA o JAWS, las letras sueltas de modo necesitan el modo foco (NVDA + Espacio), porque en el modo exploración el lector de pantalla usa esas letras; los atajos Alt + Shift funcionan en ambos.
+
+Algunas cosas se dicen solas, una vez: un indicativo que lee el decodificador RADE (*RADE heard S V 1 A B C, 12 d B*), el aviso de RADE V2 de que ha aparecido un botón **Tune up / Tune down 62 Hz**, y el aviso de inactividad del receptor (pulse cualquier tecla para seguir conectado). En QUAM el botón del modo dice cuándo se detecta el piloto estéreo, y en SAM cuándo está enganchado; **Alt + Shift + F** también lo dice. Para seguir a otro oyente, abra la ventana **Users**: cada botón **Tune** dice a quién sigue, la frecuencia, el modo y el decodificador (*Follow SV1ABC, 14074.00 kilohertz USB, decoder FT8*). En la lista de FreeDV Reporter, la estación en la que está sintonizado se lee como *tuned here*.
 
 En el teléfono, use la página /mobile: la frecuencia, los pasos, los modos y las pestañas tienen nombre y dicen cuál está seleccionado, el S-meter se puede leer, los botones **+** y **−** dicen la nueva frecuencia, y los mensajes nuevos del chat se leen en voz alta mientras la pestaña Chat está abierta.
 

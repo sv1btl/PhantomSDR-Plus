@@ -815,7 +815,7 @@ Fehlt der Treiber in der Liste, starten Sie `./setup-fobos.sh` oder `./setup-air
 
 Seit Version 4.1.0 enthält das Repository **`update.sh`** — ein Update-Werkzeug, das eine installierte Station auf den veröffentlichten Stand bringt, **ohne die Dateien anzurühren, die sie zu Ihrer Station machen**. Es ersetzt das handgeschriebene `git pull`-Skript, das frühere Ausgaben dieser Anleitung anzulegen empfahlen, und benötigt git überhaupt nicht: der veröffentlichte Baum wird als Tarball geladen und Datei für Datei mit Ihrem verglichen. Es funktioniert also gleich, ob Sie das Repository geklont, ein `update.zip` entpackt oder den Baum von einem USB-Stick kopiert haben.
 
-**Über das Admin-Panel.** Die Karte **UPDATES** auf dem Dashboard führt dasselbe Update per Taste aus, zeigt sein Protokoll und kann zur vorherigen Version zurückkehren — siehe *Aktualisieren über das Panel* im [Admin-Panel-Handbuch](ADMIN_PANEL_SETUP.md). Der RADE-V2-Decoder wird dort ebenfalls aktualisiert, oder mit `./update_rade.sh`.
+**Über das Admin-Panel.** Die Taste **⬆ SOFTWARE UPDATE…** auf dem Dashboard öffnet ein Fenster, das dasselbe Update mit Fortschrittsbalken ausführt, sein Protokoll zeigt und kann zur vorherigen Version zurückkehren — siehe *Aktualisieren über das Panel* im [Admin-Panel-Handbuch](ADMIN_PANEL_SETUP.md). Der RADE-V2-Decoder wird dort ebenfalls aktualisiert, oder mit `./update_rade.sh`.
 
 ### Falls Ihre Installation update.sh noch nicht hat
 
@@ -840,8 +840,9 @@ Es lädt den veröffentlichten Stand herunter, vergleicht ihn mit Ihrem und gibt
 1. hält es jeden Empfänger, Admin-Panel, Proxy und Relay **dieser Installation** an (eine andere Installation auf demselben Rechner läuft weiter),
 2. sichert es jede Datei, die es ersetzen wird, in einem datierten Archiv in `update-backups/`,
 3. schreibt es die neuen Dateien,
-4. baut es nur neu, was sich geändert hat — Server, Webseite oder beides —, ohne etwas zu fragen,
-5. startet es genau das wieder, was es angehalten hat: jeden Empfänger, jeden als sich selbst (den Hauptempfänger zuerst), wie `start-all.sh`; ein Empfänger, den Sie selbst angehalten hatten, bleibt angehalten.
+4. startet es Admin-Panel, Proxy und Relay wieder, damit das Update-Fenster des Panels den Rest verfolgen kann,
+5. baut es nur neu, was sich geändert hat — Server, Webseite oder beides —, ohne etwas zu fragen,
+6. startet es genau das wieder, was es angehalten hat: jeden Empfänger, jeden als sich selbst (den Hauptempfänger zuerst), wie `start-all.sh`; ein Empfänger, den Sie selbst angehalten hatten, bleibt angehalten.
 
 Drei Arten von Dateien werden unterschiedlich behandelt:
 
@@ -871,7 +872,7 @@ Der Bericht endet mit einer Zeile zum RADE-V2-Decoder in `~/rade_c`, den `update
 ./update.sh --restore LAST
 ```
 
-Damit kehrt die Station zur Version vor dem letzten Update zurück: Wie bei einem Update wird gestoppt, was läuft, die von diesem Update ersetzten Dateien werden samt der Aufzeichnung des Updaters über diese Version zurückgelegt, neu gebaut, was diese Dateien brauchen, und alles wieder gestartet. **↩ PREVIOUS PHANTOMSDR-PLUS** im Admin-Panel tut dasselbe. Ein späteres `./update.sh` (oder **⬆ UPDATE PHANTOMSDR-PLUS**) holt die neue Version zurück.
+Damit kehrt die Station zur Version vor dem letzten Update zurück: Wie bei einem Update wird gestoppt, was läuft, die von diesem Update ersetzten Dateien werden samt der Aufzeichnung des Updaters über diese Version zurückgelegt, neu gebaut, was diese Dateien brauchen, und alles wieder gestartet. **⬆ SOFTWARE UPDATE… → Go Back…** im Admin-Panel tut dasselbe. Ein späteres `./update.sh` (oder **⬆ SOFTWARE UPDATE… → Update Now…**) holt die neue Version zurück.
 
 Jede Datei, die ein Update überschreibt, wird vorher gesichert, in einem datierten Archiv pro Lauf im normalen, sichtbaren Ordner `update-backups/`:
 
@@ -885,6 +886,8 @@ Das Archiv enthält nur die Dateien, die dieser Lauf ersetzt hat, jede unter dem
 ./update.sh --restore LAST
 ./update.sh --restore phantomsdr-backup-20260923-164530.zip
 ```
+
+Das Zurückgehen auf ein älteres Archiv macht auch die späteren Updates rückgängig: Ihre Archive werden zuerst zurückgelegt, das neueste zuerst, sodass eine Datei, die mehrere Updates ersetzt haben, so endet wie vor dem ältesten davon. Eine schon zurückgesetzte Station wird nicht auf ein neueres Archiv „zurück“ gesetzt; um vorwärts zu gehen, aktualisieren Sie sie. Im Admin-Panel listet **⬆ SOFTWARE UPDATE… → Go Back…** die aufbewahrten Archive zur Auswahl auf.
 
 Jedes Archiv enthält außerdem ein eigenes `restore.sh`, für den Fall, dass `update.sh` selbst das Problem ist: Archiv entpacken und ihm Ihr Installationsverzeichnis übergeben, zum Beispiel `./restore.sh /home/pi/PhantomSDR-Plus`. Während der Wiederherstellung läuft `update.sh` aus einer Kopie außerhalb des Baums, weil es meist selbst zu den zurückgespielten Dateien gehört.
 

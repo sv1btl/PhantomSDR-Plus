@@ -130,7 +130,7 @@ V2 wird auf dem Server von FreeDVs C-Portierung **rade_c** dekodiert (`rade_rx_i
 - Unterhalb von etwa **−2 dB SNR** wird der V2-Ton stummgeschaltet und das Panel zeigt „Searching for signal…“ — außer die letzten 2 Sekunden sehen nach echtem V2 aus (der Decoder sieht sein Signal die meiste Zeit und seine Frequenzschätzung bleibt ruhig); dann spielt er bis etwa **−6 dB**. Auf belebten LSB-Telefoniefrequenzen, in USB gehört (40 m), kann V2 auf gewöhnliche Stimmen einrasten und unverständlichen Ton spielen; diese wirken nie ruhig und bleiben daher stumm. `RADE_V2_MIN_SNR` und `RADE_V2_WEAK_SNR` legen die beiden Schwellen fest.
 - Zwischen den Durchgängen kehrt das Panel zu „Searching for signal…“ zurück.
 
-**Um den Decoder auf den neuesten Stand zu bringen**, `./update_rade.sh` ausführen — oder auf dem Dashboard des Admin-Panels **⬆ UPDATE RADE V2 DECODER** drücken —, dann verwenden neue RADE2-Verbindungen die neue Version. Es holt und baut FreeDVs neuestes rade_c, behält den funktionierenden Decoder (und legt ihn zurück, falls der neue sich nicht bauen lässt) und baut die Webseite neu; der Server wird nicht neu gebaut und kein Empfänger neu gestartet. `./update_rade.sh --revert` (oder **↩ PREVIOUS RADE V2 DECODER**) kehrt zu dem Decoder zurück, den das letzte Update ersetzt hat. Dasselbe Update holt schon vorher die Korrekturen von rade_c: Das Update vom 17. November 2026 brachte den Abstimmhinweis und verhindert, dass V2 auf einer um einen Träger verstimmten Station einrastet. `install_rade.sh` und `update_rade.sh` bauen außerdem FreeDVs eigenen Rufzeichen-Code in den Decoder ein (`rade_c-patches/rade-v2-text.patch`), sodass das RADE-Feld und der FreeDV Reporter die Rufzeichen von V2-Stationen zeigen. Der Patch wird vor dem Aktualisieren von FreeDVs Quellcode entfernt und vor dem Bauen wieder eingespielt; passt ein neueres rade_c nicht mehr dazu, wird der Decoder ohne ihn gebaut und V2 decodiert weiter, ohne Rufzeichen.
+**Um den Decoder auf den neuesten Stand zu bringen**, `./update_rade.sh` ausführen — oder auf dem Dashboard des Admin-Panels **⬆ SOFTWARE UPDATE… → Update…** drücken —, dann verwenden neue RADE2-Verbindungen die neue Version. Es holt und baut FreeDVs neuestes rade_c, behält den funktionierenden Decoder (und legt ihn zurück, falls der neue sich nicht bauen lässt) und baut die Webseite neu; der Server wird nicht neu gebaut und kein Empfänger neu gestartet. `./update_rade.sh --revert` (oder **⬆ SOFTWARE UPDATE… → Go Back…**) kehrt zu dem Decoder zurück, den das letzte Update ersetzt hat. Dasselbe Update holt schon vorher die Korrekturen von rade_c: Das Update vom 17. November 2026 brachte den Abstimmhinweis und verhindert, dass V2 auf einer um einen Träger verstimmten Station einrastet. `install_rade.sh` und `update_rade.sh` bauen außerdem FreeDVs eigenen Rufzeichen-Code in den Decoder ein (`rade_c-patches/rade-v2-text.patch`), sodass das RADE-Feld und der FreeDV Reporter die Rufzeichen von V2-Stationen zeigen. Der Patch wird vor dem Aktualisieren von FreeDVs Quellcode entfernt und vor dem Bauen wieder eingespielt; passt ein neueres rade_c nicht mehr dazu, wird der Decoder ohne ihn gebaut und V2 decodiert weiter, ohne Rufzeichen.
 
 ---
 
@@ -256,7 +256,7 @@ Die Station kann sich im [FreeDV Reporter](https://qso.freedv.org) als **reine E
 
 - `siteCallsign` (oder ein Rufzeichen in `siteSysop`) und `siteGridSquare` in `frontend/site_information.json`; der Locator wird sechsstellig gesendet.
 - Den RADE-Sidecar (`rade_helper.py`, siehe [Steuerung des Sidecars](#steuerung-des-sidecars)): er hält die Verbindungen zu qso.freedv.org, die Station braucht also ausgehenden https-Zugang.
-- Für Rufzeichen von RADE V2 den V2-Decoder mit dem Rufzeichen-Patch: `./update_rade.sh` (oder **⬆ UPDATE RADE V2 DECODER**) fügt ihn hinzu. Rufzeichen von RADE V1 brauchen nichts weiter.
+- Für Rufzeichen von RADE V2 den V2-Decoder mit dem Rufzeichen-Patch: `./update_rade.sh` (oder **⬆ SOFTWARE UPDATE… → Update…**) fügt ihn hinzu. Rufzeichen von RADE V1 brauchen nichts weiter.
 
 Öffnet sich eine Zeile, schreibt `rade.log` `[FreeDV Reporter] listed as SV1ABC, receive only, on 14.2360 MHz`.
 
@@ -419,7 +419,7 @@ Auf einem i5-12450H (12 Threads), auf dem spectrumserver ~42 % und rx888_stream 
 
 ## RADE v1 aktualisieren
 
-**Um RADE zu aktualisieren, führen Sie `./install_rade.sh` erneut aus.** Es holt die neuesten Stände von radae und rade_c, baut sie neu und startet den Sidecar neu; der Empfänger selbst braucht keinen Neustart. Nur für den RADE-V2-Decoder genügt `./update_rade.sh` (oder **⬆ UPDATE RADE V2 DECODER** im Admin-Panel): Es fragt nichts und braucht kein sudo.
+**Um RADE zu aktualisieren, führen Sie `./install_rade.sh` erneut aus.** Es holt die neuesten Stände von radae und rade_c, baut sie neu und startet den Sidecar neu; der Empfänger selbst braucht keinen Neustart. Nur für den RADE-V2-Decoder genügt `./update_rade.sh` (oder **⬆ SOFTWARE UPDATE… → Update…** im Admin-Panel): Es fragt nichts und braucht kein sudo.
 
 ---
 

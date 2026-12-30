@@ -130,7 +130,7 @@ V2 est décodée sur le serveur par le portage en C de FreeDV, **rade_c** (`rade
 - En dessous d'environ **−2 dB de SNR**, le son de V2 est coupé et le panneau affiche « Searching for signal… » — sauf si les 2 dernières secondes ressemblent à du vrai V2 (le décodeur voit son signal la plupart du temps et son estimation de fréquence reste stable) ; il joue alors jusqu'à environ **−6 dB**. Sur les fréquences de phonie LSB chargées écoutées en USB (40 m), V2 peut se verrouiller sur des voix ordinaires et jouer un son inintelligible ; celles-ci ne paraissent jamais stables et restent donc coupées. `RADE_V2_MIN_SNR` et `RADE_V2_WEAK_SNR` règlent les deux seuils.
 - Entre les passages, le panneau revient à « Searching for signal… ».
 
-**Pour mettre le décodeur à jour**, lancez `./update_rade.sh` — ou appuyez sur **⬆ UPDATE RADE V2 DECODER** dans le Dashboard du panneau d'administration — et les nouvelles connexions RADE2 utilisent alors la nouvelle version. Il récupère et compile le dernier rade_c de FreeDV, conserve le décodeur qui fonctionnait (et le remet si le nouveau ne compile pas) et recompile la page web ; le serveur n'est pas recompilé et aucun récepteur n'est redémarré. `./update_rade.sh --revert` (ou **↩ PREVIOUS RADE V2 DECODER**) revient au décodeur que la dernière mise à jour a remplacé. La même mise à jour apporte dès maintenant les corrections de rade_c : la mise à jour du 17 novembre 2026 a ajouté l'indication d'accord et empêche V2 de s'accrocher à une station décalée d'une porteuse. `install_rade.sh` et `update_rade.sh` intègrent aussi au décodeur le propre code d'indicatifs de FreeDV (`rade_c-patches/rade-v2-text.patch`), pour que le panneau RADE et FreeDV Reporter affichent les indicatifs des stations V2. Le correctif est retiré avant la mise à jour du code de FreeDV et remis avant la compilation ; si un rade_c plus récent ne lui correspond plus, le décodeur est compilé sans lui et V2 décode toujours, sans indicatifs.
+**Pour mettre le décodeur à jour**, lancez `./update_rade.sh` — ou appuyez sur **⬆ SOFTWARE UPDATE… → Update…** dans le Dashboard du panneau d'administration — et les nouvelles connexions RADE2 utilisent alors la nouvelle version. Il récupère et compile le dernier rade_c de FreeDV, conserve le décodeur qui fonctionnait (et le remet si le nouveau ne compile pas) et recompile la page web ; le serveur n'est pas recompilé et aucun récepteur n'est redémarré. `./update_rade.sh --revert` (ou **⬆ SOFTWARE UPDATE… → Go Back…**) revient au décodeur que la dernière mise à jour a remplacé. La même mise à jour apporte dès maintenant les corrections de rade_c : la mise à jour du 17 novembre 2026 a ajouté l'indication d'accord et empêche V2 de s'accrocher à une station décalée d'une porteuse. `install_rade.sh` et `update_rade.sh` intègrent aussi au décodeur le propre code d'indicatifs de FreeDV (`rade_c-patches/rade-v2-text.patch`), pour que le panneau RADE et FreeDV Reporter affichent les indicatifs des stations V2. Le correctif est retiré avant la mise à jour du code de FreeDV et remis avant la compilation ; si un rade_c plus récent ne lui correspond plus, le décodeur est compilé sans lui et V2 décode toujours, sans indicatifs.
 
 ---
 
@@ -256,7 +256,7 @@ La station peut s'inscrire sur [FreeDV Reporter](https://qso.freedv.org) comme s
 
 - `siteCallsign` (ou un indicatif dans `siteSysop`) et `siteGridSquare` dans `frontend/site_information.json` ; le locator est envoyé sur 6 caractères.
 - Le sidecar RADE (`rade_helper.py`, voir [Contrôle du sidecar](#contrôle-du-sidecar)) : il tient les connexions vers qso.freedv.org, la station a donc besoin d'un accès https sortant.
-- Pour les indicatifs de RADE V2, le décodeur V2 compilé avec le correctif d'indicatifs : `./update_rade.sh` (ou **⬆ UPDATE RADE V2 DECODER**) l'ajoute. Les indicatifs de RADE V1 ne demandent rien de plus.
+- Pour les indicatifs de RADE V2, le décodeur V2 compilé avec le correctif d'indicatifs : `./update_rade.sh` (ou **⬆ SOFTWARE UPDATE… → Update…**) l'ajoute. Les indicatifs de RADE V1 ne demandent rien de plus.
 
 Quand une ligne s'ouvre, `rade.log` écrit `[FreeDV Reporter] listed as SV1ABC, receive only, on 14.2360 MHz`.
 
@@ -419,7 +419,7 @@ Sur un i5-12450H (12 threads) avec spectrumserver à ~42 % et rx888_stream à ~1
 
 ## Mettre RADE v1 à jour
 
-**Pour mettre RADE à jour, relancez `./install_rade.sh`.** Il récupère les dernières versions de radae et rade_c, les recompile et redémarre le sidecar ; le récepteur lui-même n'a pas besoin de redémarrer. Pour le seul décodeur RADE V2, `./update_rade.sh` (ou **⬆ UPDATE RADE V2 DECODER** dans le panneau d'administration) suffit : il ne demande rien et n'a pas besoin de sudo.
+**Pour mettre RADE à jour, relancez `./install_rade.sh`.** Il récupère les dernières versions de radae et rade_c, les recompile et redémarre le sidecar ; le récepteur lui-même n'a pas besoin de redémarrer. Pour le seul décodeur RADE V2, `./update_rade.sh` (ou **⬆ SOFTWARE UPDATE… → Update…** dans le panneau d'administration) suffit : il ne demande rien et n'a pas besoin de sudo.
 
 ---
 

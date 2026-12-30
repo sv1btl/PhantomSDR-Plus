@@ -28,7 +28,8 @@
 #    ./update.sh --restore LAST    back to the version before the last update:
 #                                  its files and record put back, rebuilt, and
 #                                  what was running started again
-#    ./update.sh --restore 20260923-164530   ... before that update
+#    ./update.sh --restore 20260923-164530   ... before that update (the
+#                                  later updates are undone first)
 #    ./update.sh --verbose         list every file, not just the first 40
 #
 #  A tree that holds a file called .update-source-of-truth is the tree the
@@ -628,6 +629,23 @@ receiver_label() {
     printf '%s%s' "$path" "${inst:+ (instance $inst)}"
 }
 
+# The admin panel, the proxy and the other services come back as soon as the
+# files are written, before the rebuild: the panel's update window then shows
+# the build, and the panel is away for seconds instead of the whole rebuild.
+# The receivers wait for restart_stopped_phantom, after the rebuild.
+restart_stopped_units() {
+    local u
+    [ ${#STOPPED_UNITS[@]} -gt 0 ] || return 0
+    echo ""
+    blue "  Starting the services again (the receivers follow after the rebuild):"
+    for u in "${STOPPED_UNITS[@]}"; do
+        printf '     %-40s' "starting ${u} ..."
+        $SUDO systemctl start "$u" >/dev/null 2>&1 && green "running" \
+            || { red "failed"; warn "Start it by hand: sudo systemctl start ${u}"; sudo_hint; }
+    done
+    STOPPED_UNITS=()
+}
+
 # Only ever restarts what THIS run stopped: something the sysop stopped by hand
 # is theirs to start again.
 restart_stopped_phantom() {
@@ -636,7 +654,7 @@ restart_stopped_phantom() {
     [ ${#STOPPED_UNITS[@]} -gt 0 ] || [ ${#STOPPED_RECEIVERS[@]} -gt 0 ] || return 0
     echo ""
     blue "  Starting again what was stopped:"
-    for u in "${STOPPED_UNITS[@]}"; do
+    for u in ${STOPPED_UNITS[@]+"${STOPPED_UNITS[@]}"}; do
         printf '     %-40s' "starting ${u} ..."
         $SUDO systemctl start "$u" >/dev/null 2>&1 && green "running" \
             || { red "failed"; warn "Start it by hand: sudo systemctl start ${u}"; sudo_hint; }
@@ -713,36 +731,63 @@ if [ "$MODE" = "restore" ]; then
                              RESTORE_ARG="${RESTORE_ARG%.zip}"
                              RESTORE_ARG="${RESTORE_ARG%.tar.gz}" ;;
     esac
-    SRC="$(backup_path_for "$RESTORE_ARG")" \
+    backup_path_for "$RESTORE_ARG" >/dev/null \
         || die "No such backup: $RESTORE_ARG
      Have: $(printf '%s\n' "$HAVE" | tr '\n' ' ')"
-
-    if [ -d "$SRC" ]; then
-        B="$SRC"
-        UNPACK=""
-    else
-        UNPACK="$(mktemp -d "${TMPDIR:-/tmp}/phantom-restore-XXXXXX")"
-        B="$UNPACK"
-        case "$SRC" in
-            *.zip)    unzip -q "$SRC" -d "$B" || die "Could not read $SRC" ;;
-            *.tar.gz) tar -xzf "$SRC" -C "$B" || die "Could not read $SRC" ;;
-        esac
+    # Each backup holds only the files ITS update replaced. To get back to
+    # before an older update, the later backups are put back first, newest
+    # first, down to the one asked for: a file several updates replaced ends
+    # as it was before the oldest of them. Backups the tree was already taken
+    # back past (restored-from) are skipped.
+    WAS="$(cat "$STATE_DIR/restored-from" 2>/dev/null || true)"
+    if [ -n "$WAS" ] && [[ "$WAS" < "$RESTORE_ARG" ]]; then
+        die "This station is already back before the update of $WAS, which is older than $RESTORE_ARG.
+     To go forward again, update: ./update.sh"
     fi
+    CHAIN=()
+    while IFS= read -r st; do
+        [ -n "$st" ] || continue
+        [[ "$st" < "$RESTORE_ARG" ]] && continue
+        if [ -n "$WAS" ] && [ "$st" != "$RESTORE_ARG" ] && ! [[ "$st" < "$WAS" ]]; then continue; fi
+        CHAIN+=("$st")
+    done < <(printf '%s\n' "$HAVE" | sort -r)
+
+    UNPACKS=(); DIRS=()
+    for st in "${CHAIN[@]}"; do
+        SRC="$(backup_path_for "$st")"
+        if [ -d "$SRC" ]; then
+            DIRS+=("$SRC")
+        else
+            U="$(mktemp -d "${TMPDIR:-/tmp}/phantom-restore-XXXXXX")"
+            UNPACKS+=("$U"); DIRS+=("$U")
+            case "$SRC" in
+                *.zip)    unzip -q "$SRC" -d "$U" || die "Could not read $SRC" ;;
+                *.tar.gz) tar -xzf "$SRC" -C "$U" || die "Could not read $SRC" ;;
+            esac
+        fi
+    done
     banner "Back to the version before the update of $RESTORE_ARG"
-    echo "     from $SRC"
+    [ ${#CHAIN[@]} -gt 1 ] && echo "     the later updates are undone first: ${CHAIN[*]}"
     # As for an update: nothing is written into a running tree.
     stop_running_phantom
     n=0
     RESTORED=()
-    while IFS= read -r rel; do
-        [ "$rel" = "restore.sh" ] && continue
-        case "$rel" in .update-state-before/*) continue ;; esac
-        mkdir -p "$PHANTOM_DIR/$(dirname "$rel")"
-        cp -p "$B/$rel" "$PHANTOM_DIR/$rel"
-        echo "     restored  $rel"
-        RESTORED+=("$rel")
-        n=$((n + 1))
-    done < <(cd "$B" && find . -type f -printf '%P\n' | sort)
+    declare -A SEEN=()
+    for B in "${DIRS[@]}"; do
+        while IFS= read -r rel; do
+            [ "$rel" = "restore.sh" ] && continue
+            case "$rel" in .update-state-before/*) continue ;; esac
+            mkdir -p "$PHANTOM_DIR/$(dirname "$rel")"
+            cp -p "$B/$rel" "$PHANTOM_DIR/$rel"
+            if [ -z "${SEEN[$rel]+x}" ]; then
+                SEEN[$rel]=1
+                echo "     restored  $rel"
+                RESTORED+=("$rel")
+                n=$((n + 1))
+            fi
+        done < <(cd "$B" && find . -type f -printf '%P\n' | sort)
+    done
+    # B is now the backup asked for: its record is the one to put back.
     # The updater's own record of that version (which GitHub commit, which
     # file came from where), saved by the update into its backup, so the next
     # update and the admin panel see the station as it was before it.
@@ -761,9 +806,10 @@ if [ "$MODE" = "restore" ]; then
     # Which backup the tree now matches: the admin panel offers no second
     # "back" to the same place (the next update clears it).
     printf '%s\n' "$RESTORE_ARG" > "$STATE_DIR/restored-from"
-    [ -n "$UNPACK" ] && rm -rf "$UNPACK"
+    for U in ${UNPACKS[@]+"${UNPACKS[@]}"}; do rm -rf "$U"; done
     echo ""
     green "  ✅ $n file(s) put back."
+    restart_stopped_units
 
     R_BACKEND=false; R_FRONTEND=false
     for rel in ${RESTORED[@]+"${RESTORED[@]}"}; do
@@ -793,7 +839,7 @@ if [ "$MODE" = "restore" ]; then
     restart_stopped_phantom
     banner "Back to the previous version"
     echo ""
-    grey "     Forward again: ./update.sh --apply (or UPDATE in the admin panel)"
+    grey "     Forward again: ./update.sh --apply (or SOFTWARE UPDATE in the admin panel)"
     echo ""
     exit 0
 fi
@@ -1335,6 +1381,8 @@ while IFS= read -r old; do
            "$BACKUP_ROOT/phantomsdr-backup-$old.zip" \
            "$BACKUP_ROOT/phantomsdr-backup-$old.tar.gz"
 done < <(list_backups | head -n -"$KEEP_BACKUPS")
+
+restart_stopped_units
 
 # ------------------------------------------------------------------------------
 # Rebuild and restart

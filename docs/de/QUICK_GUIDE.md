@@ -365,15 +365,14 @@ Jeder Empfänger hat **✎ CHANGE SETTINGS**, **■ STOP** / **▶ START** und, 
 
 ### System Health und UPDATES
 
-Im Dashboard zeigt **System Health** jeden Empfänger auf Sendung oder nicht, mit seiner Laufzeit, ob RADE V1 und V2 bereit sind, den freien Plattenplatz und die Loggrößen, die letzten Alerts und den letzten Eintrag in `crash.log`. Einmal am Tag fragt das Panel bei GitHub, ob es ein neueres PhantomSDR-Plus oder einen neueren RADE-V2-Decoder gibt. Die **UPDATES**-Tasten:
+Im Dashboard zeigt **System Health** jeden Empfänger auf Sendung oder nicht, mit seiner Laufzeit, ob RADE V1 und V2 bereit sind, den freien Plattenplatz und die Loggrößen, die letzten Alerts und den letzten Eintrag in `crash.log`. Einmal am Tag fragt das Panel bei GitHub, ob es ein neueres PhantomSDR-Plus oder einen neueren RADE-V2-Decoder gibt. **⬆ SOFTWARE UPDATE…** öffnet das Fenster Software Update:
 
 | Taste | Was sie macht |
 |---|---|
-| **WHAT WOULD CHANGE** | zeigt, was ein Update ändern würde; es wird nichts geschrieben |
-| **⬆ UPDATE PHANTOMSDR-PLUS** | aktualisiert die Station (`./update.sh --apply --yes`); die Hörer werden für einige Minuten getrennt |
-| **⬆ UPDATE RADE V2 DECODER** | holt und baut den neuesten RADE-V2-Decoder von FreeDV; die Empfänger laufen weiter |
-| **↩ PREVIOUS PHANTOMSDR-PLUS** | geht auf die Version vor dem letzten Update zurück |
-| **↩ PREVIOUS RADE V2 DECODER** | setzt den RADE-V2-Decoder zurück, den das letzte RADE-Update ersetzt hat |
+| **Update Now…** | zeigt, was sich ändern würde, dann aktualisiert **Install Update** die Station (`./update.sh --apply --yes`) mit Fortschrittsbalken; die Hörer werden für einige Minuten getrennt |
+| **Update…** (RADE-V2-Decoder) | holt und baut den neuesten RADE-V2-Decoder von FreeDV; die Empfänger laufen weiter |
+| **Go Back…** (zu einer früheren Version zurück) | listet die Wiederherstellungspunkte mit Version und Datum; die Station kehrt zum Stand vor dem gewählten Update zurück |
+| **Go Back…** (vorheriger RADE-V2-Decoder) | setzt den RADE-V2-Decoder zurück, den das letzte RADE-Update ersetzt hat |
 
 Das Log des Auftrags bleibt auf der Seite, die sich während des Neustarts des Panels selbst wieder verbindet.
 
@@ -479,7 +478,7 @@ Vollständiges Kapitel: [Sicherer Zugang (HTTPS)](https://github.com/sv1btl/Phan
 
 ### Aus dem Admin-Panel
 
-Die Karte **UPDATES** im Dashboard meldet, wenn GitHub eine neuere Version hat, aktualisiert mit einer Taste, zeigt das Log und kann zur vorherigen Version zurückgehen (Kapitel 5).
+Die Karte **UPDATES** im Dashboard meldet, wenn GitHub eine neuere Version hat, aktualisiert in einem eigenen Fenster mit Fortschrittsbalken (**⬆ SOFTWARE UPDATE…**), zeigt das Log und kann zur vorherigen Version zurückgehen (Kapitel 5).
 
 ### Von der Kommandozeile
 
@@ -493,8 +492,9 @@ Es lädt die veröffentlichte Version herunter, vergleicht sie mit Ihrer und zei
 1. hält es Empfänger, Admin-Panel, Proxy und Relay dieser Installation an,
 2. sichert jede Datei, die es ersetzen wird, in einem datierten Archiv in `update-backups/`,
 3. schreibt die neuen Dateien,
-4. baut nur neu, was sich geändert hat — den Server, die Webseite oder beides,
-5. startet genau das wieder, was es angehalten hat, jeden Empfänger als sich selbst.
+4. startet es Admin-Panel, Proxy und Relay wieder, damit das Update-Fenster des Panels den Rest verfolgen kann,
+5. baut nur neu, was sich geändert hat — den Server, die Webseite oder beides,
+6. startet genau das wieder, was es angehalten hat, jeden Empfänger als sich selbst.
 
 Drei Arten von Dateien werden verschieden behandelt:
 
@@ -764,7 +764,7 @@ Vollständiges Kapitel: [Decoder](https://github.com/sv1btl/PhantomSDR-Plus/blob
 
 Die Taste drücken und die Station auf ihrer USB-Frequenz abstimmen (auf 40 m 7.174 MHz). Das Feld zeigt, wann der Decoder synchron ist, und den Signal-Rausch-Abstand. Bei V2 erscheint ein Hinweis **Tune up / Tune down 62 Hz**, wenn die Frequenz um einen Träger daneben liegt. Jede andere Betriebsartentaste schaltet RADE aus. Die Liste **FreeDV Reporter** zeigt die Stationen, die gerade in der Luft sind; ein Klick auf eine stimmt dorthin ab und wählt die richtige RADE-Version von selbst. V1- und V2-Sprache kommen mit gleichem Pegel heraus. Das Feld zeigt auch die aus den Durchgängen gelesenen Rufzeichen (*Heard RUFZEICHEN · SNR · Zeit UTC*).
 
-Der Sysop hält die Decoder aktuell mit `./install_rade.sh`, `./update_rade.sh` (nur V2) oder der Taste **UPDATE RADE V2 DECODER** im Dashboard; System Health zeigt, ob V1 und V2 bereit sind. Ist **FreeDV Reporter, receive only** unter System Health angekreuzt, steht die Station auf qso.freedv.org als reine Empfangsstation: eine Zeile für jede Frequenz, auf der Hörer RADE decodieren, höchstens 4, mit den gehörten Rufzeichen.
+Der Sysop hält die Decoder aktuell mit `./install_rade.sh`, `./update_rade.sh` (nur V2) oder der Taste **SOFTWARE UPDATE** im Dashboard; System Health zeigt, ob V1 und V2 bereit sind. Ist **FreeDV Reporter, receive only** unter System Health angekreuzt, steht die Station auf qso.freedv.org als reine Empfangsstation: eine Zeile für jede Frequenz, auf der Hörer RADE decodieren, höchstens 4, mit den gehörten Rufzeichen.
 
 Vollständiges Kapitel: [RADE README](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/RADE_README.md)
 
@@ -901,7 +901,7 @@ Vollständiges Kapitel: [Statistikserver](https://github.com/sv1btl/PhantomSDR-P
 | Hohe CPU-Last, Ton fällt für alle aus | OpenCL nutzen; Zahl der Spot-Reporting-Slots senken; Thermal Guard und Seite Graphs prüfen. |
 | Das Admin-Panel öffnet nicht | `sudo systemctl status phantomsdr-admin phantomsdr-proxy`; neu starten. |
 | https funktioniert nicht | `bash setup-https.sh --status`; Ports 443 und 80 weitergeleitet, der DNS-Name zeigt auf Ihre Adresse. |
-| Nach einem Update stimmt etwas nicht | `./update.sh --restore LAST` oder **↩ PREVIOUS PHANTOMSDR-PLUS** im Dashboard. |
+| Nach einem Update stimmt etwas nicht | `./update.sh --restore LAST` oder **⬆ SOFTWARE UPDATE… → Go Back…** im Dashboard. |
 | Der Build bricht nach einem Update ab | Eine alte Installation braucht neuere Bibliotheken: `./install.sh` erneut ausführen. |
 
 Vollständige Kapitel: [Installationsanleitung](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/INSTALLATION.md), [Benutzerhandbuch](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/USER_GUIDE.md)

@@ -365,15 +365,14 @@ Svaki prijemnik ima **✎ CHANGE SETTINGS**, **■ STOP** / **▶ START** i, za 
 
 ### System Health i UPDATES
 
-Na Dashboardu **System Health** prikazuje svaki prijemnik u eteru ili izvan njega s vremenom rada, jesu li RADE V1 i V2 spremni, slobodan prostor na disku i veličinu dnevnika, nedavna upozorenja i posljednji zapis u `crash.log`. Jednom dnevno ploča pita GitHub postoji li noviji PhantomSDR-Plus ili noviji RADE V2 dekoder. Gumbi **UPDATES**:
+Na Dashboardu **System Health** prikazuje svaki prijemnik u eteru ili izvan njega s vremenom rada, jesu li RADE V1 i V2 spremni, slobodan prostor na disku i veličinu dnevnika, nedavna upozorenja i posljednji zapis u `crash.log`. Jednom dnevno ploča pita GitHub postoji li noviji PhantomSDR-Plus ili noviji RADE V2 dekoder. **⬆ SOFTWARE UPDATE…** otvara prozor Software Update:
 
 | Gumb | Što radi |
 |---|---|
-| **WHAT WOULD CHANGE** | navodi što bi ažuriranje promijenilo; ništa se ne zapisuje |
-| **⬆ UPDATE PHANTOMSDR-PLUS** | ažurira stanicu (`./update.sh --apply --yes`); slušatelji se odspajaju na nekoliko minuta |
-| **⬆ UPDATE RADE V2 DECODER** | preuzima i gradi najnoviji FreeDV-ov RADE V2 dekoder; prijemnici nastavljaju raditi |
-| **↩ PREVIOUS PHANTOMSDR-PLUS** | vraća se na inačicu prije posljednjeg ažuriranja |
-| **↩ PREVIOUS RADE V2 DECODER** | vraća RADE V2 dekoder koji je zamijenilo posljednje RADE ažuriranje |
+| **Update Now…** | pokazuje što bi se promijenilo, a zatim **Install Update** ažurira stanicu (`./update.sh --apply --yes`) s trakom napretka; slušatelji se odspajaju na nekoliko minuta |
+| **Update…** (RADE V2 dekoder) | preuzima i gradi najnoviji FreeDV-ov RADE V2 dekoder; prijemnici nastavljaju raditi |
+| **Go Back…** (povratak na prethodnu verziju) | navodi točke vraćanja s verzijom i datumom; stanica se vraća u stanje prije odabranog ažuriranja |
+| **Go Back…** (prethodni RADE V2 dekoder) | vraća RADE V2 dekoder koji je zamijenilo posljednje RADE ažuriranje |
 
 Dnevnik posla ostaje na stranici, koja se sama ponovno spaja dok se ploča ponovno pokreće.
 
@@ -479,7 +478,7 @@ Potpuno poglavlje: [Siguran pristup (HTTPS)](https://github.com/sv1btl/PhantomSD
 
 ### S administratorske ploče
 
-Kartica **UPDATES** na Dashboardu javlja kad GitHub ima noviju inačicu, ažurira jednim gumbom, prikazuje dnevnik i može se vratiti na prethodnu inačicu (poglavlje 5).
+Kartica **UPDATES** na Dashboardu javlja kad GitHub ima noviju inačicu, ažurira u vlastitom prozoru s trakom napretka (**⬆ SOFTWARE UPDATE…**), prikazuje dnevnik i može se vratiti na prethodnu inačicu (poglavlje 5).
 
 ### Iz naredbenog retka
 
@@ -493,8 +492,9 @@ Preuzima objavljenu inačicu, uspoređuje je s vašom i ispisuje izvještaj, zat
 1. zaustavlja prijemnike, ploču, proxy i relej ove instalacije,
 2. sprema svaku datoteku koju će zamijeniti u arhivu s datumom u `update-backups/`,
 3. zapisuje nove datoteke,
-4. ponovno gradi samo ono što se promijenilo: poslužitelj, web stranicu ili oboje,
-5. ponovno pokreće točno ono što je zaustavio, svaki prijemnik kao sebe.
+4. ponovno pokreće administratorsku ploču, proxy i relay, kako bi prozor za ažuriranje na ploči mogao pratiti ostatak,
+5. ponovno gradi samo ono što se promijenilo: poslužitelj, web stranicu ili oboje,
+6. ponovno pokreće točno ono što je zaustavio, svaki prijemnik kao sebe.
 
 Tri vrste datoteka obrađuju se različito:
 
@@ -764,7 +764,7 @@ Potpuno poglavlje: [Dekoderi](https://github.com/sv1btl/PhantomSDR-Plus/blob/mai
 
 Pritisnite gumb i ugodite stanicu na njezinu USB frekvenciju (na 40 m, 7.174 MHz). Ploča prikazuje kad je dekoder sinkroniziran i omjer signala i šuma. Kod V2 pojavljuje se uputa **Tune up / Tune down 62 Hz** kad je frekvencija pomaknuta za jedan nosilac. Svaki drugi gumb vrste rada isključuje RADE. Popis **FreeDV Reporter** prikazuje stanice koje su sada u eteru; klik na jednu ugađa ondje i sam bira pravu inačicu RADE-a. Govor V1 i V2 izlazi na istoj razini. Ploča prikazuje i pozivne znakove pročitane iz javljanja (*Heard ZNAK · SNR · vrijeme UTC*).
 
-Sysop održava dekodere ažurnima s `./install_rade.sh`, `./update_rade.sh` (samo V2) ili gumbom **UPDATE RADE V2 DECODER** na Dashboardu; System Health prikazuje jesu li V1 i V2 spremni. Kad je **FreeDV Reporter, receive only** označen pod System Health, postaja je na qso.freedv.org prikazana kao postaja samo za prijem: jedan redak za svaku frekvenciju na kojoj slušatelji dekodiraju RADE, najviše 4, s čutim pozivnim znakovima.
+Sysop održava dekodere ažurnima s `./install_rade.sh`, `./update_rade.sh` (samo V2) ili gumbom **SOFTWARE UPDATE** na Dashboardu; System Health prikazuje jesu li V1 i V2 spremni. Kad je **FreeDV Reporter, receive only** označen pod System Health, postaja je na qso.freedv.org prikazana kao postaja samo za prijem: jedan redak za svaku frekvenciju na kojoj slušatelji dekodiraju RADE, najviše 4, s čutim pozivnim znakovima.
 
 Potpuno poglavlje: [RADE README](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md)
 
@@ -901,7 +901,7 @@ Potpuno poglavlje: [Poslužitelj statistike](https://github.com/sv1btl/PhantomSD
 | Visoko opterećenje, zvuk se prekida svima | Koristite OpenCL; smanjite broj utora slanja spotova; provjerite toplinsku zaštitu i stranicu Graphs. |
 | Administratorska ploča se ne otvara | `sudo systemctl status phantomsdr-admin phantomsdr-proxy`; ponovno ih pokrenite. |
 | https ne radi | `bash setup-https.sh --status`; portovi 443 i 80 proslijeđeni, DNS ime pokazuje na vašu adresu. |
-| Nešto ne valja nakon ažuriranja | `./update.sh --restore LAST`, ili **↩ PREVIOUS PHANTOMSDR-PLUS** na Dashboardu. |
+| Nešto ne valja nakon ažuriranja | `./update.sh --restore LAST`, ili **⬆ SOFTWARE UPDATE… → Go Back…** na Dashboardu. |
 | Izgradnja staje nakon ažuriranja | Staroj instalaciji trebaju novije biblioteke: ponovno pokrenite `./install.sh`. |
 
 Potpuna poglavlja: [Upute za instalaciju](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/INSTALLATION.md), [Korisnički vodič](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/USER_GUIDE.md)

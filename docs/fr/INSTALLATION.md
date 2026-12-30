@@ -815,7 +815,7 @@ Si le pilote manque dans la liste, relancez `./setup-fobos.sh` ou `./setup-airsp
 
 Depuis la version 4.1.0, le dépôt fournit **`update.sh`**, un outil qui met une installation à jour à partir de l'arborescence publiée **sans toucher aux fichiers qui font qu'elle est votre station**. Il remplace le script `git pull` que les éditions précédentes de ce guide vous demandaient d'écrire, et il n'a pas besoin de git du tout : l'arborescence publiée est téléchargée sous forme d'archive tar et comparée à la vôtre fichier par fichier. Il fonctionne donc de la même façon que vous ayez cloné le dépôt, décompressé un `update.zip` ou copié l'arborescence depuis une clé USB.
 
-**Depuis le panneau d'administration.** La carte **UPDATES** du Dashboard fait la même mise à jour d'un bouton, affiche son journal et peut revenir à la version précédente — voir *Mettre à jour depuis le panneau* dans le [guide du panneau d'administration](ADMIN_PANEL_SETUP.md). Le décodeur RADE V2 s'y met aussi à jour, ou avec `./update_rade.sh`.
+**Depuis le panneau d'administration.** Le bouton **⬆ SOFTWARE UPDATE…** du Dashboard ouvre une fenêtre qui fait la même mise à jour avec une barre de progression, affiche son journal et peut revenir à la version précédente — voir *Mettre à jour depuis le panneau* dans le [guide du panneau d'administration](ADMIN_PANEL_SETUP.md). Le décodeur RADE V2 s'y met aussi à jour, ou avec `./update_rade.sh`.
 
 ### Si votre installation n'a pas encore update.sh
 
@@ -840,8 +840,9 @@ Il télécharge l'arborescence publiée, la compare à la vôtre et affiche un r
 1. arrête chaque récepteur, le panneau d'administration, le proxy et le relais **de cette installation** (une autre installation sur le même ordinateur continue de tourner),
 2. enregistre chaque fichier qu'il va remplacer dans une archive datée dans `update-backups/`,
 3. écrit les nouveaux fichiers,
-4. recompile seulement ce qui a changé — le serveur, la page ou les deux — sans rien demander,
-5. redémarre exactement ce qu'il a arrêté : chaque récepteur, chacun en tant que lui-même (le récepteur principal d'abord), comme le fait `start-all.sh` ; un récepteur que vous aviez arrêté vous-même reste arrêté.
+4. redémarre le panneau d'administration, le proxy et le relais, pour que la fenêtre de mise à jour du panneau suive la suite,
+5. recompile seulement ce qui a changé — le serveur, la page ou les deux — sans rien demander,
+6. redémarre exactement ce qu'il a arrêté : chaque récepteur, chacun en tant que lui-même (le récepteur principal d'abord), comme le fait `start-all.sh` ; un récepteur que vous aviez arrêté vous-même reste arrêté.
 
 Trois sortes de fichiers sont traitées différemment :
 
@@ -871,7 +872,7 @@ Le rapport se termine par une ligne sur le décodeur RADE V2 dans `~/rade_c`, qu
 ./update.sh --restore LAST
 ```
 
-Cela revient à la version d'avant la dernière mise à jour : comme une mise à jour, il arrête ce qui tourne, remet les fichiers que cette mise à jour a remplacés avec l'enregistrement de cette version par l'outil, recompile ce dont ces fichiers ont besoin et redémarre tout. **↩ PREVIOUS PHANTOMSDR-PLUS** du panneau d'administration fait de même. Un `./update.sh` ultérieur (ou **⬆ UPDATE PHANTOMSDR-PLUS**) ramène la nouvelle version.
+Cela revient à la version d'avant la dernière mise à jour : comme une mise à jour, il arrête ce qui tourne, remet les fichiers que cette mise à jour a remplacés avec l'enregistrement de cette version par l'outil, recompile ce dont ces fichiers ont besoin et redémarre tout. **⬆ SOFTWARE UPDATE… → Go Back…** du panneau d'administration fait de même. Un `./update.sh` ultérieur (ou **⬆ SOFTWARE UPDATE… → Update Now…**) ramène la nouvelle version.
 
 Chaque fichier qu'une mise à jour écrase est d'abord sauvegardé, dans une archive datée par exécution, dans le dossier ordinaire et visible `update-backups/` :
 
@@ -885,6 +886,8 @@ L'archive ne contient que les fichiers que cette exécution a remplacés, chacun
 ./update.sh --restore LAST
 ./update.sh --restore phantomsdr-backup-20260923-164530.zip
 ```
+
+Revenir à une archive plus ancienne annule aussi les mises à jour suivantes : leurs archives sont remises d'abord, la plus récente en premier, si bien qu'un fichier remplacé par plusieurs mises à jour finit tel qu'il était avant la plus ancienne. Une station déjà ramenée en arrière n'est pas ramenée « en arrière » vers une archive plus récente ; pour avancer, mettez-la à jour. Dans le panneau d'administration, **⬆ SOFTWARE UPDATE… → Go Back…** liste les archives gardées pour choisir.
 
 Chaque archive contient aussi son propre `restore.sh`, pour le cas où `update.sh` lui-même serait le problème : décompressez l'archive et donnez-lui le répertoire de votre installation, par exemple `./restore.sh /home/pi/PhantomSDR-Plus`. Pendant la restauration, `update.sh` s'exécute depuis une copie hors de l'arborescence, car il fait généralement partie des fichiers remis en place.
 

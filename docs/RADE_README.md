@@ -130,7 +130,7 @@ V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and
 - Below about **−2 dB SNR** V2's audio is muted and the panel says "Searching for signal…" — unless the last 2 seconds look like real V2 (the decoder sees its signal most of the time and its frequency estimate stays steady); then it plays down to about **−6 dB**. On busy LSB phone frequencies heard on USB (40 m) V2 can lock onto ordinary voices and play garbled sound; those never look steady, so they stay muted. `RADE_V2_MIN_SNR` and `RADE_V2_WEAK_SNR` set the two levels.
 - Between overs the panel goes back to "Searching for signal…".
 
-**To bring the decoder up to date**, run `./update_rade.sh` — or press **⬆ UPDATE RADE V2 DECODER** on the admin panel's Dashboard — and new RADE2 connections then use the new build. It fetches and builds FreeDV's latest rade_c, keeps the decoder that was working (and puts it back if the new one does not build), and rebuilds the web page; the server is not rebuilt and no receiver is restarted. `./update_rade.sh --revert` (or **↩ PREVIOUS RADE V2 DECODER**) goes back to the decoder the last update replaced. The same update brings in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off. `install_rade.sh` and `update_rade.sh` also build FreeDV's own callsign code into the decoder (`rade_c-patches/rade-v2-text.patch`), so the RADE panel and FreeDV Reporter show the callsigns of V2 stations. The patch is taken off before FreeDV's source is updated and put back before the build; if a newer rade_c no longer fits it, the decoder is built without it and V2 still decodes, without callsigns.
+**To bring the decoder up to date**, run `./update_rade.sh` — or press **⬆ SOFTWARE UPDATE… → Update…** on the admin panel's Dashboard — and new RADE2 connections then use the new build. It fetches and builds FreeDV's latest rade_c, keeps the decoder that was working (and puts it back if the new one does not build), and rebuilds the web page; the server is not rebuilt and no receiver is restarted. `./update_rade.sh --revert` (or **⬆ SOFTWARE UPDATE… → Go Back…**) goes back to the decoder the last update replaced. The same update brings in rade_c's fixes before that: the update of 17 November 2026 added the tuning hint and stops V2 from locking onto a station one carrier off. `install_rade.sh` and `update_rade.sh` also build FreeDV's own callsign code into the decoder (`rade_c-patches/rade-v2-text.patch`), so the RADE panel and FreeDV Reporter show the callsigns of V2 stations. The patch is taken off before FreeDV's source is updated and put back before the build; if a newer rade_c no longer fits it, the decoder is built without it and V2 still decodes, without callsigns.
 
 ---
 
@@ -256,7 +256,7 @@ The station can list itself on [FreeDV Reporter](https://qso.freedv.org) as a **
 
 - `siteCallsign` (or a callsign in `siteSysop`) and `siteGridSquare` in `frontend/site_information.json`; the locator is sent with 6 characters.
 - The RADE sidecar (`rade_helper.py`, see [Sidecar control](#sidecar-control)): it holds the connections to qso.freedv.org, so the station needs outgoing https access.
-- For RADE V2 callsigns, the V2 decoder built with the callsign patch: `./update_rade.sh` (or **⬆ UPDATE RADE V2 DECODER**) adds it. RADE V1 callsigns need nothing more.
+- For RADE V2 callsigns, the V2 decoder built with the callsign patch: `./update_rade.sh` (or **⬆ SOFTWARE UPDATE… → Update…**) adds it. RADE V1 callsigns need nothing more.
 
 When a row opens, `rade.log` says `[FreeDV Reporter] listed as SV1ABC, receive only, on 14.2360 MHz`.
 
@@ -419,7 +419,7 @@ On an i5-12450H (12 threads) with spectrumserver using ~42% and rx888_stream ~11
 
 ## Updating RADE v1
 
-**To update RADE, run `./install_rade.sh` again.** It pulls the latest radae and rade_c, rebuilds them and restarts the sidecar; the receiver itself needs no restart. For the RADE V2 decoder alone, `./update_rade.sh` (or the admin panel's **⬆ UPDATE RADE V2 DECODER**) is enough: it asks nothing and needs no sudo.
+**To update RADE, run `./install_rade.sh` again.** It pulls the latest radae and rade_c, rebuilds them and restarts the sidecar; the receiver itself needs no restart. For the RADE V2 decoder alone, `./update_rade.sh` (or the admin panel's **⬆ SOFTWARE UPDATE… → Update…**) is enough: it asks nothing and needs no sudo.
 
 ---
 

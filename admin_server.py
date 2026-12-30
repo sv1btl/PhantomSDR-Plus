@@ -21,6 +21,8 @@ import re
 import shlex
 import glob
 import shutil
+import tarfile
+import zipfile
 import logging
 from collections import deque
 from datetime import datetime, timedelta, timezone
@@ -1710,6 +1712,121 @@ html[data-theme=light]{color-scheme:light;}
   border-radius:3px;box-shadow:0 4px 14px rgba(0,0,0,.35);padding:.2rem 0;min-width:5rem;}
 .ban-menu div{padding:.3rem .8rem;font-size:.7rem;color:var(--text);cursor:pointer;white-space:nowrap;}
 .ban-menu div:hover{background:rgba(var(--amber-rgb),.15);color:var(--amber);}
+/* SOFTWARE UPDATE window (Dashboard → UPDATES): a dialog in the page, laid
+   out like the update window of a desktop system */
+#swu{width:min(37rem,94vw);max-height:90vh;padding:0;margin:auto;border:1px solid var(--border);border-radius:var(--radius,6px);
+  background:var(--panel2,var(--panel));color:var(--text);font-family:var(--font);box-shadow:0 24px 70px rgba(0,0,0,.65);}
+#swu::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px);}
+#swu .swu-head{display:flex;align-items:center;gap:.7rem;padding:.75rem 1rem;border-bottom:1px solid var(--border);}
+#swu h2{flex:1;margin:0;font-size:.85rem;font-family:var(--font-head);letter-spacing:.1em;color:var(--text);font-weight:600;outline:none;}
+#swu .swu-icon{width:2.1rem;height:2.1rem;border-radius:50%;display:grid;place-items:center;flex:none;font-size:1.05rem;
+  background:rgba(var(--accent-rgb),.14);color:var(--green);border:1px solid rgba(var(--accent-rgb),.35);}
+#swu .swu-x{background:none;border:0;color:var(--text3);font-size:1rem;cursor:pointer;padding:.2rem .4rem;border-radius:3px;}
+#swu .swu-x:hover,#swu .swu-x:focus-visible{color:var(--text);background:rgba(var(--accent-rgb),.1);}
+#swu .swu-body{padding:.9rem 1.1rem;overflow:auto;max-height:calc(90vh - 8.5rem);font-size:.78rem;line-height:1.55;}
+#swu .swu-foot{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;flex-wrap:wrap;padding:.7rem 1rem;border-top:1px solid var(--border);}
+#swu .swu-foot .btn{padding:.4rem .9rem;font-size:.65rem;}
+#swu .swu-foot .swu-left{margin-right:auto;font-size:.65rem;color:var(--text3);display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;}
+#swu .swu-row{display:flex;gap:.8rem;align-items:center;padding:.7rem 0;border-bottom:1px solid var(--border);}
+#swu .swu-row:last-child{border-bottom:0;}
+#swu .swu-row .t{flex:1;min-width:0;}
+#swu .swu-row .btn{padding:.35rem .8rem;font-size:.62rem;flex:none;}
+#swu .swu-name{font-size:.85rem;color:var(--text);}
+#swu .swu-sub{font-size:.7rem;color:var(--text3);}
+#swu .swu-lead{font-size:.95rem;color:var(--text);margin:0 0 .3rem;}
+#swu .swu-big{font-size:2.4rem;line-height:1;text-align:center;margin:.3rem 0 .6rem;}
+#swu .swu-center{text-align:center;}
+#swu .swu-warn{border:1px solid rgba(var(--amber-rgb),.6);color:var(--amber);border-radius:4px;padding:.5rem .7rem;margin-top:.8rem;font-size:.72rem;}
+#swu .swu-err{border:1px solid var(--red);color:var(--red);border-radius:4px;padding:.5rem .7rem;margin-top:.7rem;font-size:.72rem;word-break:break-word;}
+#swu ul.swu-sum{margin:.5rem 0 0;padding-left:1.2rem;}
+#swu details{margin-top:.7rem;}
+#swu summary{cursor:pointer;color:var(--text2);font-size:.72rem;}
+#swu .swu-files{font-size:.65rem;color:var(--text2);max-height:10rem;overflow:auto;margin:.3rem 0 0;padding:.3rem .5rem;background:rgba(0,0,0,.2);border-radius:3px;}
+#swu .swu-log{font-size:.62rem;color:var(--text2);white-space:pre-wrap;max-height:14rem;overflow:auto;margin:.4rem 0 0;padding:.4rem;background:rgba(0,0,0,.25);border-radius:3px;}
+.swu-bar{height:.65rem;border-radius:.35rem;background:var(--deep,rgba(0,0,0,.35));overflow:hidden;border:1px solid var(--border);}
+.swu-bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green2),var(--green));transition:width .6s ease;}
+.swu-bar.run>i{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.2) 0 .45rem,transparent .45rem .9rem),linear-gradient(90deg,var(--green2),var(--green));
+  background-size:1.27rem 100%,100% 100%;animation:swu-stripe 1s linear infinite;}
+.swu-bar.bad>i{background:var(--red);}
+@keyframes swu-stripe{to{background-position:1.27rem 0,0 0;}}
+#swu .swu-pct{display:flex;justify-content:space-between;font-size:.68rem;color:var(--text2);margin-top:.3rem;gap:1rem;}
+#swu ol.swu-steps{list-style:none;margin:.9rem 0 0;padding:0;}
+#swu ol.swu-steps li{display:flex;gap:.6rem;align-items:baseline;padding:.2rem 0;color:var(--text3);}
+#swu ol.swu-steps li.done{color:var(--text2);}
+#swu ol.swu-steps li.running{color:var(--text);}
+#swu ol.swu-steps li.failed{color:var(--red);}
+#swu ol.swu-steps .ic{width:1.1rem;text-align:center;flex:none;}
+#swu ol.swu-steps li.done .ic{color:var(--ok);}
+#swu ol.swu-steps .dt{color:var(--text3);font-size:.68rem;}
+.swu-spin{display:inline-block;width:.72rem;height:.72rem;border:2px solid var(--green);border-right-color:transparent;border-radius:50%;animation:swu-rot .8s linear infinite;vertical-align:-.05rem;}
+@keyframes swu-rot{to{transform:rotate(360deg);}}
+.swu-badge{display:inline-block;background:var(--red);color:#fff;border-radius:1rem;padding:0 .42rem;margin-left:.45rem;font-size:.6rem;line-height:1.35;}
+@media (prefers-reduced-motion:reduce){.swu-bar.run>i,.swu-spin{animation:none;}}
+/* Software Update window in Windows 11 colours (Fluent: dialog layer, accent
+   button, thin progress bar, InfoBar tints). Dark by default, light with the
+   light theme. Only inside the window; the panel keeps its own theme. */
+#swu{--w-bg:#2b2b2b;--w-foot:#202020;--w-stroke:rgba(255,255,255,.08);--w-line:rgba(255,255,255,.0837);
+  --text:#ffffff;--text2:rgba(255,255,255,.786);--text3:rgba(255,255,255,.544);--border:rgba(255,255,255,.0837);
+  --w-acc:#60cdff;--w-acc-h:#5ab9e6;--w-acc-p:#52a8d1;--w-on-acc:#000000;--green:#60cdff;--green2:#60cdff;--accent-rgb:96,205,255;
+  --w-btn:rgba(255,255,255,.061);--w-btn-h:rgba(255,255,255,.084);--w-btn-p:rgba(255,255,255,.033);
+  --w-btn-b:rgba(255,255,255,.093);--w-btn-bb:rgba(255,255,255,.07);--w-track:rgba(255,255,255,.544);
+  --w-code:#1c1c1c;--w-focus:#ffffff;--w-smoke:rgba(0,0,0,.45);
+  --ok:#6ccb5f;--red:#ff99a4;--amber:#fce100;--w-ok-bg:#393d1b;--w-bad-bg:#442726;--w-warn-bg:#433519;
+  background:var(--w-bg);color:var(--text);border:1px solid var(--w-stroke);border-radius:8px;
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Noto Sans",sans-serif;
+  box-shadow:0 32px 64px rgba(0,0,0,.37),0 2px 21px rgba(0,0,0,.37);}
+html[data-theme=light] #swu{--w-bg:#ffffff;--w-foot:#f3f3f3;--w-stroke:rgba(0,0,0,.0578);--w-line:rgba(0,0,0,.0803);
+  --text:rgba(0,0,0,.896);--text2:rgba(0,0,0,.606);--text3:rgba(0,0,0,.446);--border:rgba(0,0,0,.0803);
+  --w-acc:#005fb8;--w-acc-h:#1a6fbf;--w-acc-p:#3381c6;--w-on-acc:#ffffff;--green:#005fb8;--green2:#005fb8;--accent-rgb:0,95,184;
+  --w-btn:#fbfbfb;--w-btn-h:#f6f6f6;--w-btn-p:#f5f5f5;--w-btn-b:rgba(0,0,0,.0578);--w-btn-bb:rgba(0,0,0,.1622);
+  --w-track:rgba(0,0,0,.446);--w-code:#f9f9f9;--w-focus:#000000;--w-smoke:rgba(0,0,0,.3);
+  --ok:#0f7b0f;--red:#c42b1c;--amber:#9d5d00;--w-ok-bg:#dff6dd;--w-bad-bg:#fde7e9;--w-warn-bg:#fff4ce;
+  box-shadow:0 32px 64px rgba(0,0,0,.19),0 2px 21px rgba(0,0,0,.15);}
+#swu::backdrop{background:var(--w-smoke);backdrop-filter:none;}
+html[data-theme=light] #swu::backdrop{background:rgba(0,0,0,.3);}
+#swu .swu-head{border-bottom:0;padding:1.4rem 1.5rem .4rem;}
+#swu h2{font-family:inherit;font-size:1.25rem;font-weight:600;letter-spacing:0;text-transform:none;}
+#swu .swu-icon{background:var(--w-acc);color:var(--w-on-acc);border:0;width:2rem;height:2rem;font-size:1rem;}
+#swu .swu-x{color:var(--text2);border-radius:4px;padding:.25rem .5rem;}
+#swu .swu-x:hover,#swu .swu-x:focus-visible{color:var(--text);background:var(--w-btn-h);}
+#swu .swu-body{padding:.6rem 1.5rem 1.4rem;font-size:.875rem;line-height:1.45;color:var(--text);}
+#swu .swu-foot{background:var(--w-foot);border-top:1px solid var(--w-line);padding:1.5rem;gap:.5rem;border-radius:0 0 8px 8px;}
+#swu .swu-foot .swu-left{font-size:.75rem;color:var(--text2);}
+#swu .btn{font-family:inherit;font-size:.875rem;letter-spacing:0;text-transform:none;line-height:1.25;
+  min-width:6rem;justify-content:center;padding:.35rem .9rem;border-radius:4px;box-shadow:none;
+  background:var(--w-btn);color:var(--text);border:1px solid var(--w-btn-b);border-bottom-color:var(--w-btn-bb);}
+#swu .swu-foot .btn,#swu .swu-row .btn{padding:.35rem .9rem;font-size:.875rem;}
+#swu .btn:hover{background:var(--w-btn-h);box-shadow:none;}
+#swu .btn:active{background:var(--w-btn-p);color:var(--text2);}
+#swu .btn.btn-green{background:var(--w-acc);color:var(--w-on-acc);border-color:rgba(255,255,255,.08);border-bottom-color:rgba(0,0,0,.4);}
+#swu .btn.btn-green:hover{background:var(--w-acc-h);}
+#swu .btn.btn-green:active{background:var(--w-acc-p);}
+#swu .btn:focus-visible,#swu .swu-x:focus-visible,#swu summary:focus-visible{outline:2px solid var(--w-focus);outline-offset:1px;}
+#swu .btn:disabled{opacity:.45;}
+#swu .swu-row{border-bottom:1px solid var(--w-line);}
+#swu .swu-name{font-size:.9rem;font-weight:600;}
+#swu .swu-sub{font-size:.75rem;color:var(--text2);}
+#swu .swu-lead{font-size:1rem;font-weight:600;}
+#swu .swu-warn,#swu .swu-err{border-radius:4px;color:var(--text);font-size:.8rem;padding:.6rem .8rem;}
+#swu .swu-warn{background:var(--w-warn-bg);border:1px solid var(--w-line);}
+#swu .swu-err{background:var(--w-bad-bg);border:1px solid var(--w-line);}
+#swu summary{color:var(--text2);font-size:.8rem;}
+#swu .swu-files,#swu .swu-log{background:var(--w-code);color:var(--text2);border:1px solid var(--w-line);border-radius:4px;}
+#swu .swu-bar{height:3px;border:0;border-radius:2px;overflow:visible;margin-top:.6rem;
+  background:linear-gradient(var(--w-track),var(--w-track)) center/100% 1px no-repeat;}
+#swu .swu-bar>i,#swu .swu-bar.run>i{background:var(--w-acc);border-radius:2px;animation:none;}
+#swu .swu-bar.bad>i{background:var(--red);}
+#swu .swu-pct{font-size:.75rem;color:var(--text2);margin-top:.5rem;}
+#swu ol.swu-steps li{color:var(--text3);font-size:.85rem;}
+#swu ol.swu-steps li.done{color:var(--text2);}
+#swu ol.swu-steps li.running{color:var(--text);font-weight:600;}
+#swu .swu-spin{border-color:var(--w-acc);border-right-color:transparent;}
+#swu fieldset.swu-pts{border:1px solid var(--w-line);border-radius:4px;margin:0;padding:.3rem .8rem .5rem;}
+#swu fieldset.swu-pts legend{font-size:.75rem;color:var(--text2);padding:0 .3rem;}
+#swu .swu-pts label{display:flex;gap:.6rem;align-items:baseline;padding:.45rem 0;cursor:pointer;border-bottom:1px solid var(--w-line);}
+#swu .swu-pts label:last-child{border-bottom:0;}
+#swu .swu-pts label.off{color:var(--text3);cursor:default;}
+#swu .swu-pts input{accent-color:var(--w-acc);margin:0;flex:none;transform:translateY(.1rem);}
 </style>
 </head>
 <body>
@@ -1877,13 +1994,23 @@ html[data-theme=light]{color-scheme:light;}
               </div>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">UPDATES <button class="btn btn-blue" style="padding:.15rem .55rem;font-size:.6rem;margin-left:.5rem;vertical-align:middle;" onclick="loadHealth(true)" title="Ask GitHub now instead of waiting for the daily check">↻ CHECK NOW</button></div>
               <div id="hl-upd" style="font-size:.75rem;line-height:1.7;"></div>
-              <div id="upd-actions" role="group" aria-label="Update buttons" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;"></div>
+              <div id="upd-actions" role="group" aria-label="Software update" style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.4rem;"></div>
+              <div id="upd-mini" style="display:none;margin-top:.45rem;max-width:22rem;cursor:pointer;" onclick="swuOpen()" title="Show the update window">
+                <div class="swu-bar run" aria-hidden="true"><i></i></div>
+                <div id="upd-mini-txt" style="font-size:.65rem;color:var(--text2);margin-top:.2rem;"></div>
+              </div>
               <div id="upd-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;"></div>
               <div id="upd-note" style="font-size:.65rem;color:var(--amber);margin-top:.3rem;display:none;"></div>
-              <div id="upd-job" style="display:none;margin-top:.5rem;">
-                <div id="upd-job-head" style="font-size:.72rem;line-height:1.5;"></div>
-                <pre id="upd-job-log" tabindex="0" role="region" aria-label="Update log" style="font-size:.62rem;color:var(--text2);white-space:pre-wrap;max-height:16rem;overflow:auto;margin:.3rem 0 0;padding:.4rem;background:rgba(0,0,0,.25);border-radius:3px;"></pre>
-              </div>
+              <dialog id="swu" aria-labelledby="swu-title" aria-describedby="swu-body">
+                <div class="swu-head">
+                  <span class="swu-icon" aria-hidden="true">⬆</span>
+                  <h2 id="swu-title" tabindex="-1">Software Update</h2>
+                  <button type="button" class="swu-x" aria-label="Close the window" title="Close (Esc)" onclick="swuClose()">✕</button>
+                </div>
+                <div id="swu-body" class="swu-body"></div>
+                <div id="swu-foot" class="swu-foot"></div>
+                <div id="swu-live" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;"></div>
+              </dialog>
               <div style="font-size:.65rem;color:var(--text3);margin:.6rem 0 .3rem;">DISK &amp; LOG FOLDERS</div>
               <div id="hl-disk" style="font-size:.75rem;line-height:1.7;"></div>
             </div>
@@ -3073,14 +3200,14 @@ function _renderUpdates(u) {
   const ph = {
     source: dot('var(--text3)') + 'PhantomSDR-Plus — this is the source tree, not compared with GitHub',
     current: dot('var(--ok)') + 'PhantomSDR-Plus — up to date with GitHub',
-    behind: dot('var(--amber)') + 'PhantomSDR-Plus — <b style="color:var(--amber)">update on GitHub</b> (' + (p.ahead ? n(p) : '') + ') — UPDATE below, or ./update.sh',
+    behind: dot('var(--amber)') + 'PhantomSDR-Plus — <b style="color:var(--amber)">update on GitHub</b> (' + (p.ahead ? n(p) : '') + ') — SOFTWARE UPDATE below, or ./update.sh',
     unknown: dot('var(--text3)') + 'PhantomSDR-Plus — run ./update.sh once; after that the panel can tell when GitHub has something newer',
     error: dot('var(--text3)') + 'PhantomSDR-Plus — GitHub could not be reached',
   }[p.state] || dot('var(--text3)') + 'PhantomSDR-Plus — not checked yet';
   const rc = {
     absent: dot('var(--text3)') + 'RADE V2 decoder — not installed (no ~/rade_c)',
     current: dot('var(--ok)') + 'RADE V2 decoder — up to date with FreeDV',
-    behind: dot('var(--amber)') + 'RADE V2 decoder — <b style="color:var(--amber)">newer version from FreeDV</b> (' + (r.ahead ? n(r) : '') + ') — UPDATE below, or ./update_rade.sh; the receivers keep running',
+    behind: dot('var(--amber)') + 'RADE V2 decoder — <b style="color:var(--amber)">newer version from FreeDV</b> (' + (r.ahead ? n(r) : '') + ') — SOFTWARE UPDATE below, or ./update_rade.sh; the receivers keep running',
     error: dot('var(--text3)') + 'RADE V2 decoder — GitHub could not be reached',
   }[r.state] || dot('var(--text3)') + 'RADE V2 decoder — not checked yet';
   const when = u.checked ? 'checked ' + _fmtWhen(u.checked) + ', once a day' : '';
@@ -3092,116 +3219,375 @@ function _renderUpdates(u) {
   if (!_updStarted) { _updStarted = true; updJobPoll(); }
 }
 
-// UPDATE buttons: update.sh (report / update) and update_rade.sh, run by the
-// panel in their own session. The job outlives the panel, which update.sh
-// stops and starts again; this polls its log and rides out that restart.
+// SOFTWARE UPDATE window. update.sh (report / update / back) and
+// update_rade.sh run as jobs of the panel, in their own session. The job
+// outlives the panel, which update.sh stops and starts again; the page polls
+// /admin/api/update/job (its log, and the steps read from it) and rides out
+// that restart. The window is a <dialog>: it keeps the keyboard inside it,
+// Esc closes it, and closing it never stops a job.
 let _updLast = {}, _updInfo = {}, _updPoll = null, _updStarted = false;
-let _updWasRunning = false, _radeOutdated = false, _updHeadText = '';
+let _updWasRunning = false, _radeOutdated = false, _updPanelDown = false;
 const _UPD_NL = String.fromCharCode(10);
 const _UPD_NAME = {report: 'Report', phantom: 'PhantomSDR-Plus update', rade: 'RADE V2 decoder update',
-  revert_phantom: 'Return to the previous PhantomSDR-Plus version', revert_rade: 'Return to the previous RADE V2 decoder'};
-// Spoken names: no emoji, no capitals spelt out letter by letter.
-const _UPD_SPOKEN = {report: 'What would change', phantom: 'Update PhantomSDR-Plus',
-  rade: 'Update the RADE V2 decoder', revert_phantom: 'Back to the previous PhantomSDR-Plus version',
-  revert_rade: 'Back to the previous RADE V2 decoder'};
-let _updSaid = '', _updBtnSig = '';
-// Says it once through the hidden status line (screen readers); a repeat is skipped.
+  revert_phantom: 'Return to a previous version', revert_rade: 'Return to the previous RADE V2 decoder'};
+const _UPD_TITLE = {report: 'Checking what an update would change', phantom: 'Installing the PhantomSDR-Plus update',
+  rade: 'Updating the RADE V2 decoder', revert_phantom: 'Going back to a previous version',
+  revert_rade: 'Going back to the previous RADE V2 decoder'};
+let _updSaid = '';
+// screen: home, ready (report done, install offered), confirm, progress, result.
+// after: the job to offer when the report under way is done ('phantom').
+let _swu = {screen: 'home', kind: '', after: '', to: ''};
+
+// Says it once through a hidden status line (screen readers); a repeat is
+// skipped. The one inside the window while it is open: a modal window makes
+// the rest of the page silent.
 function _updSay(text) {
   if (!text || text === _updSaid) return;
   _updSaid = text;
-  const el = document.getElementById('upd-live');
+  const dlg = document.getElementById('swu');
+  const el = document.getElementById(dlg && dlg.open ? 'swu-live' : 'upd-live');
   if (el) { el.textContent = ''; setTimeout(() => { el.textContent = text; }, 50); }
 }
-function _updBtn(label, kind, title, cls) {
-  const b = document.createElement('button');
-  b.className = 'btn ' + cls;
-  b.style.cssText = 'padding:.2rem .6rem;font-size:.6rem;';
-  b.textContent = label;
-  b.title = title;
-  b.dataset.kind = kind;
-  b.setAttribute('aria-label', _UPD_SPOKEN[kind] || label);
-  _updSetBusy(b, !!(_updInfo.job && _updInfo.job.running));
-  b.onclick = () => { if (b.getAttribute('aria-disabled') !== 'true') updRun(kind); };
-  return b;
+function _updState() {
+  const p = (_updLast.phantom || {}).state, r = (_updLast.rade_c || {}).state;
+  const job = _updInfo.job || {};
+  return {p: p, r: r, rv: _updInfo.revert || {}, job: job, running: !!job.running,
+    canPhantom: (p === 'behind' || p === 'unknown') && !_updInfo.source,
+    canRade: r === 'behind' || (_radeOutdated && r !== 'absent')};
 }
-// Greyed out but still focusable while a job runs (aria-disabled, not
-// disabled), so a keyboard or screen-reader user keeps their place.
-function _updSetBusy(b, busy) {
-  b.setAttribute('aria-disabled', busy ? 'true' : 'false');
-  b.style.opacity = busy ? '.45' : '';
-  b.style.cursor = busy ? 'not-allowed' : '';
+function _fmtDurS(s) {
+  s = Math.max(0, Math.round(s || 0));
+  return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
 }
+function _swuStep(j) {
+  const st = j.steps || [];
+  return st.find(s => s.state === 'running') || st.find(s => s.state === 'failed') || null;
+}
+// The Dashboard part: one button (with a badge when something is available)
+// and, while a job runs, a small progress bar under it.
 function _renderUpdButtons() {
   const box = document.getElementById('upd-actions');
   if (!box) return;
-  const p = (_updLast.phantom || {}).state, r = (_updLast.rade_c || {}).state;
-  const canPhantom = (p === 'behind' || p === 'unknown') && !_updInfo.source;
-  const running = !!(_updInfo.job && _updInfo.job.running);
-  // Rebuilt only when the set of buttons changes: a rebuild on every poll
-  // would take the keyboard focus away from the button the user is on.
-  const rv0 = _updInfo.revert || {};
-  const sig = [canPhantom, r === 'behind' || (_radeOutdated && r !== 'absent'),
-    rv0.phantom ? rv0.phantom.name : '', rv0.rade ? rv0.rade.commit : ''].join('|');
-  if (sig === _updBtnSig && box.children.length) {
-    for (const b of box.children) _updSetBusy(b, running);
-    _renderUpdNote(canPhantom, rv0);
-    return;
+  const s = _updState();
+  const n = (s.canPhantom && s.p === 'behind' ? 1 : 0) + (s.canRade ? 1 : 0);
+  let b = document.getElementById('swu-open');
+  if (!b) {
+    b = document.createElement('button');
+    b.id = 'swu-open';
+    b.className = 'btn btn-blue';
+    b.style.cssText = 'padding:.55rem 1.2rem;font-size:.8rem;';
+    b.onclick = () => swuOpen();
+    box.replaceChildren(b);
   }
-  _updBtnSig = sig;
-  const had = box.contains(document.activeElement) ? document.activeElement.dataset.kind : '';
-  box.replaceChildren(_updBtn('📋 WHAT WOULD CHANGE', 'report',
-    'Lists what an update from GitHub would change on this station. Writes nothing.', 'btn-blue'));
-  if (canPhantom) box.append(_updBtn('⬆ UPDATE PHANTOMSDR-PLUS', 'phantom',
-    'Updates from GitHub and rebuilds what changed. The receivers and this panel are stopped for a few minutes.', 'btn-green'));
-  if (r === 'behind' || (_radeOutdated && r !== 'absent')) box.append(_updBtn('⬆ UPDATE RADE V2 DECODER', 'rade',
-    'Updates FreeDV’s RADE V2 decoder and rebuilds the web page. The receivers keep running.', 'btn-green'));
-  const rv = _updInfo.revert || {};
-  if (rv.phantom) box.append(_updBtn('↩ PREVIOUS PHANTOMSDR-PLUS', 'revert_phantom',
-    'Goes back to the version before the last update' + (rv.phantom.when ? ' (' + _fmtWhen(rv.phantom.when) + ')' : '') +
-    ', from update-backups/' + rv.phantom.name + ', and rebuilds. The receivers and this panel are stopped for a few minutes.', 'btn-red'));
-  if (rv.rade) box.append(_updBtn('↩ PREVIOUS RADE V2 DECODER', 'revert_rade',
-    'Puts back the RADE V2 decoder the last update replaced (' + rv.rade.commit + ') and rebuilds the web page. The receivers keep running.', 'btn-red'));
-  if (had) { const f = box.querySelector('[data-kind="' + had + '"]') || box.firstChild; if (f) f.focus(); }
-  _renderUpdNote(canPhantom, rv);
+  const html = s.running ? '<span aria-hidden="true">⏳</span> UPDATE RUNNING — SHOW'
+    : '<span aria-hidden="true">⬆</span> SOFTWARE UPDATE…' + (n ? '<span class="swu-badge" aria-hidden="true">' + n + '</span>' : '');
+  if (b.innerHTML !== html) b.innerHTML = html;
+  b.title = s.running ? 'An update is running: show its progress' : 'Check for updates, update, or go back to the previous version';
+  b.setAttribute('aria-label', s.running ? 'Software update running: show its progress'
+    : 'Software update' + (n ? ', ' + n + (n === 1 ? ' update' : ' updates') + ' available' : ''));
+  const mini = document.getElementById('upd-mini');
+  if (mini) {
+    mini.style.display = s.running ? '' : 'none';
+    if (s.running) {
+      mini.querySelector('i').style.width = (s.job.pct || 0) + '%';
+      const cur = _swuStep(s.job);
+      document.getElementById('upd-mini-txt').textContent = (_UPD_NAME[s.job.kind] || '') + ' — ' +
+        (_updPanelDown ? 'the panel is restarting…' : (cur ? cur.label : 'starting') + ' — ' + (s.job.pct || 0) + ' %');
+    }
+  }
+  _renderUpdNote(s.canPhantom, s.rv);
 }
 function _renderUpdNote(canPhantom, rv) {
   const note = document.getElementById('upd-note');
-  const miss = _updInfo.sudo_missing || [];
-  if ((canPhantom || rv.phantom) && miss.length) {
-    note.textContent = 'Before the first update from here, run once in a terminal:  ./setup_admin.sh --sudoers' +
-      '  (it lets the update stop and start ' + miss.join(', ') + ' without a password)';
-    note.style.display = '';
-  } else note.style.display = 'none';
+  note.textContent = _swuSudoNote(canPhantom, rv);
+  note.style.display = note.textContent ? '' : 'none';
 }
-async function updRun(kind) {
-  const ask = {
-    phantom: 'Update PhantomSDR-Plus from GitHub now?' + _UPD_NL + _UPD_NL +
-      'The receivers and this panel are stopped while the files are replaced and the server and the web page are rebuilt: usually a few minutes. Listeners are disconnected.' + _UPD_NL + _UPD_NL +
-      'Every file that is replaced is saved first in update-backups/. Files you edited yourself are kept.',
-    rade: 'Update the RADE V2 decoder from FreeDV now?' + _UPD_NL + _UPD_NL +
-      'It is rebuilt, then the web page. The receivers keep running; RADE2 listeners get the new decoder from their next connection. If the new one does not build, the old one stays.',
-    revert_phantom: 'Go back to the PhantomSDR-Plus version from before the last update?' + _UPD_NL + _UPD_NL +
-      'The files that update replaced are put back from update-backups/, then the server and the web page are rebuilt. The receivers and this panel are stopped meanwhile: usually a few minutes. Listeners are disconnected.' + _UPD_NL + _UPD_NL +
-      'UPDATE PHANTOMSDR-PLUS brings the new version back whenever you want.',
-    revert_rade: 'Go back to the RADE V2 decoder from before the last RADE update?' + _UPD_NL + _UPD_NL +
-      'The previous decoder is put back and the web page is rebuilt. The receivers keep running.'
-  }[kind];
-  if (ask && !confirm(ask)) return;
+function _swuSudoNote(canPhantom, rv) {
+  const miss = _updInfo.sudo_missing || [];
+  if (!((canPhantom || (rv || {}).phantom) && miss.length)) return '';
+  return 'Before the first update from here, run once in a terminal:  ./setup_admin.sh --sudoers' +
+    '  (it lets the update stop and start ' + miss.join(', ') + ' without a password)';
+}
+
+function swuOpen() {
+  const dlg = document.getElementById('swu');
+  if (!dlg.dataset.bound) {
+    dlg.dataset.bound = '1';
+    // Esc: the same as the close button (marks a result as seen).
+    dlg.addEventListener('cancel', e => { e.preventDefault(); swuClose(); });
+  }
+  const s = _updState();
+  let seen = '';
+  try { seen = localStorage.getItem('updSeen') || ''; } catch (e) {}
+  if (s.running) { _swu.screen = 'progress'; _swu.kind = s.job.kind; }
+  else if (s.job.kind && s.job.kind !== 'report' && String(s.job.started) !== seen) { _swu.screen = 'result'; _swu.kind = s.job.kind; }
+  else if (_swu.screen !== 'ready') { _swu.screen = 'home'; _swu.after = ''; }
+  if (!dlg.open) dlg.showModal();
+  swuRender();
+  if (!s.running) updJobPoll();
+}
+function swuClose() {
+  const dlg = document.getElementById('swu');
+  const s = _updState();
+  const reload = _swu.screen === 'result' && !s.running && s.job.rc === 0 &&
+    (s.job.kind === 'phantom' || s.job.kind === 'revert_phantom');
+  if (_swu.screen === 'result') {
+    try { localStorage.setItem('updSeen', String(s.job.started || '')); } catch (e) {}
+    _swu.screen = 'home';
+  }
+  if (_swu.screen === 'ready' || _swu.screen === 'confirm' || _swu.screen === 'points') { _swu.screen = 'home'; _swu.after = ''; }
+  if (dlg.open) dlg.close();
+  // A new PhantomSDR-Plus came with a new panel: load it.
+  if (reload) location.reload();
+  else document.getElementById('swu-open').focus();
+}
+function swuGo(screen, kind) {
+  _swu.screen = screen;
+  if (kind) _swu.kind = kind;
+  swuRender();
+}
+function _swuBackDone(s, j) {
+  const pt = (s.rv.points || []).find(x => x.stamp === j.to);
+  return pt ? 'PhantomSDR-Plus is back to ' + (pt.version ? 'version ' + escHtml(pt.version) : 'the version') + ' from before the update of ' + escHtml(_fmtWhen(pt.when))
+    : 'PhantomSDR-Plus is back to the previous version';
+}
+// The confirm question for going back: which version, and whether later
+// updates are undone with it.
+function _swuBackQ(s) {
+  const can = (s.rv.points || []).filter(x => x.can);
+  const pt = can.find(x => x.stamp === _swu.to) || can[0] || {};
+  const later = can.indexOf(pt) > 0 ? ' The ' + can.indexOf(pt) + (can.indexOf(pt) === 1 ? ' later update is' : ' later updates are') + ' undone too.' : '';
+  return 'Go back to ' + (pt.version ? 'version ' + escHtml(pt.version) : 'the version') + ', as it was before the update of ' + escHtml(_fmtWhen(pt.when)) + '?' + later;
+}
+function _swuBtn(label, cls, onclick, spoken) {
+  return '<button type="button" class="btn ' + cls + '" onclick="' + onclick + '"' +
+    (spoken ? ' aria-label="' + escHtml(spoken) + '"' : '') + '>' + label + '</button>';
+}
+function _swuDay(s) {
+  return s ? new Date(s).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}) : '';
+}
+
+function swuRender() {
+  const body = document.getElementById('swu-body'), foot = document.getElementById('swu-foot');
+  const title = document.getElementById('swu-title');
+  const s = _updState();
+  const scr = _swu.screen;
+  let h = '', f = '';
+  title.textContent = scr === 'progress' ? (_UPD_TITLE[_swu.kind] || 'Software Update') : 'Software Update';
+  if (scr === 'home') {
+    const v = _updInfo.version || '', p = _updLast.phantom || {}, r = _updLast.rade_c || {};
+    const ch = x => x.ahead ? x.ahead + (x.ahead === 1 ? ' change' : ' changes') + ' on GitHub' + (x.latest ? ', the latest on ' + _swuDay(x.latest) : '') : '';
+    let pStat, pSub = '', pBtn = '';
+    if (s.p === 'source') {
+      pStat = 'This is the source tree';
+      pSub = 'It is never updated from GitHub. WHAT WOULD CHANGE lists the files that are not uploaded yet.';
+      pBtn = _swuBtn('What would change', 'btn-blue', "updRun('report','')", 'What would change');
+    } else if (s.p === 'behind') {
+      pStat = '<b style="color:var(--amber)">An update is available</b>' +
+        (p.version ? (p.version !== v ? ': version ' + escHtml(p.version) : ' (newer files for ' + escHtml(p.version) + ')') : '');
+      pSub = ch(p);
+      pBtn = _swuBtn('Update Now…', 'btn-green', "updRun('report','phantom')", 'Update PhantomSDR-Plus now');
+    } else if (s.p === 'current') {
+      pStat = '<span style="color:var(--ok)">✓</span> PhantomSDR-Plus is up to date';
+    } else if (s.p === 'unknown') {
+      pStat = 'Not compared with GitHub yet';
+      pSub = 'UPDATE NOW checks first and shows what would change, before anything is written.';
+      pBtn = _swuBtn('Update Now…', 'btn-green', "updRun('report','phantom')", 'Update PhantomSDR-Plus now');
+    } else if (s.p === 'error') {
+      pStat = 'GitHub could not be reached';
+      pSub = 'Try CHECK NOW in a while.';
+    } else pStat = 'Not checked yet';
+    h += '<div class="swu-row"><div class="t"><div class="swu-name">PhantomSDR-Plus' + (v ? ' ' + escHtml(v) : '') +
+      '</div><div>' + pStat + '</div>' + (pSub ? '<div class="swu-sub">' + pSub + '</div>' : '') + '</div>' + pBtn + '</div>';
+    let rStat, rSub = '', rBtn = '';
+    if (s.r === 'absent') { rStat = 'Not installed'; rSub = 'Installed once with ./install_rade.sh'; }
+    else if (s.canRade) {
+      rStat = '<b style="color:var(--amber)">' + (s.r === 'behind' ? 'A newer version from FreeDV' : 'This decoder is outdated') + '</b>';
+      rSub = (s.r === 'behind' ? ch(r) + '. ' : '') + 'The receivers keep running while it updates.';
+      rBtn = _swuBtn('Update…', 'btn-green', "swuGo('confirm','rade')", 'Update the RADE V2 decoder');
+    } else if (s.r === 'current') rStat = '<span style="color:var(--ok)">✓</span> Up to date with FreeDV';
+    else if (s.r === 'error') rStat = 'GitHub could not be reached';
+    else rStat = 'Not checked yet';
+    h += '<div class="swu-row"><div class="t"><div class="swu-name">RADE V2 decoder</div><div>' + rStat + '</div>' +
+      (rSub ? '<div class="swu-sub">' + rSub + '</div>' : '') + '</div>' + rBtn + '</div>';
+    if (!_updInfo.source) {
+      const pts = s.rv.points || [], can = pts.filter(x => x.can);
+      let bSub, bBtn;
+      if (can.length) {
+        bSub = can.length + (can.length === 1 ? ' restore point' : ' restore points') + ' kept, the newest from before the update of ' +
+          escHtml(_fmtWhen(can[0].when)) + (can[0].version ? ' (version ' + escHtml(can[0].version) + ')' : '');
+        bBtn = _swuBtn('Go Back…', 'btn-red', "swuGo('points')", 'Return to a previous version');
+      } else {
+        bSub = pts.length ? 'This station is already back at the oldest version kept.'
+          : 'None kept yet. Every update keeps one, so you can return to the version from before it.';
+        bBtn = '<button type="button" class="btn btn-red" disabled aria-label="Return to a previous version: none kept yet">Go Back…</button>';
+      }
+      h += '<div class="swu-row"><div class="t"><div class="swu-name">Return to a previous version</div>' +
+        '<div class="swu-sub">' + bSub + '</div></div>' + bBtn + '</div>';
+    }
+    if (s.rv.rade) h += '<div class="swu-row"><div class="t"><div class="swu-name">Previous RADE V2 decoder</div>' +
+      '<div class="swu-sub">Version ' + escHtml(s.rv.rade.commit) + ', kept from before the last RADE update</div></div>' +
+      _swuBtn('Go Back…', 'btn-red', "swuGo('confirm','revert_rade')", 'Go back to the previous RADE V2 decoder') + '</div>';
+    const note = _swuSudoNote(s.canPhantom, s.rv);
+    if (note) h += '<div class="swu-warn">' + escHtml(note) + '</div>';
+    f = '<div class="swu-left"><span>' + (_updLast.running ? 'Checking GitHub…' : _updLast.checked ? 'Checked ' + escHtml(_fmtWhen(_updLast.checked)) : '') + '</span>' +
+      _swuBtn('↻ Check Now', 'btn-blue', 'swuCheckNow()', 'Check GitHub now') + '</div>' +
+      _swuBtn('Close', 'btn-blue', 'swuClose()');
+  } else if (scr === 'ready') {
+    const rep = s.job.report || {};
+    const p = _updLast.phantom || {};
+    h += '<p class="swu-lead">Ready to update PhantomSDR-Plus' + (p.version ? ' to ' + escHtml(p.version) : '') + '</p>' + _swuSummary(rep, false);
+    h += '<div class="swu-warn">The receivers and this panel stop while the files are replaced and the server and the web page are rebuilt: usually a few minutes. Listeners are disconnected.<br>' +
+      'Every file that is replaced is saved first in update-backups/, so you can go back. Files you edited yourself are kept.</div>';
+    f = _swuBtn('Cancel', 'btn-blue', "swuGo('home')") + _swuBtn('Install Update', 'btn-green', "updRun('phantom','')", 'Install the update');
+  } else if (scr === 'points') {
+    const pts = s.rv.points || [];
+    const can = pts.filter(x => x.can);
+    if (!can.some(x => x.stamp === _swu.to)) _swu.to = can.length ? can[0].stamp : '';
+    h += '<p class="swu-lead">Return to a previous version</p>' +
+      '<p style="color:var(--text2);margin:0 0 .6rem;">Each update kept the files it replaced. Choose how far back to go: the station returns to how it was before that update, and the later updates are undone too. Files you edited yourself stay as they are.</p>' +
+      '<fieldset class="swu-pts"><legend>Restore points</legend>' + pts.map(x =>
+        '<label class="' + (x.can ? '' : 'off') + '"><input type="radio" name="swu-pt" value="' + escHtml(x.stamp) + '"' +
+        (x.can ? '' : ' disabled') + (x.stamp === _swu.to ? ' checked' : '') + ' onchange="_swu.to=this.value">' +
+        '<span>' + (x.version ? '<b>Version ' + escHtml(x.version) + '</b> — as it was before the update of ' : '<b>Before the update of</b> ') + escHtml(_fmtWhen(x.when)) +
+        (x.here ? ' <span class="swu-sub">(this station is here now)</span>' : '') + '</span></label>').join('') + '</fieldset>';
+    f = _swuBtn('Cancel', 'btn-blue', "swuGo('home')") + (can.length ? _swuBtn('Go Back…', 'btn-green', "swuGo('confirm','revert_phantom')", 'Go back to the chosen version') : '');
+  } else if (scr === 'confirm') {
+    const k = _swu.kind;
+    const txt = {
+      rade: ['Update the RADE V2 decoder from FreeDV?', 'It is built, then the web page. The receivers keep running; RADE2 listeners get the new decoder from their next connection. If the new one does not build, the old one stays.', 'Update', 'btn-green'],
+      revert_phantom: [_swuBackQ(s), 'The files those updates replaced are put back from update-backups/, then the server and the web page are rebuilt. The receivers and this panel stop meanwhile: usually a few minutes. Listeners are disconnected. Update Now… brings the new version back whenever you want.', 'Go Back', 'btn-green'],
+      revert_rade: ['Go back to the RADE V2 decoder from before the last RADE update?', 'The previous decoder is put back and the web page is rebuilt. The receivers keep running.', 'Go Back', 'btn-green']
+    }[k] || ['', '', 'OK', 'btn-blue'];
+    h += '<p class="swu-lead">' + txt[0] + '</p><p style="color:var(--text2);margin:0;">' + txt[1] + '</p>';
+    f = _swuBtn('Cancel', 'btn-blue', "swuGo('home')") + _swuBtn(txt[2], txt[3], "updRun('" + k + "','')");
+  } else if (scr === 'progress') {
+    h += '<div id="swu-bar" class="swu-bar run" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>' +
+      '<div class="swu-pct"><span id="swu-now"></span><span id="swu-pctn"></span></div>' +
+      '<div id="swu-down" class="swu-warn" style="display:none;"></div>' +
+      '<ol id="swu-steps" class="swu-steps" aria-label="Steps"></ol>' +
+      '<details id="swu-det"><summary>Show details (the log)</summary><pre id="swu-log" class="swu-log" tabindex="0" role="region" aria-label="Update log"></pre></details>';
+    f = '<div class="swu-left">You can close this window: the update carries on.</div>' + _swuBtn('Hide', 'btn-blue', 'swuClose()', 'Hide the window, the update carries on');
+  } else if (scr === 'login') {
+    h += '<div class="swu-big" aria-hidden="true">🔑</div><p class="swu-lead swu-center">The panel is back, and asks for the login again</p>' +
+      '<p class="swu-center swu-sub">The update carried on. Log in, then open SOFTWARE UPDATE: it shows the result.</p>';
+    f = _swuBtn('Log In Again', 'btn-green', 'location.reload()');
+  } else if (scr === 'result') {
+    const j = s.job, k = j.kind, ok = j.rc === 0 && !j.error;
+    const took = j.finished && j.started ? 'It took ' + _fmtDurS(j.finished - j.started) + '.' : '';
+    let lead, more = '';
+    if (k === 'report') {
+      const rep = j.report || {};
+      if (j.rc === 0 || rep.uptodate) { h += '<div class="swu-big" style="color:var(--ok)" aria-hidden="true">✓</div>'; lead = _updInfo.source ? 'Everything in this tree is published on GitHub' : 'PhantomSDR-Plus is up to date'; }
+      else if (j.rc === 10) { lead = _updInfo.source ? 'Files here that are not on GitHub yet' : 'What an update would change'; more = _swuSummary(rep, _updInfo.source); }
+      else { h += '<div class="swu-big" style="color:var(--red)" aria-hidden="true">✘</div>'; lead = 'The check did not finish'; }
+    } else if (j.lost) { h += '<div class="swu-big" style="color:var(--red)" aria-hidden="true">✘</div>'; lead = (_UPD_NAME[k] || 'The update') + ' ended without a result'; more = '<p class="swu-sub swu-center">Was the computer restarted? The log below is all there is.</p>'; }
+    else if (ok) {
+      h += '<div class="swu-big" style="color:var(--ok)" aria-hidden="true">✓</div>';
+      lead = {phantom: 'PhantomSDR-Plus has been updated', rade: j.uptodate ? 'The RADE V2 decoder is already up to date' : 'The RADE V2 decoder has been updated',
+        revert_phantom: _swuBackDone(s, j), revert_rade: 'The RADE V2 decoder is back to the previous version'}[k] || 'Done';
+      const ap = (j.report || {}).applied;
+      if (k === 'phantom' && ap) more += '<p class="swu-center" style="color:var(--text2);margin:.2rem 0;">' +
+        [[ap['new files'], 'new'], [ap.updated, 'updated'], [ap['yours, kept'], 'of yours kept']].filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ') + '</p>';
+      more += '<p class="swu-center swu-sub">' + took + (k === 'phantom' || k === 'revert_phantom' ? ' The page reloads when you close this window, to load the new panel.' : '') + '</p>';
+    } else {
+      h += '<div class="swu-big" style="color:var(--red)" aria-hidden="true">✘</div>';
+      const bad = (j.steps || []).find(x => x.state === 'failed');
+      lead = (_UPD_NAME[k] || 'The update') + (j.rc === 0 ? ' finished with a problem' : ' did not finish');
+      if (bad) more += '<p class="swu-center" style="margin:.2rem 0;">Step that failed: <b>' + escHtml(bad.label) + '</b></p>';
+      if (j.error) more += '<div class="swu-err">' + escHtml(j.error) + '</div>';
+      if (k === 'phantom' && j.rc === 3) more += '<div class="swu-err">Refused: this tree is the source of the published version.</div>';
+    }
+    h += '<p class="swu-lead swu-center">' + lead + '</p>' + more +
+      '<details><summary>Show details (the log)</summary><pre class="swu-log" tabindex="0" role="region" aria-label="Update log">' + escHtml(j.log || '') + '</pre></details>';
+    const failed = !(k === 'report' ? (j.rc === 0 || j.rc === 10) : (j.rc === 0 && !j.error));
+    if (failed && k === 'phantom' && s.rv.phantom) f += _swuBtn('Go Back to the Previous Version', 'btn-red', "_swu.to='';swuGo('confirm','revert_phantom')");
+    if (failed && k === 'rade' && s.rv.rade) f += _swuBtn('Go Back to the Previous Decoder', 'btn-red', "swuGo('confirm','revert_rade')");
+    if (k === 'report' && j.rc === 10 && !_updInfo.source && s.canPhantom) f += _swuBtn('Install Update…', 'btn-green', "swuGo('ready')");
+    f += _swuBtn('Done', 'btn-blue', 'swuClose()');
+  }
+  body.innerHTML = h;
+  foot.innerHTML = f;
+  if (scr === 'progress') swuProgress();
+  // The keyboard lands on what the screen is for.
+  const prim = foot.querySelector('.btn-green') || body.querySelector('.btn-green') || foot.querySelector('.btn:last-child');
+  if (scr === 'progress' || scr === 'result') title.focus(); else if (prim) prim.focus();
+}
+// What a report lists, in plain words, with the file names folded away.
+function _swuSummary(rep, source) {
+  const li = [], files = [];
+  const add = (key, one, many, head) => {
+    const x = rep[key];
+    if (!x || !x.n) return;
+    li.push('<li>' + x.n + ' ' + (x.n === 1 ? one : many) + '</li>');
+    files.push('<details><summary>' + head + ' (' + x.n + ')</summary><div class="swu-files">' +
+      x.files.map(escHtml).join('<br>') + (x.files.length < x.n ? '<br>… and ' + (x.n - x.files.length) + ' more' : '') + '</div></details>');
+  };
+  if (source) {
+    add('new', 'file is published but missing here', 'files are published but missing here', 'Missing here');
+    add('update', 'file here differs from the published copy', 'files here differ from the published copy', 'Differ from GitHub');
+    add('edited', 'file of the kind a site customises differs', 'files of the kind a site customises differ', 'Site files that differ');
+    add('unpublished', 'file here is not on GitHub at all', 'files here are not on GitHub at all', 'Not on GitHub');
+  } else {
+    add('new', 'new file', 'new files', 'New files');
+    add('update', 'file is updated', 'files are updated', 'Updated files');
+    add('edited', 'file you edited here: kept as it is', 'files you edited here: kept as they are', 'Your edited files, kept');
+    add('gone', 'file removed on GitHub: kept here', 'files removed on GitHub: kept here', 'Removed on GitHub, kept here');
+  }
+  if (!li.length) return '<p class="swu-sub">No file would change.</p>';
+  return '<ul class="swu-sum">' + li.join('') + '</ul>' + files.join('');
+}
+// The progress screen is updated in place on each poll, so the keyboard and
+// an open log stay where they are.
+function swuProgress() {
+  const bar = document.getElementById('swu-bar');
+  if (!bar) return;
+  const j = _updState().job;
+  const pct = j.pct || 0;
+  bar.querySelector('i').style.width = pct + '%';
+  bar.setAttribute('aria-valuenow', String(pct));
+  const cur = _swuStep(j);
+  const now = _updPanelDown ? 'The panel is restarting as part of the update…' : cur ? cur.label + (cur.detail ? ': ' + cur.detail : '') : 'Starting…';
+  bar.setAttribute('aria-valuetext', pct + ' percent. ' + now);
+  document.getElementById('swu-now').textContent = now;
+  document.getElementById('swu-pctn').textContent = pct + ' %';
+  const down = document.getElementById('swu-down');
+  down.style.display = _updPanelDown ? '' : 'none';
+  down.textContent = 'The panel is stopped while the files are replaced. This window reconnects by itself and carries on.';
+  const icon = {done: '✓', running: '<span class="swu-spin"></span>', failed: '✘', skipped: '–', pending: '○'};
+  const said = {done: 'done', running: 'under way', failed: 'failed', skipped: 'not needed', pending: 'waiting'};
+  const html = (j.steps || []).map(x => '<li class="' + x.state + '"><span class="ic" aria-hidden="true">' + icon[x.state] + '</span><span>' +
+    escHtml(x.label) + (x.state === 'skipped' ? ' <span class="dt">(not needed)</span>' : '') +
+    (x.state === 'running' && x.detail ? ' <span class="dt">— ' + escHtml(x.detail) + '</span>' : '') +
+    '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">, ' + said[x.state] + '</span></span></li>').join('');
+  const ol = document.getElementById('swu-steps');
+  if (ol.innerHTML !== html) ol.innerHTML = html;
+  const pre = document.getElementById('swu-log');
+  const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
+  if (pre.textContent !== (j.log || '')) { pre.textContent = j.log || ''; if (atEnd) pre.scrollTop = pre.scrollHeight; }
+  if (cur && cur.state === 'running') _updSay(cur.label);
+}
+async function swuCheckNow() {
+  await loadHealth(true);
+  setTimeout(() => { if (_swu.screen === 'home' && document.getElementById('swu').open) swuRender(); }, 4000);
+  if (_swu.screen === 'home') swuRender();
+}
+async function updRun(kind, after) {
   let d;
   try {
     d = await fetch('/admin/api/update/run', {method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({kind: kind})}).then(r => r.json());
+      body: JSON.stringify({kind: kind, to: kind === 'revert_phantom' ? (_swu.to || '') : ''})}).then(r => r.json());
   } catch (e) { toast('The panel could not be reached', 'err'); return; }
   if (!d.ok) { toast(d.msg, 'err'); return; }
-  toast(_UPD_NAME[kind] + ' started');
-  _updSay(_UPD_NAME[kind] + ' started. Progress is in the update log; the result will be announced.');
-  try { localStorage.removeItem('updHidden'); } catch (e) {}
+  _swu.after = after || '';
+  _swu.kind = kind;
+  _swu.screen = 'progress';
+  _updInfo.job = {kind: kind, running: true, started: Math.floor(Date.now() / 1000), steps: [], pct: 0, log: ''};
+  const dlg = document.getElementById('swu');
+  if (!dlg.open) dlg.showModal();
+  swuRender();
+  _updSay(_UPD_NAME[kind] + ' started.');
   updJobPoll();
-}
-function updHide() {
-  try { localStorage.setItem('updHidden', String((_updInfo.job || {}).started || '')); } catch (e) {}
-  document.getElementById('upd-job').style.display = 'none';
-  return false;
 }
 async function updJobPoll() {
   clearTimeout(_updPoll);
@@ -3209,62 +3595,55 @@ async function updJobPoll() {
   try {
     const r = await fetch('/admin/api/update/job', {cache: 'no-store'});
     if (r.ok && (r.headers.get('content-type') || '').includes('json')) d = await r.json();
+    // Back, but answering with the login page: the session did not survive.
+    else if (r.ok && _updWasRunning && r.redirected) d = 'login';
   } catch (e) {}
+  const dlg = document.getElementById('swu');
+  if (d === 'login') {
+    _updPanelDown = false;
+    _updWasRunning = false;
+    _swu.screen = 'login';
+    if (!dlg.open) dlg.showModal();
+    swuRender();
+    _updSay('The panel is back and asks for the login again. Log in to see the result.');
+    return;
+  }
   if (!d) {
     // update.sh stops this panel while it writes; keep asking until it is back.
     if (_updWasRunning) {
-      const what = _UPD_NAME[(_updInfo.job || {}).kind || 'phantom'];
-      document.getElementById('upd-job-head').innerHTML = '<span style="color:var(--amber)"><span aria-hidden="true">⏳</span> ' +
-        what + ' — the panel is restarting as part of it. This page reconnects by itself…</span>';
-      _updSay('The panel is restarting as part of the ' + what.toLowerCase() + '. This page reconnects by itself.');
+      if (!_updPanelDown) _updSay('The panel is restarting as part of the update. This window reconnects by itself.');
+      _updPanelDown = true;
+      _renderUpdButtons();
+      if (dlg.open && _swu.screen === 'progress') swuProgress();
       _updPoll = setTimeout(updJobPoll, 3000);
     }
     return;
   }
+  _updPanelDown = false;
   _updInfo = d;
-  _updShowJob(d.job || {});
+  const j = d.job || {};
   _renderUpdButtons();
-  if (d.job && d.job.running) {
+  if (j.running) {
     _updWasRunning = true;
+    if (dlg.open) {
+      if (_swu.screen !== 'progress') { _swu.screen = 'progress'; _swu.kind = j.kind; swuRender(); }
+      else swuProgress();
+    }
     _updPoll = setTimeout(updJobPoll, 2000);
   } else if (_updWasRunning) {
     _updWasRunning = false;
-    _updSay(_updHeadText);
+    // The report asked for by UPDATE NOW: offer the install when it found something.
+    if (j.kind === 'report' && _swu.after === 'phantom' && j.rc === 10) _swu.screen = 'ready';
+    else _swu.screen = 'result';
+    _swu.after = '';
+    _swu.kind = j.kind;
+    if (dlg.open) swuRender();
+    else if (j.kind !== 'report') swuOpen();
+    const okk = j.kind === 'report' ? (j.rc === 0 || j.rc === 10) : (j.rc === 0 && !j.error);
+    _updSay(_swu.screen === 'ready' ? 'Ready to update. The list of changes is in the window.'
+      : (_UPD_NAME[j.kind] || 'The job') + (okk ? ' finished.' : ' did not finish. The window shows what failed.'));
     loadHealth(true);
-  }
-}
-function _updShowJob(j) {
-  const box = document.getElementById('upd-job');
-  let hidden = null;
-  try { hidden = localStorage.getItem('updHidden'); } catch (e) {}
-  if (!j.kind || (!j.running && hidden === String(j.started))) { box.style.display = 'none'; return; }
-  box.style.display = '';
-  const name = _UPD_NAME[j.kind] || j.kind;
-  const c = (col, t) => '<span style="color:' + col + '">' + t + '</span>';
-  let head;
-  if (j.running) head = c('var(--amber)', '⏳ ' + name + ' running, started ' + _fmtWhen(j.started) + '…');
-  else if (j.lost) head = c('var(--red)', '✘ ' + name + ' ended without a result (was the computer restarted?) — the log below is all there is.');
-  else {
-    const when = j.finished ? ' (' + _fmtWhen(j.finished) + ')' : '';
-    if (j.kind === 'report') head = j.rc === 0 ? c('var(--ok)', '✓ Report: this station is up to date with GitHub' + when)
-      : j.rc === 10 && _updInfo.source ? c('var(--text2)', '● Report: this tree is the source of the published version — the files below are not uploaded to GitHub yet; nothing to update here' + when)
-      : j.rc === 10 ? c('var(--amber)', '● Report: GitHub has an update — the list is below' + when)
-      : c('var(--red)', '✘ The report did not finish (exit ' + j.rc + ') — see the log' + when);
-    else if (j.rc === 0) head = c('var(--ok)', '✓ ' + name + ' finished' + when);
-    else if (j.kind === 'phantom' && j.rc === 3) head = c('var(--red)', '✘ Refused: this tree is the source of the published version' + when);
-    else head = c('var(--red)', '✘ ' + name + ' failed (exit ' + j.rc + ') — see the end of the log' + when);
-  }
-  head = head.replace(/>(⏳|✓|✘|●) /, '><span aria-hidden="true">$1</span> ');
-  const hd = document.getElementById('upd-job-head');
-  hd.innerHTML = head;
-  const plain = hd.cloneNode(true);
-  plain.querySelectorAll('[aria-hidden]').forEach(e => e.remove());
-  _updHeadText = plain.textContent.trim();
-  if (!j.running) hd.insertAdjacentHTML('beforeend', ' <a href="#" role="button" aria-label="Hide the update log" style="color:var(--text3);margin-left:.5rem;" onclick="return updHide()">hide</a>');
-  const pre = document.getElementById('upd-job-log');
-  const atEnd = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 20;
-  pre.textContent = j.log || '';
-  if (atEnd || j.running) pre.scrollTop = pre.scrollHeight;
+  } else if (dlg.open && _swu.screen === 'home') swuRender();
 }
 async function loadHealth(check) {
   let d;
@@ -3282,7 +3661,7 @@ async function loadHealth(check) {
     const c = {ready: 'var(--ok)', starting: 'var(--amber)', missing: 'var(--text3)'}[r.state] || 'var(--red)';
     const txt = r.state === 'ready' ? 'ready to decode, up ' + _fmtDur(r.uptime_s)
               : r.state === 'off' ? '<b style="color:var(--red)">NOT RUNNING</b>' : escHtml(r.detail);
-    const old = r.outdated ? ' · <b style="color:var(--amber)" title="This RADE V2 decoder is older than FreeDV’s fix for stations about 62 Hz off frequency (garbled sound, no tune up/down hint). UPDATE RADE V2 DECODER under UPDATES (or ./update_rade.sh) updates and rebuilds it; the receivers keep running.">decoder outdated — update it under UPDATES</b>' : '';
+    const old = r.outdated ? ' · <b style="color:var(--amber)" title="This RADE V2 decoder is older than FreeDV’s fix for stations about 62 Hz off frequency (garbled sound, no tune up/down hint). SOFTWARE UPDATE under UPDATES (or ./update_rade.sh) updates and rebuilds it; the receivers keep running.">decoder outdated — update it with SOFTWARE UPDATE</b>' : '';
     return '<span style="color:' + c + '">●</span> ' + escHtml(r.label) + ' — ' + txt + old;
   }).join('<br>');
   _radeOutdated = (d.rade || []).some(x => x.outdated);
@@ -10397,6 +10776,33 @@ def _github_compare(repo, base):
     return ahead, latest
 
 
+_VERSION_RE = re.compile(r"ADMIN v(\d+(?:\.\d+)+)")
+
+
+def _local_version():
+    """This station's PhantomSDR-Plus version, as its own panel shows it."""
+    try:
+        m = _VERSION_RE.search(Path(__file__).read_text(encoding="utf-8", errors="replace"))
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def _github_version(repo, ref="main"):
+    """The version GitHub's main has (from the start of its admin_server.py,
+    where the panel's version line is), or None when it cannot be told."""
+    import urllib.request
+    url = "https://raw.githubusercontent.com/%s/%s/admin_server.py" % (repo, ref)
+    req = urllib.request.Request(url, headers={"User-Agent": "PhantomSDR-Plus-admin",
+                                               "Range": "bytes=0-300000"})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            m = _VERSION_RE.search(r.read(300001).decode("utf-8", "replace"))
+        return m.group(1) if m else None
+    except Exception:
+        return None
+
+
 def _git_head(path):
     try:
         p = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"],
@@ -10439,6 +10845,10 @@ def _run_update_check():
             r = _github_compare(UPDATE_REPO, base)
             out["phantom"] = ({"state": "error"} if r is None else
                               {"state": "behind" if r[0] else "current", "ahead": r[0], "latest": r[1]})
+            if r is not None and r[0]:
+                v = _github_version(UPDATE_REPO)
+                if v:
+                    out["phantom"]["version"] = v
     # RADE V2 decoder
     rc = _rade_c_dir()
     head = _git_head(rc) if (rc / ".git").exists() else None
@@ -10552,28 +10962,292 @@ def _panel_job_state(log_bytes=60000):
             finished = int(PANEL_JOB_RC.stat().st_mtime)
         except OSError:
             pass
-    return {"kind": job.get("kind"), "started": job.get("started"), "rc": rc,
-            "running": alive, "lost": rc is None and not alive,
-            "finished": finished, "log": log}
+    out = {"kind": job.get("kind"), "started": job.get("started"), "rc": rc, "to": job.get("to", ""),
+           "running": alive, "lost": rc is None and not alive,
+           "finished": finished, "log": log}
+    if log_bytes:
+        # The steps are read from the whole log: a long build pushes the
+        # early steps out of the tail shown above.
+        try:
+            with open(PANEL_JOB_LOG, "rb") as f:
+                f.seek(0, 2)
+                size = f.tell()
+                f.seek(max(0, size - 4000000))
+                full = f.read().decode("utf-8", "replace")
+            full = "\n".join(l.split("\r")[-1] for l in _ANSI_RE.sub("", full).split("\n"))
+        except OSError:
+            full = ""
+        out.update(_job_progress(out["kind"], full, rc, alive))
+    return out
+
+
+# ── The Software Update window: steps and progress read from the job's log ────
+# The window follows the lines update.sh, recompile.sh and update_rade.sh
+# already print, so no script needs to change and a station with an older
+# update.sh shows its steps as well. A step is (id, label, the lines that
+# start it, the lines that end it, the lines that mean it is not needed, the
+# lines that mean it failed, its share of the time).
+_STEPS_BUILD = [
+    ("server", "Building the server",
+     ("Setting up new build with Meson", "Compiling backend..."),
+     ("Backend compiled successfully",),
+     ("The web page changed: it is rebuilt (the server is not)",),
+     ("Backend compilation failed", "Meson setup failed", "meson setup produced no build directory"),
+     40),
+    ("web", "Building the web page",
+     ("Updating npm dependencies...", "Running build-all.sh"),
+     ("build-all.sh completed successfully",),
+     ("Server sources changed: the backend is rebuilt (the page is not)",),
+     ("build-all.sh failed", "Frontend directory not found"),
+     35),
+]
+_STEPS_START = ("start", "Starting the receivers again",
+                ("Starting again what was stopped",), (), (), (), 5)
+_STEPS_STOP = ("stop", "Stopping the receivers and the panel",
+               ("Stopping the running receiver first",), (),
+               ("Nothing of PhantomSDR-Plus is running",), (), 4)
+_STEPS_DOWNLOAD = ("download", "Downloading from GitHub",
+                   ("fetching ", "reading "), ("comparing ",), (), ("Could not download",), 8)
+_STEPS_COMPARE = ("compare", "Checking which files change",
+                  ("comparing ",),
+                  ("already current", "already up to date", "Everything in this tree is published"),
+                  (), (), 4)
+_JOB_STEPS = {
+    "report": [_STEPS_DOWNLOAD, _STEPS_COMPARE],
+    "phantom": [_STEPS_DOWNLOAD, _STEPS_COMPARE, _STEPS_STOP,
+                ("files", "Replacing the files (each one is saved first)",
+                 ("Applying",), ("site-local, untouched",), (), (), 4)]
+               + _STEPS_BUILD + [_STEPS_START],
+    "revert_phantom": [_STEPS_STOP,
+                       ("files", "Putting back the files of the previous version",
+                        ("     restored  ",), ("file(s) put back.",), (), (), 4)]
+                      + _STEPS_BUILD + [_STEPS_START],
+    "rade": [
+        ("check", "Asking FreeDV for its newest version",
+         ("=== RADE V2 decoder update",),
+         ("FreeDV has a newer version", "Adding the RADE V2 callsign", "nothing to do"),
+         (), ("GitHub could not be reached", "No RADE V2 decoder at", "Missing: "), 5),
+        ("source", "Downloading the new decoder source",
+         ("FreeDV has a newer version",), ("Source updated",), (), ("Cannot fast-forward",), 5),
+        ("build", "Building the RADE V2 decoder",
+         ("Building the RADE V2 decoder",), ("RADE V2 decoder built",), (),
+         ("The build failed", "The new decoder does not answer"), 50),
+        ("web", "Building the web page",
+         ("Rebuilding the web page",), ("Web page rebuilt",), (),
+         ("The web page did not rebuild",), 40),
+    ],
+    "revert_rade": [
+        ("decoder", "Putting back the previous RADE V2 decoder",
+         ("back to the previous version —",), ("RADE V2 decoder back to", "already the previous version"), (),
+         ("No previous decoder is kept", "is not in", "The kept decoder does not answer"), 10),
+        ("web", "Building the web page",
+         ("Rebuilding the web page",), ("Web page rebuilt",), (),
+         ("The web page did not rebuild",), 90),
+    ],
+}
+# A rebuild that failed inside update.sh does not fail update.sh: it warns
+# and goes on to start the receivers again. That warning fails the build step.
+_BUILD_WARN = ("The rebuild did not finish cleanly",)
+_NINJA_RE = re.compile(r"^\[(\d+)/(\d+)\] ", re.M)
+_CMAKE_RE = re.compile(r"^\[\s*(\d+)%\]", re.M)
+
+
+def _first(text, marks, after=0):
+    found = [i for i in (text.find(m, after) for m in marks) if i >= 0]
+    return min(found) if found else -1
+
+
+def _step_fraction(sid, seg):
+    """(0..1 or None, detail) for a step under way, from its part of the log."""
+    if sid == "server":
+        if "ninja: no work to do" in seg:
+            return 1.0, ""
+        m = _NINJA_RE.findall(seg)
+        if m:
+            n, t = int(m[-1][0]), int(m[-1][1])
+            return (n / t if t else None), "%d of %d parts built" % (n, t)
+        return 0.0, "preparing"
+    if sid == "web":
+        if "Rebuilding the web page" in seg and "Running build-all.sh" not in seg and "Updating npm" not in seg:
+            return 0.02, "starting"
+        if "Running build-all.sh" not in seg:
+            return 0.05, "updating the packages it needs"
+        built = seg.count("built in ")
+        part = ("the main page", "the mobile page (/mobile)")[min(built, 1)]
+        tail = seg[seg.rfind("built in ") + 1:] if built else seg
+        half = 0.5 if "modules transformed" in tail else 0.15
+        return min(0.15 + 0.85 * (min(built, 2) + half) / 2, 0.98), part
+    if sid == "build":
+        m = _CMAKE_RE.findall(seg)
+        if m:
+            return int(m[-1]) / 100.0, "%s%% built" % m[-1]
+        return 0.0, "preparing"
+    return None, ""
+
+
+def _parse_report(text):
+    """What update.sh's report lists: counts and file names per kind."""
+    rep = {}
+    heads = [("new", re.compile(r"➕ (\d+) (?:new file|file\(s\) published but missing)")),
+             ("update", re.compile(r"⬆  (\d+) file\(s\) (?:to update|here differ from)")),
+             ("edited", re.compile(r"✋ (\d+) file\(s\)")),
+             ("unpublished", re.compile(r"⬆  (\d+) file\(s\) here are not in the published")),
+             ("gone", re.compile(r"🗑  (\d+) file\(s\) removed upstream"))]
+    cur = None
+    for line in text.split("\n"):
+        for key, rx in heads:
+            m = rx.search(line)
+            if m:
+                cur = key
+                rep[key] = {"n": int(m.group(1)), "files": []}
+                break
+        else:
+            m = re.match(r"^ {8}[+~!?\-] (.+)$", line)
+            if m and cur:
+                rep[cur]["files"].append(m.group(1).strip())
+            elif not line.strip() or "… and" in line:
+                pass
+            else:
+                cur = None
+        m = re.search(r"🔒 (\d+) site-local file\(s\) skipped\s+·\s+(\d+) already current", line)
+        if m:
+            rep["local"], rep["same"] = int(m.group(1)), int(m.group(2))
+    rep["uptodate"] = ("is already up to date with" in text or
+                       "Everything in this tree is published" in text)
+    summ = {}
+    for m in re.finditer(r"^ {5}(new files|updated|yours, kept|written as \.new|deleted \(--prune\))\s+(\d+)\s*$",
+                         text, re.M):
+        summ[m.group(1)] = int(m.group(2))
+    if summ:
+        rep["applied"] = summ
+    return rep
+
+
+def _job_progress(kind, text, rc, running):
+    """{steps: [{id, label, state, detail}], pct, error, report} for the
+    window. state: pending, running, done, skipped or failed."""
+    defs = _JOB_STEPS.get(kind) or []
+    ended = rc is not None or not running
+    starts = [_first(text, d[2]) for d in defs]
+    steps = []
+    build_warn = _first(text, _BUILD_WARN)
+    for i, (sid, label, st, dn, sk, fl, w) in enumerate(defs):
+        s = starts[i]
+        later = any(x >= 0 for x in starts[i + 1:])
+        d = _first(text, dn, max(s, 0)) if s >= 0 and dn else -1
+        state, frac, detail = "pending", 0.0, ""
+        if _first(text, sk) >= 0 and s < 0:
+            state = "skipped"
+        elif s < 0:
+            state = "skipped" if (later or ended) else "pending"
+        elif _first(text, fl, s) >= 0:
+            state = "failed"
+        elif d >= 0:
+            state = "done"
+        elif sid in ("server", "web") and build_warn > s:
+            state = "failed"
+        elif later:
+            state = "done"
+        elif ended:
+            state = "done" if rc == 0 else "failed"
+        else:
+            state = "running"
+        if state == "running":
+            nxt = [x for x in starts[i + 1:] if x > s]
+            f, detail = _step_fraction(sid, text[s:min(nxt) if nxt else len(text)])
+            frac = f or 0.0
+        steps.append({"id": sid, "label": label, "state": state, "detail": detail, "w": w, "frac": frac})
+    # RADE already current: the steps after the check are not needed.
+    if kind == "rade" and "nothing to do" in text:
+        for s in steps[1:]:
+            if s["state"] == "pending" or (ended and s["state"] != "failed"):
+                s["state"] = "skipped"
+    total = sum(s["w"] for s in steps if s["state"] != "skipped") or 1
+    got = sum(s["w"] * (1.0 if s["state"] in ("done", "failed") else s["frac"])
+              for s in steps if s["state"] != "skipped")
+    good = rc == 0 or (kind == "report" and rc == 10)
+    pct = 100 if (ended and good) else int(min(99, round(got * 100.0 / total)))
+    err = ""
+    for line in text.split("\n"):
+        t = line.strip()
+        if t.startswith(("❌", "[ERROR]")) or "The rebuild did not finish cleanly" in t:
+            err = t
+    for s in steps:
+        del s["w"], s["frac"]
+    out = {"steps": steps, "pct": pct, "error": err}
+    if kind in ("report", "phantom"):
+        out["report"] = _parse_report(text)
+    if kind == "rade" and "nothing to do" in text:
+        out["uptodate"] = True
+    return out
+
+
+_point_version_cache = {}
+
+
+def _point_version(path):
+    """The PhantomSDR-Plus version a backup goes back to: the panel line of
+    the admin_server.py it holds (every release replaces that file), else ""."""
+    try:
+        key = (str(path), path.stat().st_mtime)
+    except OSError:
+        return ""
+    if key in _point_version_cache:
+        return _point_version_cache[key]
+    text = b""
+    try:
+        if path.name.endswith(".zip"):
+            with zipfile.ZipFile(path) as z:
+                if "admin_server.py" in z.namelist():
+                    with z.open("admin_server.py") as f:
+                        text = f.read(300000)
+        elif path.name.endswith(".tar.gz"):
+            with tarfile.open(path, "r:gz") as t:
+                for m in t:
+                    if m.isfile() and m.name.lstrip("./") == "admin_server.py":
+                        text = t.extractfile(m).read(300000)
+                        break
+    except Exception:
+        text = b""
+    m = _VERSION_RE.search(text.decode("utf-8", "replace"))
+    v = m.group(1) if m else ""
+    _point_version_cache[key] = v
+    return v
+
+
+def _restore_points():
+    """The kept update backups, newest first: {stamp, name, when, version,
+    here, can}. here: the tree was taken back to this one. can: going back
+    to it is offered (older than where the tree is now)."""
+    if (BASE_DIR / ".update-source-of-truth").exists():
+        return []
+    root = BASE_DIR / "update-backups"
+    found = sorted((p for p in root.glob("phantomsdr-backup-*") if p.name.endswith((".zip", ".tar.gz"))),
+                   key=lambda p: p.name, reverse=True) if root.is_dir() else []
+    try:
+        done = (BASE_DIR / ".update-state" / "restored-from").read_text().strip()
+    except OSError:
+        done = ""
+    out = []
+    for p in found:
+        stamp = p.name[len("phantomsdr-backup-"):].split(".")[0]
+        if not re.fullmatch(r"[0-9]{8}-[0-9]{6}", stamp):
+            continue
+        try:
+            when = int(datetime.strptime(stamp, "%Y%m%d-%H%M%S").timestamp())
+        except ValueError:
+            when = None
+        out.append({"stamp": stamp, "name": p.name, "when": when, "version": _point_version(p),
+                    "here": stamp == done, "can": not done or stamp < done})
+    return out
 
 
 def _revert_options():
-    """What the two BACK buttons would go back to, or None for each."""
-    out = {"phantom": None, "rade": None}
-    if not (BASE_DIR / ".update-source-of-truth").exists():
-        found = sorted(p.name for p in (BASE_DIR / "update-backups").glob("phantomsdr-backup-*")
-                       if p.name.endswith((".zip", ".tar.gz")))
-        stamp = found[-1][len("phantomsdr-backup-"):].split(".")[0] if found else ""
-        try:
-            done = (BASE_DIR / ".update-state" / "restored-from").read_text().strip()
-        except OSError:
-            done = ""
-        if found and stamp != done:
-            try:
-                when = int(datetime.strptime(stamp, "%Y%m%d-%H%M%S").timestamp())
-            except ValueError:
-                when = None
-            out["phantom"] = {"name": found[-1], "when": when}
+    """What the BACK buttons would go back to, or None for each. phantom:
+    the newest restore point offered; points: all of them."""
+    pts = _restore_points()
+    can = [x for x in pts if x["can"]]
+    out = {"phantom": can[0] if can else None, "rade": None, "points": pts}
     rc = _rade_c_dir()
     try:
         prev = (rc / "build" / "previous" / "commit").read_text().strip()
@@ -10645,8 +11319,9 @@ def _update_sudo_missing():
     return missing
 
 
-def _start_panel_job(kind):
-    """(ok, message). Starts the job detached; refuses a second one."""
+def _start_panel_job(kind, to=""):
+    """(ok, message). Starts the job detached; refuses a second one. to: for
+    revert_phantom, the restore point (backup stamp); "" = the newest one."""
     with _panel_job_lock:
         cur = _panel_job_state(log_bytes=0)
         if cur.get("running"):
@@ -10669,13 +11344,17 @@ def _start_panel_job(kind):
                 return False, "update_rade.sh is missing — update PhantomSDR-Plus first."
             cmd = ["bash", str(BASE_DIR / "update_rade.sh")]
         elif kind == "revert_phantom":
-            if not _revert_options()["phantom"]:
+            can = [x["stamp"] for x in _restore_points() if x["can"]]
+            if not can:
                 return False, "No update backup here to go back to."
+            to = to or can[0]
+            if to not in can:
+                return False, "That restore point cannot be gone back to from here."
             missing = _update_sudo_missing()
             if missing:
                 return False, ("These services cannot be stopped without a password: " +
                                ", ".join(missing) + ". Run once in a terminal: ./setup_admin.sh --sudoers")
-            cmd = ["bash", str(BASE_DIR / "update.sh"), "--restore", "LAST"]
+            cmd = ["bash", str(BASE_DIR / "update.sh"), "--restore", to]
             env.update(PHANTOM_NONINTERACTIVE="1", PHANTOM_RECOMPILE="y")
         elif kind == "revert_rade":
             if not _revert_options()["rade"]:
@@ -10701,7 +11380,8 @@ def _start_panel_job(kind):
         except Exception as e:
             return False, "Could not start: %s" % e
         tmp = PANEL_JOB_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"kind": kind, "pid": p.pid, "started": int(time.time())}))
+        tmp.write_text(json.dumps({"kind": kind, "pid": p.pid, "started": int(time.time()),
+                                   "to": to if kind == "revert_phantom" else ""}))
         tmp.replace(PANEL_JOB_FILE)
         # Reap it if it ends while this panel is still running.
         threading.Thread(target=p.wait, daemon=True).start()
@@ -10713,6 +11393,7 @@ def _start_panel_job(kind):
 def api_update_job():
     return jsonify({"ok": True, "job": _panel_job_state(),
                     "source": (BASE_DIR / ".update-source-of-truth").exists(),
+                    "version": _local_version(),
                     "sudo_missing": _update_sudo_missing(),
                     "revert": _revert_options()})
 
@@ -10720,8 +11401,12 @@ def api_update_job():
 @app.route("/admin/api/update/run", methods=["POST"])
 @login_required
 def api_update_run():
-    kind = (request.get_json(silent=True) or {}).get("kind", "")
-    ok, msg = _start_panel_job(kind)
+    data = request.get_json(silent=True) or {}
+    kind = data.get("kind", "")
+    to = str(data.get("to", "") or "")
+    if to and not re.fullmatch(r"[0-9]{8}-[0-9]{6}", to):
+        return jsonify({"ok": False, "msg": "Bad restore point."})
+    ok, msg = _start_panel_job(kind, to)
     return jsonify({"ok": ok, "msg": msg})
 
 

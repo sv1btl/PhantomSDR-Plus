@@ -812,7 +812,7 @@ Ako upravljačkog programa nema na popisu, ponovno pokrenite `./setup-fobos.sh` 
 Od verzije 4.1.0 repozitorij donosi **`update.sh`**, alat koji instalirani prijamnik dovodi u skladu s objavljenim stablom **bez diranja datoteka koje ga čine vašom postajom**. Zamjenjuje ručno pisanu `git pull` skriptu koju su ranija izdanja ovog priručnika tražila da napišete i git mu uopće nije potreban: objavljeno stablo preuzima se kao tarball i uspoređuje s vašim datoteku po datoteku, pa radi jednako bilo da ste repozitorij klonirali, raspakirali
 `update.zip` ili stablo prekopirali s USB stika.
 
-**Iz administratorske ploče.** Kartica **UPDATES** na Dashboardu obavlja isto ažuriranje gumbom, pokazuje njegov zapisnik i može se vratiti na prethodnu verziju — vidi *Ažuriranje iz ploče* u [vodiču za administratorsku ploču](ADMIN_PANEL_SETUP.md). Ondje se ažurira i RADE V2 dekoder, ili s `./update_rade.sh`.
+**Iz administratorske ploče.** Gumb **⬆ SOFTWARE UPDATE…** na Dashboardu otvara prozor koji obavlja isto ažuriranje s trakom napretka, pokazuje njegov zapisnik i može se vratiti na prethodnu verziju — vidi *Ažuriranje iz ploče* u [vodiču za administratorsku ploču](ADMIN_PANEL_SETUP.md). Ondje se ažurira i RADE V2 dekoder, ili s `./update_rade.sh`.
 
 ### Ako vaša instalacija još nema update.sh
 
@@ -837,8 +837,9 @@ Preuzima objavljeno stablo, uspoređuje ga s vašim i ispisuje izvješće. Zatim
 1. zaustavlja svaki prijemnik, administratorsku ploču, proxy i relay **ove instalacije** (druga instalacija na istom računalu nastavlja raditi),
 2. sprema svaku datoteku koju će zamijeniti u datiranu arhivu u `update-backups/`,
 3. zapisuje nove datoteke,
-4. ponovno gradi samo ono što se promijenilo — poslužitelj, stranicu ili oboje — bez ikakvih pitanja,
-5. ponovno pokreće točno ono što je zaustavio: svaki prijemnik, svaki kao sebe (najprije glavni), kao što to radi `start-all.sh`; prijemnik koji ste sami zaustavili ostaje zaustavljen.
+4. ponovno pokreće administratorsku ploču, proxy i relay, kako bi prozor za ažuriranje na ploči mogao pratiti ostatak,
+5. ponovno gradi samo ono što se promijenilo — poslužitelj, stranicu ili oboje — bez ikakvih pitanja,
+6. ponovno pokreće točno ono što je zaustavio: svaki prijemnik, svaki kao sebe (najprije glavni), kao što to radi `start-all.sh`; prijemnik koji ste sami zaustavili ostaje zaustavljen.
 
 Tri vrste datoteka obrađuju se različito:
 
@@ -868,7 +869,7 @@ Izvješće završava jednim retkom o RADE V2 dekoderu u `~/rade_c`, koji `update
 ./update.sh --restore LAST
 ```
 
-Time se vraća verzija prije posljednjeg ažuriranja: kao i ažuriranje, zaustavlja ono što radi, vraća datoteke koje je to ažuriranje zamijenilo zajedno sa zapisom ažurirača o toj verziji, ponovno gradi ono što te datoteke trebaju i sve ponovno pokreće. **↩ PREVIOUS PHANTOMSDR-PLUS** u administratorskoj ploči radi isto. Kasniji `./update.sh` (ili **⬆ UPDATE PHANTOMSDR-PLUS**) vraća novu verziju.
+Time se vraća verzija prije posljednjeg ažuriranja: kao i ažuriranje, zaustavlja ono što radi, vraća datoteke koje je to ažuriranje zamijenilo zajedno sa zapisom ažurirača o toj verziji, ponovno gradi ono što te datoteke trebaju i sve ponovno pokreće. **⬆ SOFTWARE UPDATE… → Go Back…** u administratorskoj ploči radi isto. Kasniji `./update.sh` (ili **⬆ SOFTWARE UPDATE… → Update Now…**) vraća novu verziju.
 
 Svaka datoteka koju ažuriranje prepiše najprije se sprema, u jednu arhivu s datumom po pokretanju, u običnu, vidljivu mapu `update-backups/`:
 
@@ -882,6 +883,8 @@ Arhiva sadrži samo datoteke koje je to pokretanje zamijenilo, svaku na putanji 
 ./update.sh --restore LAST
 ./update.sh --restore phantomsdr-backup-20260923-164530.zip
 ```
+
+Vraćanje na stariju arhivu poništava i kasnija ažuriranja: njihove se arhive vraćaju prve, najnovija prva, pa datoteka koju je zamijenilo više ažuriranja završi kakva je bila prije najstarijeg od njih. Stanica koja je već vraćena ne vraća se „natrag” na noviju arhivu; da biste išli naprijed, ažurirajte je. U administratorskoj ploči **⬆ SOFTWARE UPDATE… → Go Back…** navodi sačuvane arhive za odabir.
 
 Svaka arhiva nosi i vlastiti `restore.sh`, za slučaj da je problem sam `update.sh`: raspakirajte arhivu i dajte mu direktorij svoje instalacije, na primjer `./restore.sh /home/pi/PhantomSDR-Plus`. Tijekom vraćanja `update.sh` radi iz kopije izvan stabla, jer je obično i sam jedna od datoteka koje se vraćaju.
 

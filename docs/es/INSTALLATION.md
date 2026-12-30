@@ -814,7 +814,7 @@ Si el driver falta en la lista, vuelva a ejecutar `./setup-fobos.sh` o `./setup-
 
 Desde la versión 4.1.0 el repositorio incluye **`update.sh`**, una herramienta que pone al día una instalación con el árbol publicado **sin tocar los archivos que la hacen ser su estación**. Sustituye al script `git pull` que las ediciones anteriores de esta guía le pedían escribir, y no necesita git en absoluto: el árbol publicado se descarga como tarball y se compara con el suyo archivo por archivo, de modo que funciona igual tanto si clonó el repositorio como si descomprimió un `update.zip` o copió el árbol desde una memoria USB.
 
-**Desde el panel de administración.** La tarjeta **UPDATES** del Dashboard hace la misma actualización con un botón, muestra su registro y puede volver a la versión anterior — véase *Actualizar desde el panel* en la [guía del panel de administración](ADMIN_PANEL_SETUP.md). Allí también se actualiza el decodificador RADE V2, o con `./update_rade.sh`.
+**Desde el panel de administración.** El botón **⬆ SOFTWARE UPDATE…** del Dashboard abre una ventana que hace la misma actualización con una barra de progreso, muestra su registro y puede volver a la versión anterior — véase *Actualizar desde el panel* en la [guía del panel de administración](ADMIN_PANEL_SETUP.md). Allí también se actualiza el decodificador RADE V2, o con `./update_rade.sh`.
 
 ### Si su instalación todavía no tiene update.sh
 
@@ -839,8 +839,9 @@ Descarga el árbol publicado, lo compara con el suyo e imprime un informe. Despu
 1. detiene cada receptor, el panel de administración, el proxy y el relay **de esta instalación** (otra instalación en el mismo ordenador sigue funcionando),
 2. guarda cada archivo que va a sustituir en un archivo fechado en `update-backups/`,
 3. escribe los archivos nuevos,
-4. recompila solo lo que cambió — el servidor, la página o ambos — sin preguntar nada,
-5. vuelve a arrancar exactamente lo que detuvo: cada receptor, cada uno como sí mismo (primero el principal), como hace `start-all.sh`; un receptor que usted había detenido sigue detenido.
+4. vuelve a arrancar el panel de administración, el proxy y el relay, para que la ventana de actualización del panel siga el resto,
+5. recompila solo lo que cambió — el servidor, la página o ambos — sin preguntar nada,
+6. vuelve a arrancar exactamente lo que detuvo: cada receptor, cada uno como sí mismo (primero el principal), como hace `start-all.sh`; un receptor que usted había detenido sigue detenido.
 
 Hay tres tipos de archivo que se tratan de forma distinta:
 
@@ -870,7 +871,7 @@ El informe termina con una línea sobre el decodificador RADE V2 en `~/rade_c`, 
 ./update.sh --restore LAST
 ```
 
-Esto vuelve a la versión anterior a la última actualización: como una actualización, detiene lo que está en marcha, repone los archivos que esa actualización reemplazó junto con el registro de esa versión del actualizador, recompila lo que esos archivos necesitan y vuelve a arrancarlo todo. **↩ PREVIOUS PHANTOMSDR-PLUS** del panel de administración hace lo mismo. Un `./update.sh` posterior (o **⬆ UPDATE PHANTOMSDR-PLUS**) trae de nuevo la versión nueva.
+Esto vuelve a la versión anterior a la última actualización: como una actualización, detiene lo que está en marcha, repone los archivos que esa actualización reemplazó junto con el registro de esa versión del actualizador, recompila lo que esos archivos necesitan y vuelve a arrancarlo todo. **⬆ SOFTWARE UPDATE… → Go Back…** del panel de administración hace lo mismo. Un `./update.sh` posterior (o **⬆ SOFTWARE UPDATE… → Update Now…**) trae de nuevo la versión nueva.
 
 Todo archivo que una actualización sobrescribe se guarda antes, en un archivo fechado por ejecución dentro de la carpeta normal y visible `update-backups/`:
 
@@ -884,6 +885,8 @@ El archivo contiene solo los archivos que esa ejecución sustituyó, cada uno en
 ./update.sh --restore LAST
 ./update.sh --restore phantomsdr-backup-20260923-164530.zip
 ```
+
+Volver a un archivo más antiguo deshace también las actualizaciones posteriores: sus archivos se reponen antes, el más reciente primero, de modo que un archivo que varias actualizaciones reemplazaron queda como estaba antes de la más antigua. Una estación que ya se llevó atrás no se lleva «atrás» a un archivo más nuevo; para avanzar, actualícela. En el panel de administración, **⬆ SOFTWARE UPDATE… → Go Back…** enumera los archivos guardados para elegir.
 
 Cada archivo lleva además su propio `restore.sh`, para el caso de que el problema sea el propio `update.sh`: descomprima el archivo y pásele el directorio de su instalación, por ejemplo `./restore.sh /home/pi/PhantomSDR-Plus`. Durante la restauración `update.sh` se ejecuta desde una copia fuera del árbol, porque normalmente es uno de los archivos que se devuelven.
 

@@ -813,7 +813,7 @@ If the driver is missing from the list, re-run `./setup-fobos.sh` or `./setup-ai
 
 Since version 4.1.0 the repository ships **`update.sh`**, an updater that brings an installed receiver up to date with the published tree **without touching the files that make it your site**. It replaces the hand-written `git pull` script that earlier editions of this guide asked you to create, and it does not need git at all: the published tree is downloaded as a tarball and compared with yours file by file, so it works the same whether you cloned the repository, unpacked an `update.zip`, or copied the tree off a USB stick.
 
-**From the admin panel.** The Dashboard's **UPDATES** card runs the same update with a button, shows its log, and can go back to the previous version — see [Updating from the panel](ADMIN_PANEL_SETUP.md#updating-from-the-panel). The RADE V2 decoder is updated there too, or with `./update_rade.sh`.
+**From the admin panel.** The Dashboard's **⬆ SOFTWARE UPDATE…** button opens a window that runs the same update with a progress bar, shows its log, and can go back to the previous version — see [Updating from the panel](ADMIN_PANEL_SETUP.md#updating-from-the-panel). The RADE V2 decoder is updated there too, or with `./update_rade.sh`.
 
 ### If your installation does not have update.sh yet
 
@@ -838,8 +838,9 @@ It downloads the published tree, compares it with yours and prints a report. The
 1. stops every receiver, the admin panel, the proxy and the relay **of this installation** (another installation on the same computer keeps running),
 2. saves every file it is about to replace in a dated archive in `update-backups/`,
 3. writes the new files,
-4. rebuilds only what changed — the server, the web page, or both — without asking anything,
-5. starts again exactly what it stopped: every receiver, each as itself (the main receiver first), as `start-all.sh` does; a receiver you had stopped yourself stays stopped.
+4. starts the admin panel, the proxy and the relay again, so the panel's update window can follow the rest,
+5. rebuilds only what changed — the server, the web page, or both — without asking anything,
+6. starts again exactly what it stopped: every receiver, each as itself (the main receiver first), as `start-all.sh` does; a receiver you had stopped yourself stays stopped.
 
 Three kinds of file are treated differently:
 
@@ -869,7 +870,7 @@ The report ends with one line about the RADE V2 decoder in `~/rade_c`, which `up
 ./update.sh --restore LAST
 ```
 
-This goes back to the version from before the last update: like an update, it stops what is running, puts back the files that update replaced together with the updater's record of that version, rebuilds what those files need and starts everything again. The admin panel's **↩ PREVIOUS PHANTOMSDR-PLUS** does the same. A later `./update.sh` (or **⬆ UPDATE PHANTOMSDR-PLUS**) brings the new version back.
+This goes back to the version from before the last update: like an update, it stops what is running, puts back the files that update replaced together with the updater's record of that version, rebuilds what those files need and starts everything again. The admin panel's **⬆ SOFTWARE UPDATE… → Go Back…** does the same. A later `./update.sh` (or **⬆ SOFTWARE UPDATE… → Update Now…**) brings the new version back.
 
 Every file an update overwrites is saved first, in one dated archive per run in the plain, visible folder `update-backups/`:
 
@@ -883,6 +884,8 @@ The archive holds only the files that run replaced, each at the path it has in y
 ./update.sh --restore LAST
 ./update.sh --restore phantomsdr-backup-20260923-164530.zip
 ```
+
+Going back to an older archive undoes the later updates too: their archives are put back first, newest first, so a file several updates replaced ends as it was before the oldest of them. A station that was already taken back is not taken "back" to a newer archive; update it to go forward. In the admin panel, **⬆ SOFTWARE UPDATE… → Go Back…** lists the kept archives to choose from.
 
 Each archive also carries its own `restore.sh`, for the case where `update.sh` itself is the problem: unpack the archive and give it your installation directory, for example `./restore.sh /home/pi/PhantomSDR-Plus`. While restoring, `update.sh` runs from a copy outside the tree, because it is usually one of the files being put back.
 

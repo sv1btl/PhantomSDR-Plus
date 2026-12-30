@@ -365,15 +365,14 @@ Cada receptor tiene **✎ CHANGE SETTINGS**, **■ STOP** / **▶ START** y, par
 
 ### System Health y UPDATES
 
-En el Dashboard, **System Health** muestra cada receptor en el aire o fuera de él con su tiempo de funcionamiento, si RADE V1 y V2 están listos, el espacio libre en disco y el tamaño de los registros, las alertas recientes y la última entrada de `crash.log`. Una vez al día el panel pregunta a GitHub si existe un PhantomSDR-Plus o un decodificador RADE V2 más reciente. Los botones **UPDATES**:
+En el Dashboard, **System Health** muestra cada receptor en el aire o fuera de él con su tiempo de funcionamiento, si RADE V1 y V2 están listos, el espacio libre en disco y el tamaño de los registros, las alertas recientes y la última entrada de `crash.log`. Una vez al día el panel pregunta a GitHub si existe un PhantomSDR-Plus o un decodificador RADE V2 más reciente. **⬆ SOFTWARE UPDATE…** abre la ventana Software Update:
 
 | Botón | Qué hace |
 |---|---|
-| **WHAT WOULD CHANGE** | lista lo que cambiaría una actualización; no se escribe nada |
-| **⬆ UPDATE PHANTOMSDR-PLUS** | actualiza la estación (`./update.sh --apply --yes`); los oyentes se desconectan unos minutos |
-| **⬆ UPDATE RADE V2 DECODER** | descarga y compila el decodificador RADE V2 más reciente de FreeDV; los receptores siguen funcionando |
-| **↩ PREVIOUS PHANTOMSDR-PLUS** | vuelve a la versión anterior a la última actualización |
-| **↩ PREVIOUS RADE V2 DECODER** | repone el decodificador RADE V2 que sustituyó la última actualización de RADE |
+| **Update Now…** | muestra lo que cambiaría y luego **Install Update** actualiza la estación (`./update.sh --apply --yes`) con una barra de progreso; los oyentes se desconectan unos minutos |
+| **Update…** (decodificador RADE V2) | descarga y compila el decodificador RADE V2 más reciente de FreeDV; los receptores siguen funcionando |
+| **Go Back…** (volver a una versión anterior) | enumera los puntos de restauración con versión y fecha; la estación vuelve a como estaba antes de la actualización elegida |
+| **Go Back…** (decodificador RADE V2 anterior) | repone el decodificador RADE V2 que sustituyó la última actualización de RADE |
 
 El registro del trabajo se queda en la página, que se vuelve a conectar sola mientras el panel se reinicia.
 
@@ -479,7 +478,7 @@ Capítulo completo: [Acceso seguro (HTTPS)](https://github.com/sv1btl/PhantomSDR
 
 ### Desde el panel de administración
 
-La tarjeta **UPDATES** del Dashboard avisa cuando GitHub tiene una versión más reciente, actualiza con un botón, muestra el registro y puede volver a la versión anterior (capítulo 5).
+La tarjeta **UPDATES** del Dashboard avisa cuando GitHub tiene una versión más reciente, actualiza en su propia ventana con una barra de progreso (**⬆ SOFTWARE UPDATE…**), muestra el registro y puede volver a la versión anterior (capítulo 5).
 
 ### Desde la línea de comandos
 
@@ -493,8 +492,9 @@ Descarga la versión publicada, la compara con la suya y muestra un informe, y l
 1. detiene los receptores, el panel, el proxy y el relé de esta instalación,
 2. guarda cada archivo que va a sustituir en un archivo con fecha en `update-backups/`,
 3. escribe los archivos nuevos,
-4. recompila solo lo que cambió: el servidor, la página web o los dos,
-5. vuelve a arrancar exactamente lo que detuvo, cada receptor como él mismo.
+4. vuelve a arrancar el panel de administración, el proxy y el relay, para que la ventana de actualización del panel siga el resto,
+5. recompila solo lo que cambió: el servidor, la página web o los dos,
+6. vuelve a arrancar exactamente lo que detuvo, cada receptor como él mismo.
 
 Tres clases de archivos se tratan de forma distinta:
 
@@ -764,7 +764,7 @@ Capítulo completo: [Decodificadores](https://github.com/sv1btl/PhantomSDR-Plus/
 
 Pulse el botón y sintonice la estación en su frecuencia USB (en 40 m, 7.174 MHz). El panel muestra cuándo el decodificador está sincronizado y la relación señal/ruido. Con V2 aparece una indicación **Tune up / Tune down 62 Hz** cuando la frecuencia está desviada una portadora. Cualquier otro botón de modo apaga RADE. La lista **FreeDV Reporter** muestra las estaciones que están en el aire ahora; un clic en una sintoniza allí y elige sola la versión de RADE adecuada. La voz V1 y V2 sale al mismo nivel. El panel muestra también los indicativos leídos de las pasadas (*Heard INDICATIVO · SNR · hora UTC*).
 
-El sysop mantiene los decodificadores al día con `./install_rade.sh`, `./update_rade.sh` (solo V2) o el botón **UPDATE RADE V2 DECODER** del Dashboard; System Health muestra si V1 y V2 están listos. Con **FreeDV Reporter, receive only** marcado en System Health, la estación aparece en qso.freedv.org como estación de solo recepción: una fila por cada frecuencia en la que los oyentes decodifican RADE, como máximo 4, con los indicativos oídos.
+El sysop mantiene los decodificadores al día con `./install_rade.sh`, `./update_rade.sh` (solo V2) o el botón **SOFTWARE UPDATE** del Dashboard; System Health muestra si V1 y V2 están listos. Con **FreeDV Reporter, receive only** marcado en System Health, la estación aparece en qso.freedv.org como estación de solo recepción: una fila por cada frecuencia en la que los oyentes decodifican RADE, como máximo 4, con los indicativos oídos.
 
 Capítulo completo: [RADE README](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/es/RADE_README.md)
 
@@ -901,7 +901,7 @@ Capítulo completo: [Servidor de estadísticas](https://github.com/sv1btl/Phanto
 | CPU alta, el audio se corta para todos | Use OpenCL; reduzca los slots del envío de spots; revise la protección térmica y la página Graphs. |
 | El panel de administración no abre | `sudo systemctl status phantomsdr-admin phantomsdr-proxy`; reinícielos. |
 | https no funciona | `bash setup-https.sh --status`; puertos 443 y 80 redirigidos, el nombre DNS apunta a su dirección. |
-| Algo va mal tras una actualización | `./update.sh --restore LAST`, o **↩ PREVIOUS PHANTOMSDR-PLUS** en el Dashboard. |
+| Algo va mal tras una actualización | `./update.sh --restore LAST`, o **⬆ SOFTWARE UPDATE… → Go Back…** en el Dashboard. |
 | La compilación se para tras una actualización | Una instalación antigua necesita bibliotecas más nuevas: ejecute otra vez `./install.sh`. |
 
 Capítulos completos: [Guía de instalación](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/es/INSTALLATION.md), [Guía del usuario](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/es/USER_GUIDE.md)

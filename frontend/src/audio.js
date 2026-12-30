@@ -8017,16 +8017,22 @@ js8Pending() {
           console.log('[NORA2] playback queue', Math.round(this._noraCushion * 1000), 'ms');
         }
         this._noraNextTime = now + this._noraCushion;
+        // A weak signal's first lump (Mondrian: 0.8 s at the lock) is the
+        // start of the speech, not a delay that grew: it may stay queued. It
+        // was thrown away with the next frame (2026-12-30).
+        const lump = samples.length / RATE;
+        this._noraLump = lump > 0.2 ? Math.min(lump, 1.5) : 0;
       }
       // Too far ahead (a lump from the decoder, or the receiver's clock a
       // little faster than this sound card's): start again from now. What
       // was queued is stopped first - left playing, the new speech went on
       // top of it and was heard twice, and the delay grew to 1.5 s before
       // that (2026-12-29). Now never more than 0.6 s over the cushion.
-      if (this._noraNextTime > now + this._noraCushion + 0.6) {
+      if (this._noraNextTime > now + this._noraCushion + 0.6 + (this._noraLump || 0)) {
         for (const q of this._noraSources) { try { q.onended = null; q.stop(); q.disconnect(); } catch (_) {} }
         this._noraSources.clear();
         this._noraNextTime = now + this._noraCushion;
+        this._noraLump = 0;
       }
       const buf = this.audioCtx.createBuffer(1, samples.length, RATE);
       buf.getChannelData(0).set(samples);

@@ -83,6 +83,7 @@ import { FSKWorkerProxy }  from './fskWorkerProxy.js';
 import { HFDLWorkerProxy } from './hfdlWorkerProxy.js';
 import { Nora2WorkerProxy } from './nora2WorkerProxy.js';
 import { MondrianWorkerProxy } from './mondrianWorkerProxy.js';
+import { PaceWorkerProxy } from './paceWorkerProxy.js';
 import { ServicesWorkerProxy } from './servicesWorkerProxy.js';
 // fsk.js is in this bundle already (the proxy's in-thread fallback imports it).
 import { FLDIGI_MODEMS } from './fsk.js';
@@ -1007,8 +1008,9 @@ export default class SpectrumAudio {
     this._noraNextTime = 0;
     this._noraSources  = new Set();
     // Mondrian (N4IP's wider mode, Mondrian Lite weights, mondrian.worker.js)
-    // runs through the same path: one of the two at a time, this._noraKind
-    // says which, and this._noraDecoder is the running one.
+    // and PACE V1 (N4IP's 600 Hz weak-signal mode, pace.worker.js) run
+    // through the same path: one at a time, this._noraKind says which, and
+    // this._noraDecoder is the running one.
     const noraEvents = (event) => {
       if (!this.decodeNORA) return;
       if (event.type === 'speech') this._noraPlayPCM(event.pcm);
@@ -1020,6 +1022,7 @@ export default class SpectrumAudio {
     this._noraKind = 'nora2';
     this._nora2Proxy = new Nora2WorkerProxy({ sampleRate: () => this.decoderPcmSps(), callback: noraEvents });
     this._mondProxy  = new MondrianWorkerProxy({ sampleRate: () => this.decoderPcmSps(), callback: noraEvents });
+    this._paceProxy  = new PaceWorkerProxy({ sampleRate: () => this.decoderPcmSps(), callback: noraEvents });
     this._noraDecoder = this._nora2Proxy;
 
     // ── DRM decoder state (autorun/drm-helper.js on the server) ──────────
@@ -1688,7 +1691,7 @@ async init() {
     this.hfdlCallback = null;
     // Clear NORA V2 state
     if (this.decodeNORA) this.setNORADecoding(false);
-    for (const d of [this._nora2Proxy, this._mondProxy]) {
+    for (const d of [this._nora2Proxy, this._mondProxy, this._paceProxy]) {
       if (d) try { d.destroy(); } catch (e) { console.warn('[NORA2] destroy error', e); }
     }
     this._noraCallback = null;
@@ -7889,12 +7892,13 @@ js8Pending() {
   /** Start or stop the NORA V2 receiver. */
   setNORADecoding(enabled, kind) {
     enabled = !!enabled;
-    // kind "mondrian" runs Mondrian through this same path; "nora2" NORA V2.
-    const want = kind === 'mondrian' ? 'mondrian' : kind ? 'nora2' : this._noraKind;
+    // kind "mondrian" runs Mondrian through this same path, "pace" PACE V1;
+    // "nora2" NORA V2.
+    const want = kind === 'mondrian' || kind === 'pace' ? kind : kind ? 'nora2' : this._noraKind;
     if (want !== this._noraKind) {
       this._noraDecoder.setEnabled(false);
       this._noraKind = want;
-      this._noraDecoder = want === 'mondrian' ? this._mondProxy : this._nora2Proxy;
+      this._noraDecoder = want === 'mondrian' ? this._mondProxy : want === 'pace' ? this._paceProxy : this._nora2Proxy;
     }
     this.decodeNORA = enabled;
     this._noraResetHz = enabled ? this._radeDialHz() : 0;
@@ -7902,7 +7906,7 @@ js8Pending() {
     this._noraReportSocket(enabled);
     this._noraStopPlayback();
     this._rebuildOutputChain();
-    console.log(this._noraKind === 'mondrian' ? '[MONDRIAN]' : '[NORA2]', enabled ? '\u25ba ENABLED' : '\u25a0 DISABLED');
+    console.log({mondrian: '[MONDRIAN]', pace: '[PACE]'}[this._noraKind] || '[NORA2]', enabled ? '\u25ba ENABLED' : '\u25a0 DISABLED');
   }
 
   /** Events: {type:'loading'} {type:'ready'} {type:'error', message}

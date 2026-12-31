@@ -513,7 +513,7 @@ Bei einer bearbeiteten Datei wählen Sie **[K]eep mine** (Ihre behalten), **[u]p
 ./update.sh --check               # nur Bericht — für cron (Exit 10 = Update wartet)
 ./update.sh --apply --yes         # fragt nie; jede bearbeitete Datei bleibt
 ./update.sh --from FILE|DIR       # aus einem heruntergeladenen .zip/.tar.gz oder Ordner, ohne Netz
-./update.sh --ref v6.5.0          # ein Tag, Branch oder Commit statt der aktuellen Version
+./update.sh --ref v6.6.0          # ein Tag, Branch oder Commit statt der aktuellen Version
 ```
 
 Eine alte Installation ohne `update.sh` holt es einmal:
@@ -564,7 +564,7 @@ In der Zeile **Fine Tuning** scannen **◀ ▶** abwärts oder aufwärts und hal
 | **FM** | Schmalband-FM: VHF-Relais und Sprache, 12,5-kHz-Kanäle über 30 MHz |
 | **WBFM** | UKW-Rundfunk |
 | **IQ** | das Rohsignal (12 kHz, oder 24/48 kHz, wo die Station es erlaubt), für Aufnahme oder andere Software, mit optionalen Demodulatoren |
-| **NORA**, **MOND**, **RADE2**, **RADE1U**, **RADE1L** | Digital Voice: NORA V2, Mondrian und FreeDV RADE (Kapitel 11) |
+| **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | Digital Voice: PACE V1, NORA V2, Mondrian und FreeDV RADE (Kapitel 11) |
 
 Die Bandbreite ändern Sie, indem Sie die Ränder des Durchlassbereichs im Wasserfall ziehen, oder im Fenster **IF Filters**. Die Wahl einer Digitalbetriebsart setzt Seitenband und Durchlassbereich zugleich.
 
@@ -604,7 +604,7 @@ Das analoge oder digitale Instrument zeigt S-Stufen und dBm, mit SNR und Rauschp
 ### Mehr auf der Seite
 
 - **Ihr Name oder Rufzeichen** — bis zu 10 Zeichen, neben **Open Additional Info**; den anderen Hörern, in Ihren Chatzeilen und auf Ihrer Wasserfallmarke gezeigt. Leer lassen, um anonym zu bleiben. Die IP-Adresse eines Hörers wird anderen nie gezeigt.
-- **Users** — wer hört, von wo, auf welcher Frequenz, in welcher Betriebsart und mit welchem Decoder; **Tune** bringt Sie auf das, was er hört. Auch Digital Voice (NORA, Mondrian, RADE) wird übernommen.
+- **Users** — wer hört, von wo, auf welcher Frequenz, in welcher Betriebsart und mit welchem Decoder; **Tune** bringt Sie auf das, was er hört. Auch Digital Voice (PACE, NORA, Mondrian, RADE) wird übernommen.
 - **Chat** — mit den anderen Hörern; **↪ Reply** antwortet auf eine Nachricht, und eine Frequenz in einer Nachricht ist ein Link, der dorthin abstimmt.
 - **Bookmarks** — Frequenzen mit Namen und einer im Wasserfall gezeigten Beschriftung speichern; als Datei exportieren und importieren, um sie zu teilen.
 - **EiBi** — durchsucht den weltweiten EiBi-Rundfunkplan nach Sender, Sprache, Zielgebiet, Band, Frequenz und Zeit; ein Klick auf eine Zeile stimmt ab, Digitalbetriebsarten starten ihren Decoder.
@@ -760,7 +760,7 @@ Vollständiges Kapitel: [Decoder](https://github.com/sv1btl/PhantomSDR-Plus/blob
 **RADE** ist die Digitalsprache von FreeDV: klare Sprache aus schwachen KW-Signalen in etwa 1,5 kHz. Beide Versionen werden auf dem Stationsserver von einem kleinen Helfer decodiert, den `install_rade.sh` installiert (der Installer bietet ihn an):
 
 - **RADE2** — RADE V2, die stabile Betriebsart von FreeDV 3.0 und später, immer USB. Es spielt bis etwa −6 dB SNR weiter.
-- **RADE1U** / **RADE1L** — RADE V1, in USB oder LSB. USB ist auf jedem Band der Standard, wie in FreeDV; RADE1L ist für eine Station, die noch in LSB sendet.
+- **RADE1** — RADE V1: der erste Druck in USB, wie in FreeDV auf jedem Band der Standard; der zweite in LSB, für eine Station, die noch dort sendet; der dritte schaltet es aus.
 
 Die Taste drücken und die Station auf ihrer USB-Frequenz abstimmen (auf 40 m 7.174 MHz). Das Feld zeigt, wann der Decoder synchron ist, und den Signal-Rausch-Abstand. Bei V2 erscheint ein Hinweis **Tune up / Tune down 62 Hz**, wenn die Frequenz um einen Träger daneben liegt. Jede andere Betriebsartentaste schaltet RADE aus. Die Liste **FreeDV Reporter** zeigt die Stationen, die gerade in der Luft sind; ein Klick auf eine stimmt dorthin ab und wählt die richtige RADE-Version von selbst. V1- und V2-Sprache kommen mit gleichem Pegel heraus. Das Feld zeigt auch die aus den Durchgängen gelesenen Rufzeichen (*Heard RUFZEICHEN · SNR · Zeit UTC*).
 
@@ -783,6 +783,12 @@ Vollständiges Kapitel: [RADE README — NORA V2](https://github.com/sv1btl/Phan
 **Mondrian**, vom selben Autor, ist die breitere Betriebsart: 2,3 kHz in USB (350–2650 Hz), mit besserem Klang, wenn Platz und ein gutes Signal da sind. Drücken Sie **MOND** neben **NORA** (oder wählen Sie **Mondrian** in der Decoder-Liste) und stimmen Sie auf die Frequenz der Station ab; der Decoder findet sie bis etwa 200 Hz daneben. Es wird in Ihrem Browser mit den Gewichten von Mondrian Lite decodiert (3,2 MB, einmal geladen) und teilt sich das Fenster von NORA, die Liste **NORA Map** und den Karteneintrag.
 
 Vollständiges Kapitel: [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/RADE_README.md#mondrian)
+
+### PACE V1
+
+**PACE V1**, vom selben Autor, ist die Betriebsart für schwache Signale: ein einziger Träger, nur 600 Hz breit, in USB (1200–1800 Hz), mit dem in den Tests des Autors bei −8 dB noch die meisten Wörter durchkommen. Drücken Sie **PACE**, die erste Taste neben der Überschrift Mode (oder wählen Sie **PACE v1** in der Decoder-Liste), und stimmen Sie genau auf die Frequenz der Station ab; der Decoder findet sie bis etwa 50 Hz daneben. Es wird in Ihrem Browser mit den Gewichten des Autors decodiert (6,9 MB, einmal geladen) und teilt sich das Fenster von NORA, die Liste **NORA Map** und den Karteneintrag (Betriebsart PACEV1).
+
+Vollständiges Kapitel: [RADE README — PACE V1](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/RADE_README.md#pace-v1)
 
 ### DRM
 

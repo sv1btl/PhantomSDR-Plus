@@ -35,6 +35,7 @@ That is the whole installation. The script installs the system packages through 
    - [FreeDV Reporter, receive only](#freedv-reporter-receive-only)
    - [NORA V2](#nora-v2)
    - [Mondrian](#mondrian)
+   - [PACE V1](#pace-v1)
 9. [Verification and Debugging](#verification-and-debugging)
 10. [Environment Variables](#environment-variables)
 11. [Troubleshooting](#troubleshooting)
@@ -119,7 +120,7 @@ RADE v1 is always transmitted over SSB. FreeDV works RADE on **USB on every band
 | Button | Version | Sideband | Filter |
 |---|---|---|---|
 | **RADE2** | RADE V2 | USB on every band | 1040–1930 Hz |
-| **RADE1L** / **RADE1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
+| **RADE1** (RADEU / RADEL) | RADE V1 | USB / LSB | 700–2200 Hz |
 
 V2 is decoded on the server by FreeDV's C port **rade_c** (`rade_rx_iq --v2` and its own `lpcnet_demo`), built in its own folder `~/rade_c`, so the V1 installation in `~/radae` is never touched. `./install_rade.sh` clones and builds it (step "rade_c (RADE V2)"); if that step fails it only warns, and RADE V1 is installed anyway. `rade_helper.py` uses rade_c from the next RADE2 connection — no restart is needed — and without it RADE2 tells the listener "RADE V2 is not installed on this station yet". A V2 decode costs about 1 % of one CPU core per listener (V1: about 70–80 %).
 
@@ -201,9 +202,9 @@ ss -tlnp | grep 9012
    - **RADE v1 — RADEL (LSB)** only for a station still transmitting on LSB
 5. Click **Decoder: ON**
 
-### The RADE1L / RADE1U buttons (one-touch)
+### The RADE1 button (one-touch)
 
-Steps 4 and 5 can be replaced by a single press. A pair of **RADE1L** / **RADE1U** buttons is available in three places:
+Steps 4 and 5 can be replaced by a single press. The **RADE1** button does it for both sidebands: the first press starts RADE V1 on USB (the button reads *RADE1 U*), the second switches it to LSB (*RADE1 L*), the third switches it off. It is available in three places:
 
 - next to the **Mode** heading on the main panel;
 - inside the **Modes** popup window;
@@ -211,7 +212,7 @@ Steps 4 and 5 can be replaced by a single press. A pair of **RADE1L** / **RADE1U
 
 Pressing one selects the decoder, switches the decoder ON, closes the popup you pressed it in, and scrolls the RADE panel into view. The button turns blue while RADE is running. **Press the same button again to switch RADE off** — the panel closes and mode and passband revert as described below. The buttons, the **Decoder Options** dropdown and the ON/OFF button all share the same state.
 
-A **RADE2** button sits before RADE1L and RADE1U in the same three places (and a RADE2 button on `/mobile`); it starts RADE V2 on USB — see [RADE V2 — RADE2](#rade-v2--rade2).
+A **RADE2** button sits before RADE1 in the same three places (and a RADE2 button on `/mobile`); it starts RADE V2 on USB — see [RADE V2 — RADE2](#rade-v2--rade2).
 
 Choosing another mode while RADE runs — a mode button (LSB, USB, AM, FM, CW …), the Modes pop-up or the **l**, **u**, **a**, **q** and **f** keys — switches RADE off, as pressing its button again would, and the receiver goes to the mode you chose. Another RADE button still switches between the RADE decoders, and mode changes the page makes by itself (the band plan while tuning, a link) leave RADE running.
 
@@ -219,7 +220,7 @@ Choosing another mode while RADE runs — a mode button (LSB, USB, AM, FM, CW �
 
 **📡 FreeDV Reporter** in the RADE panel opens a live list of the FreeDV stations on the band you are tuned to (from qso.freedv.org): callsign, locator, frequency, whether they are transmitting, their mode — **RADEV1** or **RADEV2** — and whom they last heard. A small **USB** or **LSB** after the frequency is the sideband the station's own FreeDV reports; only newer FreeDV versions with rig control send it.
 
-Click a station's frequency to tune to it. With RADE on, the decoder follows the station: a **RADEV2** station starts **RADE2**; a **RADEV1** station starts **RADE1L** or **RADE1U** on the sideband it reports or, when it reports none, on USB. A station that has not transmitted yet leaves RADE2 on if it is on.
+Click a station's frequency to tune to it. With RADE on, the decoder follows the station: a **RADEV2** station starts **RADE2**; a **RADEV1** station starts **RADE1** on the sideband it reports or, when it reports none, on USB. A station that has not transmitted yet leaves RADE2 on if it is on.
 
 ### Callsigns heard
 
@@ -266,7 +267,7 @@ When a row opens, `rade.log` says `[FreeDV Reporter] listed as SV1ABC, receive o
 
 **NORA V2** is a neural digital voice mode by Pieter Ibelings, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), MIT licence). It carries speech in less than 1 kHz on USB, about 1.1 to 1.9 kHz above the dial, and keeps decoding on weak signals. Unlike RADE it is decoded **in the listener's browser**: the page loads the author's decoder, built for the web, with its weights (about 7 MB, loaded once and then kept by the browser). The station needs nothing installed for it, and it decodes without the RADE sidecar.
 
-- **Starting it.** Press **NORA**, the first of the five buttons next to the **Mode** heading (before **MOND**, **RADE2**, **RADE1L** and **RADE1U**, also in the **Modes** popup window), or pick **Nora v2** in the **Decoder** list, after DRM. On `/mobile` it is the **NORA** chip. Pressing another of the five buttons switches straight to that decoder; any other mode switches NORA off.
+- **Starting it.** Press **NORA**, the second of the five buttons next to the **Mode** heading (after **PACE**, before **MOND**, **RADE2** and **RADE1**, also in the **Modes** popup window), or pick **Nora v2** in the **Decoder** list, after DRM. On `/mobile` it is the **NORA** chip. Pressing another of the five buttons switches straight to that decoder; any other mode switches NORA off.
 - **Tuning.** Tune the station's dial frequency (on 40 m, 7.177 MHz). The decoder finds a station up to about 150 Hz off.
 - **The panel** shows *Decoder OK* when the decoder is loaded and *Frame Sync* while it hears a NORA signal, with the SNR, the frequency offset and the callsigns heard (the last five, with locator, SNR and time UTC). Screen readers say when a signal is found or lost and read each callsign.
 - **Sound.** While NORA runs, the only sound is decoded speech: the receiver's own audio is muted, as with RADE. From antenna to ear NORA adds about 0.6 s.
@@ -289,10 +290,21 @@ As on FreeDV Reporter (see [FreeDV Reporter, receive only](#freedv-reporter-rece
 
 **Mondrian** is the wider neural digital voice mode by the same author, Pieter Ibelings, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), MIT licence): a 2.3 kHz signal on USB, 350 to 2650 Hz above the dial, which sounds better than NORA when there is room and a good signal. Like NORA V2 it is decoded **in the listener's browser**, with the author's **Mondrian Lite** weights (3.2 MB, loaded once and then kept by the browser). Lite receives the same signal as full Mondrian, from full and Lite stations alike, with a quarter of the computing, so it keeps up on ordinary computers and phones; the full 15 MB weights ran only about three times faster than real time on a fast PC. The station needs nothing installed for it.
 
-- **Starting it.** Press **MOND**, the second of the five buttons next to the **Mode** heading (after **NORA**, also in the **Modes** popup window), or pick **Mondrian** in the **Decoder** list, after Nora v2. On `/mobile` it is the **MOND** chip. The mode under the frequency reads **MOND** (USB, 150–2850 Hz).
+- **Starting it.** Press **MOND**, the third of the five buttons next to the **Mode** heading (after **PACE** and **NORA**, also in the **Modes** popup window), or pick **Mondrian** in the **Decoder** list, after Nora v2. On `/mobile` it is the **MOND** chip. The mode under the frequency reads **MOND** (USB, 150–2850 Hz).
 - **Tuning.** Tune the station's dial frequency; the decoder finds a station up to about 200 Hz off.
 - **The panel** is NORA's window, titled *Mondrian*, with the same lamps, SNR, offset and callsigns heard. Mondrian, NORA and RADE cannot decode each other: both ends must use the same mode.
 - **NORA Map and the map listing.** The **NORA Map** list shows the Mondrian stations as well, and a click on one starts Mondrian. With **NORA map (hamdv.rfcake.com), receive only** on, the station is also listed for the listeners who decode Mondrian, with the mode **MONDRIAN1**. Mondrian is never sent to FreeDV Reporter.
+
+---
+
+## PACE V1
+
+**PACE V1** is the newest neural digital voice mode by the same author, Pieter Ibelings, N4IP ([github.com/ibelinp/pace-vocoder](https://github.com/ibelinp/pace-vocoder), MIT licence), made for weak signals: one carrier only 600 Hz wide, 1200 to 1800 Hz above the dial on USB. On the author's tests most words still come through at −8 dB, where NORA V2 and RADE V2 lose many; on strong signals NORA V2 sounds a little better and has less delay. Like NORA V2 it is decoded **in the listener's browser**, with the author's weights (6.9 MB, loaded once and then kept by the browser). The station needs nothing installed for it.
+
+- **Starting it.** Press **PACE**, the first of the five buttons next to the **Mode** heading (before **NORA**, also in the **Modes** popup window), or pick **PACE v1** in the **Decoder** list, before Nora v2. On `/mobile` it is the **PACE** chip. The mode under the frequency reads **PACE** (USB, 1100–1900 Hz).
+- **Tuning.** Tune the station's dial frequency; the decoder finds a station up to about 50 Hz off, so tune more carefully than for NORA.
+- **The panel** is NORA's window, titled *PACE V1*, with the same lamps, SNR, offset and callsigns heard (PACE sends the callsign at both ends of an over and in pauses). The author measures about 0.84 s from mouth to ear. PACE, NORA, Mondrian and RADE cannot decode each other: both ends must use the same mode.
+- **NORA Map and the map listing.** The **NORA Map** list shows the PACE stations as well, and a click on one starts PACE. With **NORA map (hamdv.rfcake.com), receive only** on, the station is also listed for the listeners who decode PACE, with the mode **PACEV1**. PACE is never sent to FreeDV Reporter.
 
 ---
 

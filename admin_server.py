@@ -1837,7 +1837,7 @@ html[data-theme=light] #swu::backdrop{background:rgba(0,0,0,.3);}
     <div class="sidebar-logo">
       <div class="icon">📡</div>
       <div class="title">PHANTOM<span style="color:var(--amber)">SDR</span></div>
-      <div class="sub">ADMIN v6.5.0</div>
+      <div class="sub">ADMIN v6.6.0</div>
     </div>
     <div class="nav-section">
       <div class="nav-label">MAIN</div>
@@ -1987,7 +1987,7 @@ html[data-theme=light] #swu::backdrop{background:rgba(0,0,0,.3);}
                   <input type="checkbox" id="fdv-on" onchange="saveFdvReporter()" style="vertical-align:middle;"> FreeDV Reporter, receive only
                 </label>
                 <div id="fdv-status" role="status" aria-live="polite" style="color:var(--text3);font-size:.7rem;"></div>
-                <label style="cursor:pointer;display:inline-block;margin-top:.3rem;" title="List this station on the NORA map (hamdv.rfcake.com, by NORA V2's author) as a receive-only station, under siteCallsign and siteGridSquare: one row per frequency where listeners run the NORA V2 or Mondrian decoder (at most 4), with what they hear. The map is public and shows the callsign, locator, frequency and what is heard. Nothing about the listeners is reported. Separate from FreeDV Reporter: NORA and Mondrian are never sent there.">
+                <label style="cursor:pointer;display:inline-block;margin-top:.3rem;" title="List this station on the NORA map (hamdv.rfcake.com, by NORA V2's author) as a receive-only station, under siteCallsign and siteGridSquare: one row per frequency where listeners run the NORA V2, Mondrian or PACE V1 decoder (at most 4), with what they hear. The map is public and shows the callsign, locator, frequency and what is heard. Nothing about the listeners is reported. Separate from FreeDV Reporter: NORA, Mondrian and PACE are never sent there.">
                   <input type="checkbox" id="nora-on" onchange="saveNoraReporter()" style="vertical-align:middle;"> NORA map (hamdv.rfcake.com), receive only
                 </label>
                 <div id="nora-status" role="status" aria-live="polite" style="color:var(--text3);font-size:.7rem;"></div>
@@ -6602,7 +6602,7 @@ function _noraShow(d) {
     return;
   }
   var rows = (h.rows || []).filter(function (r) { return r.listed; });
-  if (!rows.length) { st.textContent = 'on as ' + d.callsign + ' ' + d.locator + ' - listed while listeners decode NORA V2 or Mondrian'; return; }
+  if (!rows.length) { st.textContent = 'on as ' + d.callsign + ' ' + d.locator + ' - listed while listeners decode NORA V2, Mondrian or PACE V1'; return; }
   st.textContent = 'listed as ' + d.callsign + ' on ' + rows.map(function (r) {
     return (r.freq / 1e6).toFixed(4) + ' MHz (' + r.listeners + (r.listeners === 1 ? ' listener' : ' listeners') + (r.synced ? ', in sync' : '') + ')';
   }).join(', ');

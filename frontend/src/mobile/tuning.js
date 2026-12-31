@@ -24,13 +24,14 @@ export const DEMOD_DEFAULTS = {
   RADEU:   { type: 'USB',  offsets: [-700, 2200] },  // RADE v1, 700–2200 Hz above carrier
   RADE2:   { type: 'USB',  offsets: [-1040, 1930] }, // RADE V2, USB on every band, 1040–1930 Hz (see App.svelte)
   NORA2:   { type: 'USB',  offsets: [-900, 2100] },  // NORA V2 (N4IP), 1111–1889 Hz ±150 Hz, decoded in the browser
-  MOND:    { type: 'USB',  offsets: [-150, 2850] }   // Mondrian (N4IP), 350–2650 Hz ±200 Hz, decoded in the browser
+  MOND:    { type: 'USB',  offsets: [-150, 2850] },  // Mondrian (N4IP), 350–2650 Hz ±200 Hz, decoded in the browser
+  PACE:    { type: 'USB',  offsets: [-1100, 1900] }  // PACE V1 (N4IP), 1200–1800 Hz ±50 Hz, decoded in the browser
 }
 
 /** Modes offered in the mobile mode picker, in display order.
  *  WBFM is deliberately absent. Its entry stays in DEMOD_DEFAULTS above so an
  *  older bookmark carrying it still tunes correctly instead of falling back. */
-export const MODES = ['USB', 'LSB', 'CW', 'CW-L', 'AM', 'SAM', 'QUAM', 'FM', 'NORA2', 'MOND', 'RADE2', 'RADEL', 'RADEU']
+export const MODES = ['USB', 'LSB', 'CW', 'CW-L', 'AM', 'SAM', 'QUAM', 'FM', 'PACE', 'NORA2', 'MOND', 'RADE2', 'RADEL', 'RADEU']
 
 /** Hz → FFT bin offset. Mirrors frequencyToFFTOffset in lib/backend.js. */
 export function frequencyToFFTOffset (frequency, settings) {

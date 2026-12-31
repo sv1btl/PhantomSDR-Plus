@@ -29,18 +29,28 @@
   };
   /** Called with the chosen mode string. */
   export let onSelect = () => {};
-  /** Called with "NORA2"/"RADE2"/"RADEL"/"RADEU" — one-touch digital voice decoder launch. */
+  /** Called with "PACE"/"NORA2"/"MOND"/"RADE2"/"RADE1" — one-touch digital voice decoder launch. */
   export let onRade = () => {};
-  /** The decoder currently running: "nora2", "rade2", "radel", "radeu", "ft8" … or "none". */
+  /** The decoder currently running: "pace", "nora2", "rade2", "radel", "radeu", "ft8" … or "none". */
   export let activeDecoder = "none";
   /** [label, decoder key, mode passed to onRade, hover text] */
+  // RADE1 is one button for RADE v1: USB, pressed again LSB, a third time off.
   const DV_BUTTONS = [
+    ["PACE", "pace", "PACE", "Start the PACE V1 decoder — USB, for weak signals (decoded in your browser)"],
     ["NORA", "nora2", "NORA2", "Start the NORA V2 decoder — USB (decoded in your browser)"],
     ["MOND", "mondrian", "MOND", "Start the Mondrian decoder — USB (decoded in your browser)"],
     ["RADE2", "rade2", "RADE2", "Start the RADE V2 decoder — USB"],
-    ["RADE1L", "radel", "RADEL", "Start the RADE v1 decoder — LSB"],
-    ["RADE1U", "radeu", "RADEU", "Start the RADE v1 decoder — USB"],
+    ["RADE1", "rade1", "RADE1", "RADE v1 decoder — click: USB, click again: LSB, a third click: off"],
   ];
+  const dvOn = (key, active) => key === "rade1" ? active === "radeu" || active === "radel" : active === key;
+  const dvLabel = (label, key, active) =>
+    key !== "rade1" ? label : active === "radel" ? "RADE1 L" : active === "radeu" ? "RADE1 U" : label;
+  // What a screen reader says for each button (the short visible labels read badly).
+  const DV_SPOKEN = { pace: "PACE V1", nora2: "NORA V2", mondrian: "Mondrian", rade2: "RADE V2" };
+  const dvSpoken = (key, active) => key !== "rade1" ? `${DV_SPOKEN[key]} decoder`
+    : active === "radel" ? "RADE V1 decoder, lower sideband. Press to switch off"
+    : active === "radeu" ? "RADE V1 decoder, upper sideband. Press for lower sideband"
+    : "RADE V1 decoder, upper sideband";
 </script>
 
                   <!-- Begin Modes Selection -->
@@ -50,20 +60,20 @@
                     <h3 class="text-white text-base font-semibold shrink-0">
                       Mode
                     </h3>
-                    <!-- One-touch digital voice decoders: NORA (V2, USB), MOND (Mondrian, USB), RADE2 (V2, USB),
-                         then RADE v1 LSB/USB — stretched to fill the line -->
+                    <!-- One-touch digital voice decoders: PACE (V1, USB), NORA (V2, USB), MOND (Mondrian, USB),
+                         RADE2 (V2, USB), then RADE1 (v1, USB then LSB) — stretched to fill the line -->
                     <div class="grid grid-cols-5 gap-1 flex-1 min-w-0">
                       {#each DV_BUTTONS as [label, key, mode, title]}
                         <button
-                          class="retro-button text-xs font-bold text-white h-7 px-1 min-w-0 whitespace-nowrap rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {activeDecoder ===
-                          key
+                          class="retro-button text-xs font-bold text-white h-7 px-1 min-w-0 whitespace-nowrap rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvOn(key, activeDecoder)
                             ? 'bg-blue-600 pressed scale-95'
                             : 'bg-gray-700 hover:bg-gray-600'}"
                           {title}
-                          aria-pressed={activeDecoder === key}
+                          aria-pressed={dvOn(key, activeDecoder)}
+                          aria-label={dvSpoken(key, activeDecoder)}
                           on:click={() => onRade(mode)}
                         >
-                          {label}
+                          {dvLabel(label, key, activeDecoder)}
                         </button>
                       {/each}
                     </div>

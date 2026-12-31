@@ -93,15 +93,15 @@ When the page loads, you'll see:
 │   Compressor Equalizer├────────────────────────────┤ Zoom In Out Max Min │
 │ Filters               │  Fine Tuning (kHz)         │ Waterfall Spectrum  │
 │   NR NB NS AN CTCSS   │  VFO A · Modes · Bands     │ Auto Adj. Height    │
-│ Mode NORA MOND RADE2  │           · IF Filters     │ [ profile ▾ ]       │
-│   RADE1L RADE1U       │  Wheel Tuning Steps        │ [ Bookmarks ]       │
+│ Mode PACE NORA MOND   │           · IF Filters     │ [ profile ▾ ]       │
+│   RADE2 RADE1         │  Wheel Tuning Steps        │ [ Bookmarks ]       │
 │   USB LSB CW AM QUAM  │  Decoders                  │                     │
 │   FM IQ               │   FT8 FT4 FT2 JS8 CW WSPR  │                     │
 │ Band selector         │   FAX SSTV NAVTEX RTTY ... │                     │
 └───────────────────────┴────────────────────────────┴─────────────────────┘
 ```
 
-The three panels below the waterfall scroll as one page; on a narrow window they stack instead of sitting side by side. **NORA**, **MOND**, **RADE2**, **RADE1L** and **RADE1U** sit on the *Mode* heading line itself, to its right.
+The three panels below the waterfall scroll as one page; on a narrow window they stack instead of sitting side by side. **PACE**, **NORA**, **MOND**, **RADE2** and **RADE1** sit on the *Mode* heading line itself, to its right.
 
 In a browser window 640 to 1379 px wide the whole desktop page is shown as on a wide screen, scaled down to fit (about 92 % at 1280 px, 73 % at 1024 px, 50 % at 700 px); only narrower windows stack the panels. The /mobile page is unchanged.
 
@@ -144,7 +144,7 @@ Select demodulation mode:
 - **QUAM**: C-QUAM AM stereo — the label turns green when a stereo pilot is detected
 - **IQ**: raw I/Q — 12 kHz of the band as it arrives, for recording or for another program (see the IQ section below)
 
-Next to the **Mode** heading sit the **NORA**, **MOND**, **RADE2**, **RADE1L** and **RADE1U** buttons, which start RADE digital voice in one press — see [Digital Decoders](#digital-decoders). **RADE2** starts RADE V2, always on USB; **RADE1L** and **RADE1U** start RADE v1. **RADE1U** is the usual one: FreeDV works RADE on USB on every band; **RADE1L** is for a station that still transmits on LSB. **NORA** starts NORA V2, a neural digital voice mode decoded in the browser — see [NORA V2](RADE_README.md#nora-v2). **MOND** starts Mondrian, the wider mode by the same author — see [Mondrian](RADE_README.md#mondrian).
+Next to the **Mode** heading sit the **PACE**, **NORA**, **MOND**, **RADE2** and **RADE1** buttons, which start RADE digital voice in one press — see [Digital Decoders](#digital-decoders). **RADE2** starts RADE V2, always on USB; **RADE1** starts RADE v1: the first press on USB, the usual one (FreeDV works RADE on USB on every band), the second on LSB, for a station that still transmits there, the third switches it off. **NORA** starts NORA V2, a neural digital voice mode decoded in the browser — see [NORA V2](RADE_README.md#nora-v2). **MOND** starts Mondrian, the wider mode by the same author — see [Mondrian](RADE_README.md#mondrian). **PACE** starts PACE V1, the same author's 600 Hz mode for weak signals — see [PACE V1](RADE_README.md#pace-v1).
 
 ### 5. Control Panel
 
@@ -651,7 +651,7 @@ PhantomSDR-Plus includes built-in decoders for digital modes. For a complete gui
 
 The quickest way in is the **Decoders** button row on the main panel, just below **Wheel Tuning Steps**: ten buttons — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — that each start their decoder, switch the master Decoder toggle ON and scroll the decoder's window into view in a single press. The button stays blue while the decoder runs; press it again to stop the decoder and close its window. The **Decoder Options** dropdown still works exactly as before and stays in sync with the buttons.
 
-**NORA**, **MOND**, **RADE2**, **RADE1L** and **RADE1U** (RADE digital voice) have their own buttons next to the **Mode** heading and inside the **Modes** and **Bands** popup windows, and work the same press-on / press-off way. **RADE2** starts RADE V2, always on USB; **RADE1L** and **RADE1U** start RADE v1. **RADE1U** is the usual one: FreeDV works RADE on USB on every band; **RADE1L** is for a station that still transmits on LSB. While RADE runs, its window shows the callsigns read from the overs: **Heard VK5KVA · 12 dB · 19:21 UTC**, the last five, newest first. **NORA** starts NORA V2, a neural digital voice mode decoded in the browser — see [NORA V2](RADE_README.md#nora-v2). **MOND** starts Mondrian, the wider mode by the same author — see [Mondrian](RADE_README.md#mondrian).
+**PACE**, **NORA**, **MOND**, **RADE2** and **RADE1** (RADE digital voice) have their own buttons next to the **Mode** heading and inside the **Modes** and **Bands** popup windows, and work the same press-on / press-off way. **RADE2** starts RADE V2, always on USB; **RADE1** starts RADE v1: the first press on USB, the usual one (FreeDV works RADE on USB on every band), the second on LSB, for a station that still transmits there, the third switches it off. While RADE runs, its window shows the callsigns read from the overs: **Heard VK5KVA · 12 dB · 19:21 UTC**, the last five, newest first. **NORA** starts NORA V2, a neural digital voice mode decoded in the browser — see [NORA V2](RADE_README.md#nora-v2). **MOND** starts Mondrian, the wider mode by the same author — see [Mondrian](RADE_README.md#mondrian). **PACE** starts PACE V1, the same author's 600 Hz mode for weak signals — see [PACE V1](RADE_README.md#pace-v1).
 
 ---
 

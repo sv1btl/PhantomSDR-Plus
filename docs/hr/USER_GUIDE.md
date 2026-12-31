@@ -93,15 +93,15 @@ Kada se stranica učita, vidjet ćete:
 │   Compressor Equalizer├────────────────────────────┤ Zoom In Out Max Min │
 │ Filters               │  Fine Tuning (kHz)         │ Waterfall Spectrum  │
 │   NR NB NS AN CTCSS   │  VFO A · Modes · Bands     │ Auto Adj. Height    │
-│ Mode NORA MOND RADE2  │           · IF Filters     │ [ profile ▾ ]       │
-│   RADE1L RADE1U       │  Wheel Tuning Steps        │ [ Bookmarks ]       │
+│ Mode PACE NORA MOND   │           · IF Filters     │ [ profile ▾ ]       │
+│   RADE2 RADE1         │  Wheel Tuning Steps        │ [ Bookmarks ]       │
 │   USB LSB CW AM QUAM  │  Decoders                  │                     │
 │   FM IQ               │   FT8 FT4 FT2 JS8 CW WSPR  │                     │
 │ Band selector         │   FAX SSTV NAVTEX RTTY ... │                     │
 └───────────────────────┴────────────────────────────┴─────────────────────┘
 ```
 
-Tri ploče ispod slapa pomiču se kao jedna stranica; u uskom se prozoru slažu jedna ispod druge umjesto jedna uz drugu. **NORA**, **MOND**, **RADE2**, **RADE1L** i **RADE1U** stoje na samom retku naslova *Mode*, njemu zdesna.
+Tri ploče ispod slapa pomiču se kao jedna stranica; u uskom se prozoru slažu jedna ispod druge umjesto jedna uz drugu. **PACE**, **NORA**, **MOND**, **RADE2** i **RADE1** stoje na samom retku naslova *Mode*, njemu zdesna.
 
 U prozoru preglednika širokom od 640 do 1379 px prikazuje se cijela desktop stranica kao na širokom zaslonu, samo smanjena da stane (oko 92 % pri 1280 px, 73 % pri 1024 px, 50 % pri 700 px); tek se u užim prozorima paneli slažu jedan ispod drugoga. Stranica /mobile ostaje ista.
 
@@ -144,7 +144,7 @@ Odaberite način demodulacije:
 - **QUAM**: C-QUAM AM stereo — natpis postaje zelen kada se otkrije stereo pilot
 - **IQ**: sirovi I/Q — 12 kHz pojasa kako stižu, za snimanje ili za drugi program (vidi odjeljak IQ niže)
 
-Uz naslov **Mode** nalaze se gumbi **NORA**, **MOND**, **RADE2**, **RADE1L** i **RADE1U**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE2** pokreće RADE V2, uvijek u USB-u; **RADE1L** i **RADE1U** pokreću RADE v1. **RADE1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE1L** je za postaju koja još odašilje na LSB-u. **NORA** pokreće NORA V2, neuronski digitalni glas koji se dekodira u pregledniku — pogledajte [NORA V2](RADE_README.md#nora-v2). **MOND** pokreće Mondrian, širi način rada istog autora — pogledajte [Mondrian](RADE_README.md#mondrian).
+Uz naslov **Mode** nalaze se gumbi **PACE**, **NORA**, **MOND**, **RADE2** i **RADE1**, koji jednim pritiskom pokreću RADE digitalni glas — pogledajte [Digitalni dekoderi](#digitalni-dekoderi). **RADE2** pokreće RADE V2, uvijek u USB-u; **RADE1** pokreće RADE v1: prvi pritisak na USB-u, uobičajeni izbor (FreeDV radi RADE na USB-u na svim pojasevima), drugi na LSB-u, za postaju koja još tako odašilje, a treći ga isključuje. **NORA** pokreće NORA V2, neuronski digitalni glas koji se dekodira u pregledniku — pogledajte [NORA V2](RADE_README.md#nora-v2). **MOND** pokreće Mondrian, širi način rada istog autora — pogledajte [Mondrian](RADE_README.md#mondrian). **PACE** pokreće PACE V1, istog autora način rada od 600 Hz za slabe signale — pogledajte [PACE V1](RADE_README.md#pace-v1).
 
 ### 5. Upravljačka ploča
 
@@ -651,7 +651,7 @@ PhantomSDR-Plus uključuje ugrađene dekodere za digitalne načine rada. Za potp
 
 Najbrži je put red gumba **Decoders** na glavnoj ploči, odmah ispod **Wheel Tuning Steps**: deset gumba — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — od kojih svaki jednim pritiskom pokreće svoj dekoder, uključuje glavni prekidač Decoder i dovodi prozor dekodera na zaslon. Gumb ostaje plav dok dekoder radi; pritisnite ga ponovno da zaustavite dekoder i zatvorite njegov prozor. Padajući izbornik **Decoder Options** radi točno kao i prije te ostaje usklađen s gumbima.
 
-**NORA**, **MOND**, **RADE2**, **RADE1L** i **RADE1U** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Mode** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE2** pokreće RADE V2, uvijek u USB-u; **RADE1L** i **RADE1U** pokreću RADE v1. **RADE1U** je uobičajeni izbor: FreeDV radi RADE na USB-u na svim pojasevima; **RADE1L** je za postaju koja još odašilje na LSB-u. Dok RADE radi, njegov prozor prikazuje pozivne znakove pročitane iz javljanja: **Heard VK5KVA · 12 dB · 19:21 UTC**, zadnjih pet, najnoviji prvi. **NORA** pokreće NORA V2, neuronski digitalni glas koji se dekodira u pregledniku — pogledajte [NORA V2](RADE_README.md#nora-v2). **MOND** pokreće Mondrian, širi način rada istog autora — pogledajte [Mondrian](RADE_README.md#mondrian).
+**PACE**, **NORA**, **MOND**, **RADE2** i **RADE1** (RADE digitalni glas) imaju vlastite gumbe uz naslov **Mode** te u skočnim prozorima **Modes** i **Bands**, i rade na isti način: pritisak za pokretanje, ponovni pritisak za zaustavljanje. **RADE2** pokreće RADE V2, uvijek u USB-u; **RADE1** pokreće RADE v1: prvi pritisak na USB-u, uobičajeni izbor (FreeDV radi RADE na USB-u na svim pojasevima), drugi na LSB-u, za postaju koja još tako odašilje, a treći ga isključuje. Dok RADE radi, njegov prozor prikazuje pozivne znakove pročitane iz javljanja: **Heard VK5KVA · 12 dB · 19:21 UTC**, zadnjih pet, najnoviji prvi. **NORA** pokreće NORA V2, neuronski digitalni glas koji se dekodira u pregledniku — pogledajte [NORA V2](RADE_README.md#nora-v2). **MOND** pokreće Mondrian, širi način rada istog autora — pogledajte [Mondrian](RADE_README.md#mondrian). **PACE** pokreće PACE V1, istog autora način rada od 600 Hz za slabe signale — pogledajte [PACE V1](RADE_README.md#pace-v1).
 
 ---
 

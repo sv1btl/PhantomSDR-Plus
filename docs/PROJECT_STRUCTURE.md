@@ -196,8 +196,8 @@ The web-based user interface built with Svelte and Vite.
 - Top-level component
 - Layout structure
 - Component orchestration
-- **Decoders button row** — one button per decoder, on the main panel directly under the Modes; press to start the decoder and open its window, press again to stop. It replaced the former Bandwidth row. NORA/MOND/RADE2/RADE1L/RADE1U live in `lib/ModesSelector.svelte` instead, beside the Modes and inside the Modes and Bands pop-ups.
-- **Version line** — "PhantomSDR+ | v6.5.0 original from github.com/sv1btl/PhantomSDR-Plus", with the address as a link; the same line is on the /mobile page. The version number and the address live in `lib/version.js`; the line is an author attribution covered by `ADDITIONAL_TERMS.md`.
+- **Decoders button row** — one button per decoder, on the main panel directly under the Modes; press to start the decoder and open its window, press again to stop. It replaced the former Bandwidth row. PACE/NORA/MOND/RADE2/RADE1 live in `lib/ModesSelector.svelte` instead, beside the Modes and inside the Modes and Bands pop-ups.
+- **Version line** — "PhantomSDR+ | v6.6.0 original from github.com/sv1btl/PhantomSDR-Plus", with the address as a link; the same line is on the /mobile page. The version number and the address live in `lib/version.js`; the line is an author attribution covered by `ADDITIONAL_TERMS.md`.
 - **Scaled desktop page** — in windows 640–1379 px wide `lib/uiZoom.js` zooms the whole desktop layout to fit instead of falling back to the narrow layout; `frontend/postcss-desk-scaled.cjs` keeps the `md:`/`lg:` Tailwind rules of the wide layout in force there, and pointer positions are divided by the zoom ratio
 
 #### 2. Waterfall Display (`waterfall.js` + `lib/`)

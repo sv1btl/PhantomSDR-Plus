@@ -93,15 +93,15 @@ Al cargarse la página verá:
 │   Compressor Equalizer├────────────────────────────┤ Zoom In Out Max Min │
 │ Filters               │  Fine Tuning (kHz)         │ Waterfall Spectrum  │
 │   NR NB NS AN CTCSS   │  VFO A · Modes · Bands     │ Auto Adj. Height    │
-│ Mode NORA MOND RADE2  │           · IF Filters     │ [ profile ▾ ]       │
-│   RADE1L RADE1U       │  Wheel Tuning Steps        │ [ Bookmarks ]       │
+│ Mode PACE NORA MOND   │           · IF Filters     │ [ profile ▾ ]       │
+│   RADE2 RADE1         │  Wheel Tuning Steps        │ [ Bookmarks ]       │
 │   USB LSB CW AM QUAM  │  Decoders                  │                     │
 │   FM IQ               │   FT8 FT4 FT2 JS8 CW WSPR  │                     │
 │ Band selector         │   FAX SSTV NAVTEX RTTY ... │                     │
 └───────────────────────┴────────────────────────────┴─────────────────────┘
 ```
 
-Los tres paneles bajo la cascada se desplazan como una sola página; en una ventana estrecha se apilan en lugar de ponerse uno al lado del otro. **NORA**, **MOND**, **RADE2**, **RADE1L** y **RADE1U** están en la propia línea del encabezado *Mode*, a su derecha.
+Los tres paneles bajo la cascada se desplazan como una sola página; en una ventana estrecha se apilan en lugar de ponerse uno al lado del otro. **PACE**, **NORA**, **MOND**, **RADE2** y **RADE1** están en la propia línea del encabezado *Mode*, a su derecha.
 
 En una ventana del navegador de 640 a 1379 px de ancho se muestra la página de escritorio completa como en una pantalla ancha, reducida para que quepa (alrededor del 92 % a 1280 px, 73 % a 1024 px, 50 % a 700 px); solo en ventanas más estrechas se apilan los paneles. La página /mobile no cambia.
 
@@ -144,7 +144,7 @@ Seleccione el modo de demodulación:
 - **QUAM**: AM estéreo C-QUAM — la etiqueta se pone verde cuando se detecta un piloto estéreo
 - **IQ**: I/Q en bruto — 12 kHz de la banda tal como llegan, para grabar o para otro programa (vea la sección IQ más abajo)
 
-Junto al encabezado **Mode** están los botones **NORA**, **MOND**, **RADE2**, **RADE1L** y **RADE1U**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE2** inicia RADE V2, siempre en USB; **RADE1L** y **RADE1U** inician RADE v1. **RADE1U** es la opción habitual: FreeDV trabaja RADE en USB en todas las bandas; **RADE1L** es para una estación que aún transmite en LSB. **NORA** inicia NORA V2, una voz digital neuronal que se decodifica en el navegador — consulte [NORA V2](RADE_README.md#nora-v2). **MOND** inicia Mondrian, el modo más ancho del mismo autor — consulte [Mondrian](RADE_README.md#mondrian).
+Junto al encabezado **Mode** están los botones **PACE**, **NORA**, **MOND**, **RADE2** y **RADE1**, que inician la voz digital RADE con una sola pulsación — consulte [Decodificadores digitales](#decodificadores-digitales). **RADE2** inicia RADE V2, siempre en USB; **RADE1** inicia RADE v1: la primera pulsación en USB, la opción habitual (FreeDV trabaja RADE en USB en todas las bandas), la segunda en LSB, para una estación que aún transmite así, y la tercera lo apaga. **NORA** inicia NORA V2, una voz digital neuronal que se decodifica en el navegador — consulte [NORA V2](RADE_README.md#nora-v2). **MOND** inicia Mondrian, el modo más ancho del mismo autor — consulte [Mondrian](RADE_README.md#mondrian). **PACE** inicia PACE V1, el modo de 600 Hz del mismo autor para señales débiles — consulte [PACE V1](RADE_README.md#pace-v1).
 
 ### 5. Panel de control
 
@@ -651,7 +651,7 @@ PhantomSDR-Plus incluye decodificadores integrados para modos digitales. Para un
 
 La vía más rápida es la fila de botones **Decoders** del panel principal, justo debajo de **Wheel Tuning Steps**: diez botones — **FT8, FT4, FT2, JS8, CW, WSPR, FAX, SSTV, NAVTX, FLDIGI** — que, con una sola pulsación, activan su decodificador, ponen en ON el interruptor principal Decoder y desplazan la ventana del decodificador hasta hacerla visible. El botón permanece azul mientras el decodificador funciona; púlselo de nuevo para detenerlo y cerrar su ventana. El desplegable **Decoder Options** sigue funcionando igual que antes y se mantiene sincronizado con los botones.
 
-**NORA**, **MOND**, **RADE2**, **RADE1L** y **RADE1U** (voz digital RADE) tienen sus propios botones junto al encabezado **Mode** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE2** inicia RADE V2, siempre en USB; **RADE1L** y **RADE1U** inician RADE v1. **RADE1U** es la opción habitual: FreeDV trabaja RADE en USB en todas las bandas; **RADE1L** es para una estación que aún transmite en LSB. Mientras RADE funciona, su ventana muestra los indicativos leídos de las pasadas: **Heard VK5KVA · 12 dB · 19:21 UTC**, los cinco últimos, el más reciente primero. **NORA** inicia NORA V2, una voz digital neuronal que se decodifica en el navegador — consulte [NORA V2](RADE_README.md#nora-v2). **MOND** inicia Mondrian, el modo más ancho del mismo autor — consulte [Mondrian](RADE_README.md#mondrian).
+**PACE**, **NORA**, **MOND**, **RADE2** y **RADE1** (voz digital RADE) tienen sus propios botones junto al encabezado **Mode** y dentro de las ventanas emergentes **Modes** y **Bands**, y funcionan del mismo modo: pulsar para iniciar, volver a pulsar para detener. **RADE2** inicia RADE V2, siempre en USB; **RADE1** inicia RADE v1: la primera pulsación en USB, la opción habitual (FreeDV trabaja RADE en USB en todas las bandas), la segunda en LSB, para una estación que aún transmite así, y la tercera lo apaga. Mientras RADE funciona, su ventana muestra los indicativos leídos de las pasadas: **Heard VK5KVA · 12 dB · 19:21 UTC**, los cinco últimos, el más reciente primero. **NORA** inicia NORA V2, una voz digital neuronal que se decodifica en el navegador — consulte [NORA V2](RADE_README.md#nora-v2). **MOND** inicia Mondrian, el modo más ancho del mismo autor — consulte [Mondrian](RADE_README.md#mondrian). **PACE** inicia PACE V1, el modo de 600 Hz del mismo autor para señales débiles — consulte [PACE V1](RADE_README.md#pace-v1).
 
 ---
 

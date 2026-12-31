@@ -1,28 +1,30 @@
 """
-nora_reporter.py — the NORA map (hamdv.rfcake.com) for NORA V2 and Mondrian
-============================================================================
+nora_reporter.py — the NORA map (hamdv.rfcake.com) for NORA V2, Mondrian, PACE V1
+===================================================================================
 
 hamdv.rfcake.com is the live map of digital voice stations run by NORA V2's
 author (Pieter Ibelings, N4IP). Like fdv_reporter.py does for FreeDV Reporter,
 this lists the station there as *receive only* under its own callsign and
 locator, with one row per frequency where listeners run the NORA V2 decoder
 (at most MAX_ROWS rows), saying what they hear: NORAV2 (or MONDRIAN1 for the
-author's wider Mondrian), the SNR and, once decoded, the callsign.
+author's wider Mondrian, PACEV1 for his 600 Hz PACE V1), the SNR and, once
+decoded, the callsign.
 
-NORA V2 and Mondrian are decoded in each listener's browser
-(frontend/src/nora2.worker.js, mondrian.worker.js), not here. The page tells rade_helper.py what its decoder hears over a small
+NORA V2, Mondrian and PACE V1 are decoded in each listener's browser
+(frontend/src/nora2.worker.js, mondrian.worker.js, pace.worker.js), not here. The page tells rade_helper.py what its decoder hears over a small
 "nora" connection, and rade_helper.py calls the same hooks as for RADE. Since
 a browser could claim anything, a listener is reported only while the
 station's own listener list (/users of the receivers) shows a listener with
-the same decoder ("NORA V2" or "Mondrian") within SAME_FREQ_HZ of that
+the same decoder ("NORA V2", "Mondrian" or "PACE V1") within SAME_FREQ_HZ of that
 frequency.
 
 The author's rules (docs/reporting.md of github.com/ibelinp/nora-vocoder):
   - off until the operator turns it on, and turning on FreeDV Reporter is not
     consent for this map: admin_config.json "nora_reporter" (default off);
   - report only while NORA is on (rows exist only while listeners decode);
-  - mode NORAV2 / MONDRIAN1 (Mondrian Lite sends MONDRIAN1 too), never
-    reported to FreeDV Reporter, never one as the other;
+  - mode NORAV2 / MONDRIAN1 (Mondrian Lite sends MONDRIAN1 too) / PACEV1
+    (docs/reporting.md of github.com/ibelinp/pace-vocoder), never reported
+    to FreeDV Reporter, never one as another;
   - the station appears with its first tx_report: one with transmitting
     false is sent when a row is listed;
   - rx_report while in sync, about once a second, callsign "" until decoded;
@@ -58,9 +60,9 @@ class NoraReporter(Reporter):
                                       "/tmp/phantomsdr_nora_reporter.json"))
     USERS_EVERY_S = 5.0
 
-    # Session "version": 2 = NORA V2, 3 = Mondrian.
-    MODES = {2: "NORAV2", 3: "MONDRIAN1"}
-    DECODERS = {2: "NORA V2", 3: "MONDRIAN"}
+    # Session "version": 2 = NORA V2, 3 = Mondrian, 4 = PACE V1.
+    MODES = {2: "NORAV2", 3: "MONDRIAN1", 4: "PACEV1"}
+    DECODERS = {2: "NORA V2", 3: "MONDRIAN", 4: "PACE V1"}
 
     def __init__(self) -> None:
         super().__init__()
@@ -91,8 +93,11 @@ class NoraReporter(Reporter):
     def register_nora(self, sid: str, freq, mode: str = "nora2") -> None:
         self.register(sid, 2, "USB", freq)
         s = self.sessions.get(sid)
-        if s and str(mode).lower() == "mondrian":
+        m = str(mode).lower()
+        if s and m == "mondrian":
             s.version = 3
+        elif s and m == "pace":
+            s.version = 4
 
     def status(self, sid: str, sync: bool, snr, call: str = "") -> None:
         s = self.sessions.get(sid)

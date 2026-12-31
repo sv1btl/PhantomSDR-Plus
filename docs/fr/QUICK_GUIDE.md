@@ -513,7 +513,7 @@ Pour un fichier que vous avez modifié, vous choisissez **[K]eep mine** (garder 
 ./update.sh --check               # rapport seul, pour cron (sortie 10 = mise à jour en attente)
 ./update.sh --apply --yes         # ne demande jamais ; chaque fichier modifié est gardé
 ./update.sh --from FILE|DIR       # depuis un .zip/.tar.gz ou un dossier téléchargé, sans réseau
-./update.sh --ref v6.5.0          # une étiquette, branche ou commit au lieu de la version actuelle
+./update.sh --ref v6.6.0          # une étiquette, branche ou commit au lieu de la version actuelle
 ```
 
 Une ancienne installation sans `update.sh` le récupère une fois :
@@ -564,7 +564,7 @@ Sur la ligne **Fine Tuning**, **◀ ▶** balaient vers le bas ou vers le haut e
 | **FM** | FM étroite : relais et phonie VHF, canaux de 12,5 kHz au-dessus de 30 MHz |
 | **WBFM** | radiodiffusion FM large bande |
 | **IQ** | le signal brut (12 kHz, ou 24/48 kHz si la station le permet), pour l'enregistrement ou un autre logiciel, avec démodulateurs optionnels |
-| **NORA**, **MOND**, **RADE2**, **RADE1U**, **RADE1L** | voix numérique : NORA V2, Mondrian et FreeDV RADE (chapitre 11) |
+| **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | voix numérique : PACE V1, NORA V2, Mondrian et FreeDV RADE (chapitre 11) |
 
 Changez la largeur de bande en faisant glisser les bords de la bande passante sur la cascade, ou dans la fenêtre **IF Filters**. Choisir un mode numérique fixe à la fois la bande latérale et la bande passante.
 
@@ -604,7 +604,7 @@ L'instrument analogique ou numérique affiche les unités S et les dBm, avec le 
 ### Encore sur la page
 
 - **Votre nom ou indicatif** : jusqu'à 10 caractères, à côté de **Open Additional Info** ; montré aux autres auditeurs, sur vos lignes de chat et sur votre étiquette dans la cascade. Laissez-le vide pour rester anonyme. L'adresse IP d'un auditeur n'est jamais montrée aux autres.
-- **Users** : qui écoute, d'où, sur quelle fréquence, dans quel mode et avec quel décodeur ; **Tune** vous met sur ce qu'il entend. La voix numérique (NORA, Mondrian, RADE) est suivie aussi.
+- **Users** : qui écoute, d'où, sur quelle fréquence, dans quel mode et avec quel décodeur ; **Tune** vous met sur ce qu'il entend. La voix numérique (PACE, NORA, Mondrian, RADE) est suivie aussi.
 - **Chat** : avec les autres auditeurs ; **↪ Reply** répond à un message, et une fréquence dans un message est un lien qui s'y accorde.
 - **Bookmarks** : enregistrez des fréquences avec un nom et une étiquette affichée sur la cascade ; exportez-les et importez-les en fichier pour les partager.
 - **EiBi** : cherche dans la grille mondiale de radiodiffusion EiBi par station, langue, zone visée, bande, fréquence et heure ; un clic sur une ligne l'accorde, et les modes numériques démarrent leur décodeur.
@@ -760,7 +760,7 @@ Chapitre complet : [Décodeurs](https://github.com/sv1btl/PhantomSDR-Plus/blob/m
 **RADE** est la voix numérique de FreeDV : une parole claire tirée de signaux HF faibles, dans environ 1,5 kHz. Les deux versions sont décodées sur le serveur de la station par un petit assistant qu'installe `install_rade.sh` (l'installateur le propose) :
 
 - **RADE2** : RADE V2, le mode stable de FreeDV 3.0 et suivants, toujours en USB. Il continue de jouer jusqu'à environ −6 dB de SNR.
-- **RADE1U** / **RADE1L** : RADE V1, en USB ou LSB. L'USB est le défaut sur toutes les bandes, comme dans FreeDV ; RADE1L sert pour une station qui émet encore en LSB.
+- **RADE1** : RADE V1 ; la première pression en USB, le défaut sur toutes les bandes, comme dans FreeDV ; la deuxième en LSB, pour une station qui émet encore ainsi ; la troisième l'arrête.
 
 Appuyez sur le bouton et accordez la station sur sa fréquence USB (sur 40 m, 7.174 MHz). Le panneau montre quand le décodeur est synchronisé et le rapport signal sur bruit. Avec V2, une indication **Tune up / Tune down 62 Hz** apparaît quand la fréquence est décalée d'une porteuse. Tout autre bouton de mode coupe RADE. La liste **FreeDV Reporter** montre les stations à l'antenne en ce moment ; un clic sur l'une s'y accorde et choisit tout seul la bonne version de RADE. La parole V1 et V2 sort au même niveau. Le panneau affiche aussi les indicatifs lus dans les passages (*Heard INDICATIF · SNR · heure UTC*).
 
@@ -783,6 +783,12 @@ Chapitre complet : [RADE README — NORA V2](https://github.com/sv1btl/PhantomSD
 **Mondrian**, du même auteur, est le mode le plus large : 2,3 kHz en USB (350–2650 Hz), avec un meilleur son quand il y a de la place et un bon signal. Appuyez sur **MOND** à côté de **NORA** (ou choisissez **Mondrian** dans la liste Decoder) et accordez-vous sur la fréquence de la station ; le décodeur la trouve jusqu'à environ 200 Hz d'écart. Il est décodé dans votre navigateur avec les poids de Mondrian Lite (3,2 Mo, chargés une fois) et partage la fenêtre de NORA, la liste **NORA Map** et l'inscription sur la carte.
 
 Chapitre complet : [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RADE_README.md#mondrian)
+
+### PACE V1
+
+**PACE V1**, du même auteur, est le mode pour les signaux faibles : une seule porteuse de 600 Hz seulement en USB (1200–1800 Hz), avec laquelle, dans les essais de l'auteur, la plupart des mots passent encore à −8 dB. Appuyez sur **PACE**, le premier bouton à côté du titre Mode (ou choisissez **PACE v1** dans la liste Decoder), et accordez-vous soigneusement sur la fréquence de la station ; le décodeur la trouve jusqu'à environ 50 Hz d'écart. Il est décodé dans votre navigateur avec les poids de l'auteur (6,9 Mo, chargés une fois) et partage la fenêtre de NORA, la liste **NORA Map** et l'inscription sur la carte (mode PACEV1).
+
+Chapitre complet : [RADE README — PACE V1](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RADE_README.md#pace-v1)
 
 ### DRM
 

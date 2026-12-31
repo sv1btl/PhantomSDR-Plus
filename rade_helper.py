@@ -57,8 +57,8 @@ except Exception as _exc:  # pragma: no cover
     FDV = None
     print("[RADE] FreeDV Reporter unavailable: %s" % _exc, file=sys.stderr)
 
-# The NORA map (hamdv.rfcake.com), receive only (nora_reporter.py): NORA V2 and
-# Mondrian are decoded in the listener's browser, which tells this helper what it hears
+# The NORA map (hamdv.rfcake.com), receive only (nora_reporter.py): NORA V2,
+# Mondrian and PACE V1 are decoded in the listener's browser, which tells this helper what it hears
 # over a {"type": "nora"} connection. Off unless the sysop turns it on.
 try:
     from nora_reporter import REPORTER as NORA
@@ -71,7 +71,7 @@ _NORA_CALL_RE = _re.compile(r"^(?:[A-Z0-9]{1,4}/)?[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,3
 
 
 async def handle_nora(websocket, addr, cfg):
-    """A page running NORA V2 or Mondrian: no decoder here, only what its decoder hears,
+    """A page running NORA V2, Mondrian or PACE V1: no decoder here, only what its decoder hears,
     for the NORA map. Bad or too many messages are dropped, and nothing is
     reported unless the listener list shows that listener on NORA V2."""
     if NORA is None:
@@ -439,9 +439,9 @@ async def handle_client(websocket):
             version   = 2 if str(cfg.get("version", 1)) == "2" else 1
             dial_hz   = cfg.get("freq")
             if cfg.get("type") == "nora":
-                print("[RADE] %s %s listener (map reporting only)" % (addr, "Mondrian" if str(cfg.get("mode")).lower() == "mondrian" else "NORA V2"), file=sys.stderr)
+                print("[RADE] %s %s listener (map reporting only)" % (addr, {"mondrian": "Mondrian", "pace": "PACE V1"}.get(str(cfg.get("mode")).lower(), "NORA V2")), file=sys.stderr)
                 await handle_nora(websocket, addr, cfg)
-                print("[RADE] %s NORA V2 / Mondrian listener left" % addr, file=sys.stderr)
+                print("[RADE] %s NORA V2 / Mondrian / PACE V1 listener left" % addr, file=sys.stderr)
                 return
             print("[RADE] %s  sps=%d sideband=%s version=V%d" % (addr, input_sps, sideband, version), file=sys.stderr)
     except asyncio.TimeoutError:

@@ -35,6 +35,7 @@ Esa es toda la instalación. El script instala los paquetes del sistema con el g
    - [FreeDV Reporter, solo recepción](#freedv-reporter-solo-recepción)
    - [NORA V2](#nora-v2)
    - [Mondrian](#mondrian)
+   - [PACE V1](#pace-v1)
 9. [Verificación y depuración](#verificación-y-depuración)
 10. [Variables de entorno](#variables-de-entorno)
 11. [Resolución de problemas](#resolución-de-problemas)
@@ -119,7 +120,7 @@ RADE v1 siempre se transmite por BLU. FreeDV trabaja RADE **en USB en todas las 
 | Botón | Versión | Banda lateral | Filtro |
 |---|---|---|---|
 | **RADE2** | RADE V2 | USB en todas las bandas | 1040–1930 Hz |
-| **RADE1L** / **RADE1U** (RADEL / RADEU) | RADE V1 | LSB / USB | 700–2200 Hz |
+| **RADE1** (RADEU / RADEL) | RADE V1 | USB / LSB | 700–2200 Hz |
 
 V2 se decodifica en el servidor con el port en C de FreeDV, **rade_c** (`rade_rx_iq --v2` y su propio `lpcnet_demo`), compilado en su propia carpeta `~/rade_c`, de modo que la instalación de V1 en `~/radae` nunca se toca. `./install_rade.sh` lo descarga y lo compila (paso «rade_c (RADE V2)»); si ese paso falla, solo avisa, y RADE V1 se instala igualmente. `rade_helper.py` usa rade_c desde la siguiente conexión RADE2 —no hace falta reiniciar— y sin él RADE2 indica al oyente «RADE V2 is not installed on this station yet». Una decodificación V2 cuesta alrededor del 1 % de un núcleo de CPU por oyente (V1: alrededor del 70–80 %).
 
@@ -201,9 +202,9 @@ ss -tlnp | grep 9012
    - **RADE v1 — RADEL (LSB)** solo para una estación que aún transmite en LSB
 5. Haga clic en **Decoder: ON**
 
-### Los botones RADE1L / RADE1U (una pulsación)
+### El botón RADE1 (una pulsación)
 
-Los pasos 4 y 5 pueden sustituirse por una sola pulsación. Hay un par de botones **RADE1L** / **RADE1U** en tres lugares:
+Los pasos 4 y 5 pueden sustituirse por una sola pulsación. El botón **RADE1** lo hace para ambas bandas laterales: la primera pulsación inicia RADE V1 en USB (el botón muestra *RADE1 U*), la segunda lo pasa a LSB (*RADE1 L*), la tercera lo apaga. Está en tres lugares:
 
 - junto al encabezado **Mode** del panel principal;
 - dentro de la ventana emergente **Modes**;
@@ -211,7 +212,7 @@ Los pasos 4 y 5 pueden sustituirse por una sola pulsación. Hay un par de botone
 
 Al pulsar uno de ellos se selecciona el decodificador, se pone el decodificador en ON, se cierra la ventana emergente desde la que se pulsó y el panel de RADE se desplaza hasta quedar visible. El botón se pone azul mientras RADE funciona. **Pulse el mismo botón otra vez para detener RADE**: el panel se cierra y el modo y el paso de banda vuelven a su valor tal como se describe más abajo. Los botones, el desplegable **Decoder Options** y el botón ON/OFF comparten el mismo estado.
 
-Un botón **RADE2** está antes de RADE1L y RADE1U en los mismos tres lugares (y un botón RADE2 en `/mobile`); inicia RADE V2 en USB — consulte [RADE V2 — RADE2](#rade-v2--rade2).
+Un botón **RADE2** está antes de RADE1 en los mismos tres lugares (y un botón RADE2 en `/mobile`); inicia RADE V2 en USB — consulte [RADE V2 — RADE2](#rade-v2--rade2).
 
 Si elige otro modo mientras RADE funciona — un botón de modo (LSB, USB, AM, FM, CW …), la ventana Modes o las teclas **l**, **u**, **a**, **q** y **f** — RADE se apaga, como si volviera a pulsar su botón, y el receptor pasa al modo elegido. Otro botón RADE sigue cambiando entre los decodificadores RADE, y los cambios de modo que la página hace por sí sola (el plan de banda al sintonizar, un enlace) dejan RADE funcionando.
 
@@ -219,7 +220,7 @@ Si elige otro modo mientras RADE funciona — un botón de modo (LSB, USB, AM, F
 
 **📡 FreeDV Reporter** en el panel RADE abre una lista en directo de las estaciones FreeDV de la banda en la que está sintonizado (desde qso.freedv.org): indicativo, locator, frecuencia, si transmiten, su modo — **RADEV1** o **RADEV2** — y a quién escucharon por última vez. Un pequeño **USB** o **LSB** tras la frecuencia es la banda lateral que informa el propio FreeDV de la estación; solo lo envían las versiones recientes de FreeDV con control del equipo.
 
-Haga clic en la frecuencia de una estación para sintonizarla. Con RADE activo, el decodificador sigue a la estación: una estación **RADEV2** inicia **RADE2**; una estación **RADEV1** inicia **RADE1L** o **RADE1U** en la banda lateral que informa o, si no informa ninguna, en USB. Una estación que aún no ha transmitido deja RADE2 activo si lo está.
+Haga clic en la frecuencia de una estación para sintonizarla. Con RADE activo, el decodificador sigue a la estación: una estación **RADEV2** inicia **RADE2**; una estación **RADEV1** inicia **RADE1** en la banda lateral que informa o, si no informa ninguna, en USB. Una estación que aún no ha transmitido deja RADE2 activo si lo está.
 
 ### Indicativos oídos
 
@@ -266,7 +267,7 @@ Cuando se abre una fila, `rade.log` dice `[FreeDV Reporter] listed as SV1ABC, re
 
 **NORA V2** es una voz digital neuronal de Pieter Ibelings, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), licencia MIT). Transporta la voz en menos de 1 kHz en USB, entre unos 1,1 y 1,9 kHz por encima del dial, y sigue decodificando con señales débiles. A diferencia de RADE se decodifica **en el navegador del oyente**: la página carga el decodificador del autor, compilado para la web, con sus pesos (unos 7 MB, se cargan una vez y luego el navegador los guarda). La estación no necesita instalar nada para ella, y decodifica sin el sidecar de RADE.
 
-- **Iniciarla.** Pulse **NORA**, el primero de los cinco botones junto al encabezado **Mode** (antes de **MOND**, **RADE2**, **RADE1L** y **RADE1U**, también en la ventana emergente **Modes**), o elija **Nora v2** en la lista **Decoder**, después de DRM. En `/mobile` es el chip **NORA**. Otro de los cinco botones cambia directamente a ese decodificador; cualquier otro modo apaga NORA.
+- **Iniciarla.** Pulse **NORA**, el segundo de los cinco botones junto al encabezado **Mode** (después de **PACE**, antes de **MOND**, **RADE2** y **RADE1**, también en la ventana emergente **Modes**), o elija **Nora v2** en la lista **Decoder**, después de DRM. En `/mobile` es el chip **NORA**. Otro de los cinco botones cambia directamente a ese decodificador; cualquier otro modo apaga NORA.
 - **Sintonía.** Sintonice la frecuencia de la estación (en 40 m, 7,177 MHz). El decodificador encuentra una estación hasta unos 150 Hz desviada.
 - **El panel** muestra *Decoder OK* cuando el decodificador está cargado y *Frame Sync* mientras oye una señal NORA, con la relación señal/ruido, el desvío de frecuencia y los indicativos oídos (los cinco últimos, con locator, SNR y hora UTC). Los lectores de pantalla dicen cuándo se encuentra o se pierde una señal y leen cada indicativo.
 - **Sonido.** Mientras NORA funciona, el único sonido es la voz decodificada: el audio propio del receptor se silencia, como con RADE. De la antena al oído NORA añade unos 0,6 s.
@@ -289,10 +290,21 @@ Como en FreeDV Reporter (consulte [FreeDV Reporter, solo recepción](#freedv-rep
 
 **Mondrian** es el modo de voz digital neuronal más ancho del mismo autor, Pieter Ibelings, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), licencia MIT): una señal de 2,3 kHz en USB, entre 350 y 2650 Hz por encima del dial, que suena mejor que NORA cuando hay espacio y buena señal. Como NORA V2 se decodifica **en el navegador del oyente**, con los pesos **Mondrian Lite** del autor (3,2 MB, se cargan una vez y luego el navegador los guarda). Lite recibe la misma señal que Mondrian completo, de estaciones completas y Lite por igual, con una cuarta parte del cálculo, así que va al día en ordenadores y teléfonos corrientes; los pesos completos de 15 MB solo iban unas tres veces más rápido que el tiempo real en un PC rápido. La estación no necesita instalar nada para él.
 
-- **Iniciarlo.** Pulse **MOND**, el segundo de los cinco botones junto al encabezado **Mode** (después de **NORA**, también en la ventana emergente **Modes**), o elija **Mondrian** en la lista **Decoder**, después de Nora v2. En `/mobile` es el chip **MOND**. El modo bajo la frecuencia dice **MOND** (USB, 150–2850 Hz).
+- **Iniciarlo.** Pulse **MOND**, el tercero de los cinco botones junto al encabezado **Mode** (después de **PACE** y **NORA**, también en la ventana emergente **Modes**), o elija **Mondrian** en la lista **Decoder**, después de Nora v2. En `/mobile` es el chip **MOND**. El modo bajo la frecuencia dice **MOND** (USB, 150–2850 Hz).
 - **Sintonía.** Sintonice la frecuencia de la estación; el decodificador encuentra una estación hasta unos 200 Hz desviada.
 - **El panel** es la ventana de NORA, con el título *Mondrian*, con los mismos indicadores, SNR, desvío e indicativos oídos. Mondrian, NORA y RADE no se decodifican entre sí: ambos extremos deben usar el mismo modo.
 - **NORA Map y aparición en el mapa.** La lista **NORA Map** muestra también las estaciones Mondrian, y un clic en una inicia Mondrian. Con **NORA map (hamdv.rfcake.com), receive only** activado, la estación aparece también para los oyentes que decodifican Mondrian, con el modo **MONDRIAN1**. Mondrian nunca se envía a FreeDV Reporter.
+
+---
+
+## PACE V1
+
+**PACE V1** es el modo de voz digital neuronal más nuevo del mismo autor, Pieter Ibelings, N4IP ([github.com/ibelinp/pace-vocoder](https://github.com/ibelinp/pace-vocoder), licencia MIT), hecho para señales débiles: una sola portadora de solo 600 Hz de ancho, de 1200 a 1800 Hz por encima del dial en USB. En las pruebas del autor pasan la mayoría de las palabras a −8 dB, donde NORA V2 y RADE V2 pierden muchas; con señales fuertes NORA V2 suena algo mejor y tiene menos retardo. Como NORA V2, se decodifica **en el navegador del oyente**, con los pesos del autor (6,9 MB, se cargan una vez y luego los guarda el navegador). La estación no necesita instalar nada para ello.
+
+- **Iniciarlo.** Pulse **PACE**, el primero de los cinco botones junto al encabezado **Mode** (antes de **NORA**, también en la ventana emergente **Modes**), o elija **PACE v1** en la lista **Decoder**, antes de Nora v2. En `/mobile` es el chip **PACE**. El modo bajo la frecuencia indica **PACE** (USB, 1100–1900 Hz).
+- **Sintonía.** Sintonice la frecuencia de dial de la estación; el decodificador encuentra una estación hasta unos 50 Hz desviada, así que sintonice con más cuidado que para NORA.
+- **El panel** es la ventana de NORA, con el título *PACE V1*, con las mismas luces, SNR, desviación e indicativos oídos (PACE envía el indicativo al principio y al final de cada pasada y en las pausas). El autor mide unos 0,84 s de la boca al oído. PACE, NORA, Mondrian y RADE no se decodifican entre sí: ambos extremos deben usar el mismo modo.
+- **NORA Map y la aparición en el mapa.** La lista **NORA Map** muestra también las estaciones PACE, y un clic en una inicia PACE. Con **NORA map (hamdv.rfcake.com), receive only** activado, la estación también aparece para los oyentes que decodifican PACE, con el modo **PACEV1**. PACE nunca se envía a FreeDV Reporter.
 
 ---
 

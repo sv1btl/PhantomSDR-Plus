@@ -512,7 +512,7 @@ For a file you edited, you choose **[K]eep mine**, **[u]pstream** (the new one; 
 ./update.sh --check               # report only — for cron (exit 10 = update waiting)
 ./update.sh --apply --yes         # never asks; every file you edited is kept
 ./update.sh --from FILE|DIR       # from a downloaded .zip/.tar.gz or folder, no network
-./update.sh --ref v6.5.0          # a tag, branch or commit instead of the current version
+./update.sh --ref v6.6.0          # a tag, branch or commit instead of the current version
 ```
 
 An old installation without `update.sh` fetches it once:
@@ -563,7 +563,7 @@ On the **Fine Tuning** row, **◀ ▶** scan down or up and stop on the first ch
 | **FM** | narrow FM: VHF repeaters and voice, 12.5 kHz channels above 30 MHz |
 | **WBFM** | wideband FM broadcasting |
 | **IQ** | the raw signal (12 kHz, or 24/48 kHz where the station allows), for recording or other software, with optional demodulators |
-| **NORA**, **MOND**, **RADE2**, **RADE1U**, **RADE1L** | digital voice: NORA V2, Mondrian and FreeDV RADE (chapter 11) |
+| **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | digital voice: PACE V1, NORA V2, Mondrian and FreeDV RADE (chapter 11) |
 
 Change the bandwidth by dragging the edges of the passband on the waterfall, or in the **IF Filters** window. Picking a digital mode sets both the sideband and the passband.
 
@@ -603,7 +603,7 @@ The analog or digital meter shows S-units and dBm, with the SNR and the noise fl
 ### More on the page
 
 - **Your name or callsign** — up to 10 characters, beside **Open Additional Info**; shown to the other listeners, on your chat lines and on your waterfall label. Leave it empty to stay anonymous. No listener's IP address is ever shown to the others.
-- **Users** — who is listening, from where, on which frequency, mode and decoder; **Tune** puts you on what they hear. Digital voice (NORA, Mondrian, RADE) is followed too.
+- **Users** — who is listening, from where, on which frequency, mode and decoder; **Tune** puts you on what they hear. Digital voice (PACE, NORA, Mondrian, RADE) is followed too.
 - **Chat** — with the other listeners; **↪ Reply** answers a message, and a frequency in a message is a link that tunes there.
 - **Bookmarks** — save frequencies with a name and a label shown on the waterfall; export and import them as a file to share.
 - **EiBi** — searches the worldwide EiBi broadcast schedule by station, language, target, band, frequency and time; a click on a row tunes it, and digital modes start their decoder.
@@ -759,7 +759,7 @@ Full chapter: [Decoders](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/doc
 **RADE** is FreeDV's digital voice: clear speech from weak HF signals in about 1.5 kHz. Both versions are decoded on the station's server by a small helper that `install_rade.sh` installs (the installer offers it):
 
 - **RADE2** — RADE V2, the stable mode of FreeDV 3.0 and later, always USB. It keeps playing down to about −6 dB SNR.
-- **RADE1U** / **RADE1L** — RADE V1, on USB or LSB. USB is the default on every band, as in FreeDV; RADE1L is for a station that still transmits on LSB.
+- **RADE1** — RADE V1: the first press on USB, the default on every band as in FreeDV; the second on LSB, for a station that still transmits there; the third switches it off.
 
 Press the button and tune the station on its USB frequency (on 40 m, 7.174 MHz). The panel shows when the decoder is in sync and the signal-to-noise ratio. With V2, a **Tune up / Tune down 62 Hz** hint appears when the frequency is one carrier off. Any other mode button switches RADE off. The **FreeDV Reporter** list shows the stations on the air now; a click on one tunes there and picks the right RADE version by itself. V1 and V2 speech come out at the same level. The panel also shows the callsigns read from the overs (*Heard CALL · SNR · time UTC*).
 
@@ -782,6 +782,12 @@ Full chapter: [RADE README — NORA V2](https://github.com/sv1btl/PhantomSDR-Plu
 **Mondrian**, by the same author, is the wider mode: 2.3 kHz on USB (350–2650 Hz), with better sound when there is room and a good signal. Press **MOND** next to **NORA** (or pick **Mondrian** in the Decoder list) and tune the station's frequency; the decoder finds it up to about 200 Hz off. It is decoded in your browser with the Mondrian Lite weights (3.2 MB, loaded once), and shares NORA's window, the **NORA Map** list and the map listing.
 
 Full chapter: [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/RADE_README.md#mondrian)
+
+### PACE V1
+
+**PACE V1**, by the same author, is the mode for weak signals: one carrier only 600 Hz wide on USB (1200–1800 Hz), with which most words still come through at −8 dB on the author's tests. Press **PACE**, the first button next to the Mode heading (or pick **PACE v1** in the Decoder list), and tune the station's frequency carefully: the decoder finds it up to about 50 Hz off. It is decoded in your browser with the author's weights (6.9 MB, loaded once), and shares NORA's window, the **NORA Map** list and the map listing (mode PACEV1).
+
+Full chapter: [RADE README — PACE V1](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/RADE_README.md#pace-v1)
 
 ### DRM
 

@@ -120,11 +120,12 @@
   }
   let radeVersion = 1   // 2 while the RADE2 chip (RADE V2, USB) runs
 
-  // ── NORA V2 and Mondrian (N4IP) — decoded in this browser (nora2.worker.js,
-  // mondrian.worker.js); noraKind says which of the two runs ──────────────
+  // ── NORA V2, Mondrian and PACE V1 (N4IP) — decoded in this browser
+  // (nora2.worker.js, mondrian.worker.js, pace.worker.js); noraKind says which
+  // one runs ────────────────────────────────────────────────────────────────
   let noraEnabled = false
   let noraKind = 'nora2'
-  $: noraName = noraKind === 'mondrian' ? 'Mondrian' : 'NORA V2'
+  $: noraName = noraKind === 'mondrian' ? 'Mondrian' : noraKind === 'pace' ? 'PACE V1' : 'NORA V2'
   let noraReady = false
   let noraError = ''
   let noraSynced = false
@@ -159,7 +160,22 @@
     try { audio.setNORACallback(null) } catch (e) {}
   }
   // Chip labels where the mode name is not what the button should say.
-  const MODE_LABELS = { NORA2: 'NORA' }   // MOND is the Mondrian chip
+  const MODE_LABELS = { NORA2: 'NORA' }   // MOND is the Mondrian chip, PACE PACE V1
+  // RADE v1 has one chip, as on the desktop page: USB first, tapped again LSB,
+  // and again USB. RADEL and RADEU stay modes of their own (links, Follow).
+  const CHIP_MODES = MODES.filter((x) => x !== 'CW-L' && x !== 'RADEL')
+  const chipOn = (m, cur) => m === 'RADEU' ? cur === 'RADEU' || cur === 'RADEL' : cur === m
+  const chipLabel = (m, cur) => m === 'RADEU' ? (cur === 'RADEL' ? 'RADE1 L' : cur === 'RADEU' ? 'RADE1 U' : 'RADE1') : (MODE_LABELS[m] || m)
+  const chipTap = (m) => {
+    const next = m === 'RADEU' && mode === 'RADEU' ? 'RADEL' : m
+    setMode(next)
+    // The RADE1 chip changes its own label, so say which sideband it is now.
+    if (m === 'RADEU') announce(modeSpoken(next))
+  }
+  // What a screen reader says for a mode chip (short labels such as MOND read badly).
+  const chipSpoken = (m, cur) => m !== 'RADEU' ? (['PACE', 'NORA2', 'MOND', 'RADE2'].includes(m) ? modeSpoken(m) : undefined)
+    : cur === 'RADEU' ? 'RADE V1, upper sideband. Tap for lower sideband'
+    : cur === 'RADEL' ? 'RADE V1, lower sideband' : 'RADE V1, upper sideband'
   let radeError = ''    // the helper's own refusal (e.g. V2 not installed)
 
   // ── Receive diversity ────────────────────────────────────────────────────
@@ -780,7 +796,7 @@
     if (!m) return
     // RADE owns the receiver while it runs, the way a decoder does on the
     // desktop: moving the dial must not drop it back to a listening mode.
-    if (isRadeMode(mode) || mode === 'NORA2' || mode === 'MOND') return
+    if (isRadeMode(mode) || mode === 'NORA2' || mode === 'MOND' || mode === 'PACE') return
     mode = m
   }
 
@@ -832,11 +848,11 @@
     voiceDecodersFor(wasRade, m)
   }
 
-  // Start or stop the RADE / NORA V2 / Mondrian decoders for mode m.
+  // Start or stop the RADE / NORA V2 / Mondrian / PACE V1 decoders for mode m.
   function voiceDecodersFor (wasRade, m) {
     if (wasRade) stopRade()
     if (isRadeMode(m)) startRade(m === 'RADEL' ? 'LSB' : 'USB', m === 'RADE2' ? 2 : 1)
-    const noraWanted = m === 'NORA2' ? 'nora2' : m === 'MOND' ? 'mondrian' : ''
+    const noraWanted = m === 'NORA2' ? 'nora2' : m === 'MOND' ? 'mondrian' : m === 'PACE' ? 'pace' : ''
     if (noraEnabled && noraWanted !== noraKind) stopNora()
     if (noraWanted && !noraEnabled) startNora(noraWanted)
   }
@@ -1215,12 +1231,13 @@
   }
 
   // The mode that hears what that listener hears: their digital voice decoder
-  // (reported as "NORA V2", "Mondrian", "RADE V2", "RADE") is a mode of its
+  // (reported as "NORA V2", "Mondrian", "PACE V1", "RADE V2", "RADE") is a mode of its
   // own here; otherwise their server mode.
   function followMode (u) {
     const dec = String(u.decoder || '').toUpperCase()
     if (dec === 'NORA V2') return 'NORA2'
     if (dec === 'MONDRIAN') return 'MOND'
+    if (dec === 'PACE V1') return 'PACE'
     if (dec === 'RADE V2') return 'RADE2'
     if (dec === 'RADE') return String(u.mode || '').toLowerCase() === 'lsb' ? 'RADEL' : 'RADEU'
     return normaliseServerMode(u.mode)
@@ -1236,8 +1253,8 @@
   }
 
   function modeSpoken (m) {
-    return m === 'NORA2' ? 'NORA V2' : m === 'MOND' ? 'Mondrian' : m === 'RADE2' ? 'RADE V2'
-      : m === 'RADEL' ? 'RADE lower sideband' : m === 'RADEU' ? 'RADE upper sideband' : m
+    return m === 'NORA2' ? 'NORA V2' : m === 'MOND' ? 'Mondrian' : m === 'PACE' ? 'PACE V1' : m === 'RADE2' ? 'RADE V2'
+      : m === 'RADEL' ? 'RADE V1 lower sideband' : m === 'RADEU' ? 'RADE V1 upper sideband' : m
   }
 
   function followLabel (u) {
@@ -1721,9 +1738,13 @@
         </div>
 
         <div class="grid-row modes">
-          <!-- No CW-L chip (user's choice); CW-L still works from links and markers. -->
-          {#each MODES.filter((x) => x !== 'CW-L') as m}
-            <button class="chip" class:active={mode === m} aria-pressed={mode === m} on:click={() => setMode(m)}>{MODE_LABELS[m] || m}</button>
+          <!-- No CW-L chip (user's choice); CW-L still works from links and markers.
+               One RADE1 chip for RADE v1 USB and LSB. -->
+          {#each CHIP_MODES as m}
+            <button class="chip" class:active={chipOn(m, mode)} aria-pressed={chipOn(m, mode)}
+              title={m === 'RADEU' ? 'RADE v1: tap for USB, tap again for LSB' : undefined}
+              aria-label={chipSpoken(m, mode)}
+              on:click={() => chipTap(m)}>{chipLabel(m, mode)}</button>
           {/each}
         </div>
 

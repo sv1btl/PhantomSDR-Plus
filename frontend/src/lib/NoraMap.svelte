@@ -12,7 +12,7 @@
   export let dialHz = 0;
   export let onTune = null;
 
-  const ONFREQ_HZ = 150;   // NORA V2 finds a signal up to 150 Hz off tune (Mondrian 200)
+  const ONFREQ_HZ = 150;   // NORA V2 finds a signal up to 150 Hz off tune (Mondrian 200, PACE 50)
   const POLL_MS = 10000;
 
   let stations = [];
@@ -40,15 +40,16 @@
   onMount(() => { load(); timer = setInterval(load, POLL_MS); });
   onDestroy(() => clearInterval(timer));
 
-  // NORA and Mondrian are the modes this page decodes; the rest (RADE, …)
+  // NORA, Mondrian and PACE are the modes this page decodes; the rest (RADE, …)
   // come with "RADE too".
-  const OWN = /^(NORA|MONDRIAN)/;
+  const OWN = /^(NORA|MONDRIAN|PACE)/;
   function isNora(s) { return OWN.test(s.mode || "") || OWN.test((s.rx && s.rx.mode) || ""); }
   function modeName(m) {
     m = String(m || "");
     if (m === "NORAV2") return "NORA V2";
     if (m === "NORAV1" || m === "NORA") return "NORA V1";
     if (/^MONDRIAN/.test(m)) return "Mondrian";
+    if (m === "PACEV1") return "PACE V1";
     if (/^ESCHER/.test(m)) return "Escher";
     if (m === "RADEV2") return "RADE V2";
     if (m === "RADEV1") return "RADE V1";
@@ -113,7 +114,7 @@
     <label class="nm-rade" title="Also list the RADE stations the map shows">
       <input type="checkbox" bind:checked={showRade} /> RADE too
     </label>
-    <span class="nm-count">{count} station{count === 1 ? "" : "s"}{ok ? ` · NORA and Mondrian on the map: ${noraTotal}` : ""}</span>
+    <span class="nm-count">{count} station{count === 1 ? "" : "s"}{ok ? ` · NORA, Mondrian and PACE on the map: ${noraTotal}` : ""}</span>
   </div>
 
   <div class="nm-scroll">
@@ -136,7 +137,7 @@
         {#each shown as s (s.call + "|" + s.freq + "|" + s.ver)}
           <tr class:tx={s.tx} class:me={isThisRx(s)}>
             <td class="call">{s.call}{#if isThisRx(s)}<span class="me-tag"
-                  title="This receiver, listed on the NORA map while listeners run the NORA V2 or Mondrian decoder"
+                  title="This receiver, listed on the NORA map while listeners run the NORA V2, Mondrian or PACE V1 decoder"
                   ><span aria-hidden="true">this receiver</span><span style={SR}>, this receiver</span></span>{/if}</td>
             <td class="mono">{dash(s.grid)}</td>
             <td class="mono">
@@ -166,7 +167,7 @@
                 ? `The NORA map list is not available (${note}).`
                 : ok === null
                   ? "Loading the NORA map…"
-                  : `No ${showRade ? "NORA, Mondrian or RADE" : "NORA or Mondrian"} stations${dialBand ? " on " + dialBand : ""} right now.`}</td>
+                  : `No ${showRade ? "NORA, Mondrian, PACE or RADE" : "NORA, Mondrian or PACE"} stations${dialBand ? " on " + dialBand : ""} right now.`}</td>
           </tr>
         {/each}
       </tbody>

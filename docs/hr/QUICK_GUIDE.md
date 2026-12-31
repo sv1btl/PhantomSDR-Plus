@@ -513,7 +513,7 @@ Za datoteku koju ste uređivali birate **[K]eep mine** (zadrži svoju), **[u]pst
 ./update.sh --check               # samo izvještaj, za cron (izlaz 10 = čeka ažuriranje)
 ./update.sh --apply --yes         # nikad ne pita; svaka uređena datoteka se zadržava
 ./update.sh --from FILE|DIR       # iz preuzetog .zip/.tar.gz ili mape, bez mreže
-./update.sh --ref v6.5.0          # oznaka, grana ili commit umjesto trenutne inačice
+./update.sh --ref v6.6.0          # oznaka, grana ili commit umjesto trenutne inačice
 ```
 
 Stara instalacija bez `update.sh` preuzima ga jednom:
@@ -564,7 +564,7 @@ U retku **Fine Tuning**, **◀ ▶** pretražuju prema dolje ili gore i zaustavl
 | **FM** | uski FM: VHF repetitori i glas, kanali od 12,5 kHz iznad 30 MHz |
 | **WBFM** | širokopojasno FM emitiranje |
 | **IQ** | sirovi signal (12 kHz, ili 24/48 kHz gdje stanica to dopušta), za snimanje ili drugi softver, s neobaveznim demodulatorima |
-| **NORA**, **MOND**, **RADE2**, **RADE1U**, **RADE1L** | digitalni glas: NORA V2, Mondrian i FreeDV RADE (poglavlje 11) |
+| **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | digitalni glas: PACE V1, NORA V2, Mondrian i FreeDV RADE (poglavlje 11) |
 
 Širinu pojasa mijenjate povlačenjem rubova propusnog pojasa na vodopadu, ili u prozoru **IF Filters**. Izbor digitalne vrste rada postavlja odjednom i bočni pojas i propusni pojas.
 
@@ -604,7 +604,7 @@ Analogni ili digitalni instrument prikazuje S-jedinice i dBm, sa SNR-om i razino
 ### Još na stranici
 
 - **Vaše ime ili pozivni znak**: do 10 znakova, pokraj **Open Additional Info**; prikazuje se ostalim slušateljima, u vašim recima razgovora i na vašoj oznaci na vodopadu. Ostavite prazno da ostanete anonimni. IP adresa slušatelja nikad se ne prikazuje drugima.
-- **Users**: tko sluša, odakle, na kojoj frekvenciji, vrsti rada i dekoderu; **Tune** vas stavlja na ono što ta osoba čuje. Prati se i digitalni glas (NORA, Mondrian, RADE).
+- **Users**: tko sluša, odakle, na kojoj frekvenciji, vrsti rada i dekoderu; **Tune** vas stavlja na ono što ta osoba čuje. Prati se i digitalni glas (PACE, NORA, Mondrian, RADE).
 - **Chat**: s ostalim slušateljima; **↪ Reply** odgovara na poruku, a frekvencija u poruci je poveznica koja ugađa ondje.
 - **Bookmarks**: spremite frekvencije s imenom i oznakom koja se vidi na vodopadu; izvezite ih i uvezite kao datoteku da ih podijelite.
 - **EiBi**: pretražuje svjetski raspored emitiranja EiBi po postaji, jeziku, ciljnom području, području, frekvenciji i vremenu; klik na redak ugađa ga, a digitalne vrste rada pokreću svoj dekoder.
@@ -760,7 +760,7 @@ Potpuno poglavlje: [Dekoderi](https://github.com/sv1btl/PhantomSDR-Plus/blob/mai
 **RADE** je digitalni glas FreeDV-a: jasan govor iz slabih HF signala u oko 1,5 kHz. Obje inačice dekodira na poslužitelju stanice mali pomoćnik koji instalira `install_rade.sh` (instalacijski program ga nudi):
 
 - **RADE2**: RADE V2, stabilna vrsta rada FreeDV-a 3.0 i novijih, uvijek USB. Nastavlja svirati do oko −6 dB SNR-a.
-- **RADE1U** / **RADE1L**: RADE V1, u USB ili LSB. USB je zadan na svim područjima, kao u FreeDV-u; RADE1L je za stanicu koja još emitira u LSB.
+- **RADE1**: RADE V1; prvi pritisak u USB, zadano na svim područjima, kao u FreeDV-u; drugi u LSB, za stanicu koja još tako emitira; treći ga isključuje.
 
 Pritisnite gumb i ugodite stanicu na njezinu USB frekvenciju (na 40 m, 7.174 MHz). Ploča prikazuje kad je dekoder sinkroniziran i omjer signala i šuma. Kod V2 pojavljuje se uputa **Tune up / Tune down 62 Hz** kad je frekvencija pomaknuta za jedan nosilac. Svaki drugi gumb vrste rada isključuje RADE. Popis **FreeDV Reporter** prikazuje stanice koje su sada u eteru; klik na jednu ugađa ondje i sam bira pravu inačicu RADE-a. Govor V1 i V2 izlazi na istoj razini. Ploča prikazuje i pozivne znakove pročitane iz javljanja (*Heard ZNAK · SNR · vrijeme UTC*).
 
@@ -783,6 +783,12 @@ Potpuno poglavlje: [RADE README — NORA V2](https://github.com/sv1btl/PhantomSD
 **Mondrian**, istog autora, je širi način rada: 2,3 kHz na USB-u (350–2650 Hz), s boljim zvukom kad ima mjesta i dobar signal. Pritisnite **MOND** uz **NORA** (ili odaberite **Mondrian** u popisu Decoder) i ugodite frekvenciju postaje; dekoder je pronalazi do oko 200 Hz pomaka. Dekodira se u vašem pregledniku s težinama Mondrian Lite (3,2 MB, učitavaju se jednom) i dijeli prozor NORA-e, popis **NORA Map** i prikaz na karti.
 
 Potpuno poglavlje: [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md#mondrian)
+
+### PACE V1
+
+**PACE V1**, istog autora, način je rada za slabe signale: jedan nosilac širok samo 600 Hz na USB-u (1200–1800 Hz), s kojim u autorovim testovima većina riječi još prolazi na −8 dB. Pritisnite **PACE**, prvi gumb uz naslov Mode (ili odaberite **PACE v1** u popisu Decoder), i pažljivo ugodite frekvenciju postaje; dekoder je pronalazi do oko 50 Hz pomaka. Dekodira se u vašem pregledniku s autorovim težinama (6,9 MB, učitavaju se jednom) i dijeli prozor NORA-e, popis **NORA Map** i prikaz na karti (način rada PACEV1).
+
+Potpuno poglavlje: [RADE README — PACE V1](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md#pace-v1)
 
 ### DRM
 

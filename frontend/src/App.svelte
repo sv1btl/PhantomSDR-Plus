@@ -351,7 +351,7 @@
   // This receiver's modes in TCI's names. CW-L has no TCI name of its own.
   const CAT_TCI_MODES = {
     USB: "usb", LSB: "lsb", CW: "cw", "CW-L": "cw", AM: "am", QUAM: "am",
-    FM: "nfm", WBFM: "wfm", RADEU: "usb", RADE2: "usb", NORA2: "usb", MOND: "usb", RADEL: "lsb", DRM: "am",
+    FM: "nfm", WBFM: "wfm", RADEU: "usb", RADE2: "usb", NORA2: "usb", MOND: "usb", PACE: "usb", RADEL: "lsb", DRM: "am",
   };
 
   // CAT sync over TCI, Phantom -> rig: the receiver's mode. Every mode change
@@ -2026,7 +2026,7 @@
       const m = String(demodulation || "").toUpperCase();
       const a = Math.abs(fl - fm), b = Math.abs(fr - fm);
       if (m.startsWith("CW")) { const p = cwEnabled ? cwPitchHz : CW_PITCH_HZ; spectroPassband = [p - (fr - fl) / 2, p + (fr - fl) / 2]; }
-      else if (m === "USB" || m === "RADEU" || m === "RADE2" || m === "NORA2" || m === "MOND") spectroPassband = [fl - fm, fr - fm];
+      else if (m === "USB" || m === "RADEU" || m === "RADE2" || m === "NORA2" || m === "MOND" || m === "PACE") spectroPassband = [fl - fm, fr - fm];
       else if (m === "LSB" || m === "RADEL") spectroPassband = [fm - fr, fm - fl];
       else spectroPassband = [0, Math.max(a, b)];
     }
@@ -2776,7 +2776,8 @@
     let mode = demodulation === "AM" && samEnabled ? "SAM" : demodulation;
     if (mode === "SAM" && samLocked) mode += ", locked";
     if (mode === "QUAM" && cquamPilotDetected) mode += ", stereo pilot";
-    if (mode === "NORA2" || mode === "MOND") mode = noraName + (noraSynced ? ", signal found" : "");
+    if (mode === "NORA2" || mode === "MOND" || mode === "PACE") mode = noraName + (noraSynced ? ", signal found" : "");
+    else if (/^RADE/.test(mode)) mode = `${DV_SPOKEN[mode.toLowerCase()] || mode} decoder`;
     return { frequency, mode, bandwidth, dbm: smeterDbmFlat, snr };
   }
 
@@ -4043,15 +4044,20 @@
   // The station lists itself on the NORA map (hamdv.rfcake.com) while NORA
   // runs, receive only, when the sysop has turned it on: its callsign, or "".
   let noraReportedAs = "";
-  // NORA V2 and Mondrian (both by N4IP, both decoded in this browser) share
-  // this state, the panel and the map: noraKind says which one runs.
+  // NORA V2, Mondrian and PACE V1 (all by N4IP, all decoded in this browser)
+  // share this state, the panel and the map: noraKind says which one runs.
   let noraKind = "nora2";
-  $: noraMode = noraKind === "mondrian" ? "MOND" : "NORA2";
-  $: noraName = noraKind === "mondrian" ? "Mondrian" : "NORA V2";
+  const NORA_KINDS = {
+    nora2: { mode: "NORA2", name: "NORA V2", short: "NORA" },
+    mondrian: { mode: "MOND", name: "Mondrian", short: "Mondrian" },
+    pace: { mode: "PACE", name: "PACE V1", short: "PACE" },
+  };
+  $: noraMode = NORA_KINDS[noraKind].mode;
+  $: noraName = NORA_KINDS[noraKind].name;
 
   function _noraActivate(kind = "nora2") {
-    noraKind = kind === "mondrian" ? "mondrian" : "nora2";
-    const name = noraKind === "mondrian" ? "Mondrian" : "NORA V2";
+    noraKind = NORA_KINDS[kind] ? kind : "nora2";
+    const name = NORA_KINDS[noraKind].name;
     noraEnabled = true;
     noraReady = false;
     noraLoading = true;
@@ -4059,7 +4065,7 @@
     noraSynced = false;
     noraSnr = null;
     noraOffset = null;
-    demodulation = noraKind === "mondrian" ? "MOND" : "NORA2";
+    demodulation = NORA_KINDS[noraKind].mode;
     handleDemodulationChange(null, true);
     audio.setNORACallback((event) => {
       if (event.type === "reporter") {
@@ -4096,7 +4102,7 @@
           const nowH = Date.now();
           if (!(_noraSpokenAt[call] > nowH - 60000)) {
             _noraSpokenAt[call] = nowH;
-            a11yAnnounce(`${noraKind === "mondrian" ? "Mondrian" : "NORA"} heard ${call.split("").join(" ")}` +
+            a11yAnnounce(`${NORA_KINDS[noraKind].short} heard ${call.split("").join(" ")}` +
               (grid ? `, locator ${grid.split("").join(" ")}` : ""));
           }
         }
@@ -4112,7 +4118,7 @@
     tuneToUserFrequency(hz);
     const m = String((st && st.mode) || "");
     const key = /^RADE/.test(m) ? _radeKeyForStation(hz, { txMode: m, sideband: st.sb })
-      : /^MONDRIAN/.test(m) ? "mondrian" : /^NORA/.test(m) ? "nora2" : "";
+      : /^MONDRIAN/.test(m) ? "mondrian" : /^PACE/.test(m) ? "pace" : /^NORA/.test(m) ? "nora2" : "";
     if (key) {
       if (selectedDecoder !== key) {
         selectedDecoder = key;
@@ -6524,6 +6530,11 @@
     // NORA V2 (N4IP): 1111–1889 Hz, and it finds a signal up to 150 Hz off tune
     NORA2: { type: "USB", offsets: [-900, 2100] },
     MOND: { type: "USB", offsets: [-150, 2850] }, // Mondrian: 350–2650 Hz, found up to ±200 Hz off
+    // PACE V1 (N4IP): one carrier, 1200–1800 Hz, found up to 50 Hz off tune.
+    // Decoding is the same through this filter as through the full band
+    // (bench 2026-12-31: same lock, same SNR at −6 and −9 dB), and it keeps
+    // a strong neighbour out.
+    PACE: { type: "USB", offsets: [-1100, 1900] },
     RADE2: { type: "USB", offsets: [-1040, 1930] }, // RADE V2, USB on every band — 1040 Hz to 1930 Hz: its 1076–1896 Hz signal plus room for the ±30 Hz it tolerates. Narrower than the 1000–2000 Hz it had: a strong neighbour reaching 30–70 Hz into those edges cut V2 to 20–50 % of the speech (bench 2026-10-30)
     DRM: { type: "AM", offsets: [5000, 5000] }, // DRM decoder: AM to the server, the whole 10 kHz channel
     IQ: { type: "IQ", offsets: [6000, 6000] }, // raw zero-IF I/Q, the full ±6 kHz the audio rate carries (±12 / ±24 kHz in a wide IQ, see setIqWidth)
@@ -6666,7 +6677,7 @@
   // Kiwi has no CW-L or wideband FM, so those report as their nearest mode.
   function catsyncModeForTool(mode) {
     switch (mode) {
-      case "USB": case "RADEU": case "RADE2": case "NORA2": case "MOND": return "usb";
+      case "USB": case "RADEU": case "RADE2": case "NORA2": case "MOND": case "PACE": return "usb";
       case "LSB": case "RADEL": return "lsb";
       case "CW": case "CW-L": return "cw";
       case "AM": return samEnabled ? "sam" : "am";
@@ -6966,7 +6977,7 @@
     }
     // RADE carries its own demodulation (RADEL/RADEU), set by its own path.
     if (radeEnabled) return;
-    // NORA V2 / Mondrian are their own modes (USB, 900–2100 / 150–2850 Hz).
+    // NORA V2 / Mondrian / PACE V1 are their own modes (USB, 900–2100 / 150–2850 / 1100–1900 Hz).
     if (noraEnabled) {
       if (demodulation !== noraMode) {
         demodulation = noraMode;
@@ -7296,7 +7307,7 @@
         _applyFskVariantDefaults(fskVariant);
       }
       _fskActivate();
-    } else if (d === "nora2" || d === "mondrian") {
+    } else if (d === "nora2" || d === "mondrian" || d === "pace") {
       _noraActivate(d);
     } else if (d === "radel" || d === "radeu" || d === "rade2") {
       radeEnabled = true;
@@ -7661,16 +7672,54 @@
     return f.centerHz < RELIABLE_LO_HZ || f.centerHz > RELIABLE_HI_HZ;
   })();
 
-  /** NORA2/MOND/RADE2/RADEL/RADEU buttons pass the mode name rather than the decoder key. */
+  /** PACE/NORA2/MOND/RADE2/RADE1 buttons pass the mode name rather than the decoder key.
+   *  RADE1 is one button for RADE v1: off → USB → LSB → off. */
+  // Spoken names of the digital-voice decoders (screen readers).
+  const DV_SPOKEN = { pace: "PACE V1", nora2: "NORA V2", mondrian: "Mondrian", rade2: "RADE V2",
+    radeu: "RADE V1 upper sideband", radel: "RADE V1 lower sideband" };
   function launchRadeDecoder(which) {
-    launchDecoder(which === "NORA2" ? "nora2" : which === "MOND" ? "mondrian" : which === "RADEL" ? "radel" : which === "RADE2" ? "rade2" : "radeu");
+    const on = decoderOn ? selectedDecoder : "none";
+    let key;
+    if (which === "RADE1") {
+      // USB first; pressed again LSB; pressed in LSB, off (launchDecoder
+      // switches a running decoder off when it is pressed again).
+      key = on === "radeu" || on === "radel" ? "radel" : "radeu";
+    } else {
+      key = which === "PACE" ? "pace" : which === "NORA2" ? "nora2" : which === "MOND" ? "mondrian" : which === "RADEL" ? "radel" : which === "RADE2" ? "rade2" : "radeu";
+    }
+    launchDecoder(key);
+    // The RADE1 button changes its own label, so say what happened.
+    a11yAnnounce(on === key ? `${DV_SPOKEN[key] || key} decoder off` : `${DV_SPOKEN[key] || key} decoder on`);
+  }
+
+  // The digital-voice buttons of the Modes pop-ups (lib/ModesSelector.svelte
+  // has the same row): [label, decoder key, mode for launchRadeDecoder, title].
+  // RADE1 is one button for RADE v1 USB and LSB.
+  const DV_POPUP_BUTTONS = [
+    ["PACE", "pace", "PACE", "Start the PACE V1 decoder — USB, for weak signals (decoded in your browser)"],
+    ["NORA", "nora2", "NORA2", "Start the NORA V2 decoder — USB (decoded in your browser)"],
+    ["MOND", "mondrian", "MOND", "Start the Mondrian decoder — USB (decoded in your browser)"],
+    ["RADE2", "rade2", "RADE2", "Start the RADE V2 decoder — USB"],
+    ["RADE1", "rade1", "RADE1", "RADE v1 decoder — click: USB, click again: LSB, a third click: off"],
+  ];
+  function dvButtonOn(key, active) {
+    return key === "rade1" ? active === "radeu" || active === "radel" : active === key;
+  }
+  function dvButtonLabel(label, key, active) {
+    return key !== "rade1" ? label : active === "radel" ? "RADE1 L" : active === "radeu" ? "RADE1 U" : label;
+  }
+  function dvButtonSpoken(key, active) {
+    return key !== "rade1" ? `${DV_SPOKEN[key]} decoder`
+      : active === "radel" ? "RADE V1 decoder, lower sideband. Press to switch off"
+      : active === "radeu" ? "RADE V1 decoder, upper sideband. Press for lower sideband"
+      : "RADE V1 decoder, upper sideband";
   }
 
   /** The decoder currently running, or "none" — drives the button highlight. */
   $: activeDecoder = decoderOn ? selectedDecoder : "none";
 
   // Tell the server which decoder runs, for the Users list (users.html).
-  const DECODER_LABELS = { fsk: "FLDIGI", hffax: "FAX", radel: "RADE", radeu: "RADE", rade2: "RADE V2", nora2: "NORA V2", mondrian: "Mondrian" };
+  const DECODER_LABELS = { fsk: "FLDIGI", hffax: "FAX", radel: "RADE", radeu: "RADE", rade2: "RADE V2", nora2: "NORA V2", mondrian: "Mondrian", pace: "PACE V1" };
   $: sendDecoder(activeDecoder === "none" ? ""
     : activeDecoder === "services" ? _serviceOf(serviceMode).report
     : DECODER_LABELS[activeDecoder] || activeDecoder.toUpperCase());
@@ -9108,6 +9157,8 @@
     NORA2: { key: "nora2" },
     NORAV2: { key: "nora2" },
     MOND: { key: "mondrian" },
+    PACE: { key: "pace" },
+    PACEV1: { key: "pace" },
     MONDRIAN: { key: "mondrian" },
     MONDRIAN1: { key: "mondrian" },
     FREEDV: { key: "radeu" },
@@ -12567,7 +12618,7 @@
                     <ul style="font-size: 0.91rem; text-align: left;">
                     <b>Setup &amp; Configuration:</b>
                       <img
-                        src="https://img.shields.io/badge/version-6.5.0-cyan?logo=github"
+                        src="https://img.shields.io/badge/version-6.6.0-cyan?logo=github"
                         alt="Version"
                         class="inline-block align-middle ml-2"
                       />
@@ -14639,16 +14690,17 @@ Slider: share of denoised audio, the rest is the original"
                                 <div
                                   class="grid grid-cols-5 gap-2 w-full max-w-md mt-3"
                                 >
-                                  {#each [["NORA", "nora2", "NORA2"], ["MOND", "mondrian", "MOND"], ["RADE2", "rade2", "RADE2"], ["RADE1L", "radel", "RADEL"], ["RADE1U", "radeu", "RADEU"]] as [label, key, mode]}
+                                  {#each DV_POPUP_BUTTONS as [label, key, mode, dvTitle]}
                                     <button
-                                      class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {activeDecoder ===
-                                      key
+                                      class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvButtonOn(key, activeDecoder)
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
-                                      title={mode === "NORA2" ? "Start the NORA V2 decoder — USB (decoded in your browser)" : mode === "MOND" ? "Start the Mondrian decoder — USB (decoded in your browser)" : mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                                      title={dvTitle}
+                                      aria-pressed={dvButtonOn(key, activeDecoder)}
+                                      aria-label={dvButtonSpoken(key, activeDecoder)}
                                       on:click={() => launchRadeDecoder(mode)}
                                     >
-                                      {label}
+                                      {dvButtonLabel(label, key, activeDecoder)}
                                     </button>
                                   {/each}
                                 </div>
@@ -15434,6 +15486,7 @@ Slider: share of denoised audio, the rest is the original"
                           <option value="hffax">HF FAX / WEFAX</option>
                           <option value="services">SERVICES</option>
                           <option value="drm">DRM</option>
+                          <option value="pace">PACE v1</option>
                           <option value="nora2">Nora v2</option>
                           <option value="mondrian">Mondrian</option>
                           <option value="rade2">RADE v2 — RADE2 (USB)</option>
@@ -19690,16 +19743,17 @@ Slider: share of denoised audio, the rest is the original"
                                 <div
                                   class="grid grid-cols-5 gap-2 w-full max-w-md mt-3"
                                 >
-                                  {#each [["NORA", "nora2", "NORA2"], ["MOND", "mondrian", "MOND"], ["RADE2", "rade2", "RADE2"], ["RADE1L", "radel", "RADEL"], ["RADE1U", "radeu", "RADEU"]] as [label, key, mode]}
+                                  {#each DV_POPUP_BUTTONS as [label, key, mode, dvTitle]}
                                     <button
-                                      class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {activeDecoder ===
-                                      key
+                                      class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvButtonOn(key, activeDecoder)
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
-                                      title={mode === "NORA2" ? "Start the NORA V2 decoder — USB (decoded in your browser)" : mode === "MOND" ? "Start the Mondrian decoder — USB (decoded in your browser)" : mode === "RADE2" ? "Start the RADE V2 decoder — USB" : `Start the RADE v1 ${mode} decoder`}
+                                      title={dvTitle}
+                                      aria-pressed={dvButtonOn(key, activeDecoder)}
+                                      aria-label={dvButtonSpoken(key, activeDecoder)}
                                       on:click={() => launchRadeDecoder(mode)}
                                     >
-                                      {label}
+                                      {dvButtonLabel(label, key, activeDecoder)}
                                     </button>
                                   {/each}
                                 </div>
@@ -20941,6 +20995,7 @@ Slider: share of denoised audio, the rest is the original"
                         <option value="hffax">HF FAX / WEFAX</option>
                         <option value="services">SERVICES</option>
                         <option value="drm">DRM</option>
+                        <option value="pace">PACE v1</option>
                         <option value="nora2">Nora v2</option>
                           <option value="mondrian">Mondrian</option>
                         <option value="rade2">RADE v2 · RADE2</option>

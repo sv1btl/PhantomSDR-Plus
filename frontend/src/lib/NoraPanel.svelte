@@ -1,12 +1,14 @@
 <script>
   /**
-   * NoraPanel.svelte — status window of the NORA V2 and Mondrian decoders.
+   * NoraPanel.svelte — status window of the NORA V2, Mondrian and PACE V1 decoders.
    *
    * NORA V2 is neural digital voice by Pieter Ibelings (N4IP), MIT licence,
    * https://github.com/ibelinp/nora-vocoder; Mondrian (Lite weights) is his
-   * wider mode, https://github.com/ibelinp/mondrian-vocoder. Their receivers
-   * run in this browser (nora2.worker.js, mondrian.worker.js); App.svelte owns
-   * the state and passes it in, with kind = "nora2" or "mondrian".
+   * wider mode, https://github.com/ibelinp/mondrian-vocoder, PACE V1 his 600 Hz
+   * weak-signal mode, https://github.com/ibelinp/pace-vocoder. Their receivers
+   * run in this browser (nora2.worker.js, mondrian.worker.js, pace.worker.js);
+   * App.svelte owns the state and passes it in, with kind = "nora2",
+   * "mondrian" or "pace".
    */
   export let ready = false;
   export let loading = false;
@@ -21,10 +23,11 @@
   export let onTune = null;
   /** The station's callsign while it reports what NORA hears to the NORA map, else "". */
   export let reportedAs = "";
-  /** "nora2" (NORA V2) or "mondrian" (Mondrian). */
+  /** "nora2" (NORA V2), "mondrian" (Mondrian) or "pace" (PACE V1). */
   export let kind = "nora2";
   $: mond = kind === "mondrian";
-  $: name = mond ? "Mondrian" : "NORA V2";
+  $: pace = kind === "pace";
+  $: name = mond ? "Mondrian" : pace ? "PACE V1" : "NORA V2";
 
   import NoraMap from "./NoraMap.svelte";
   let mapOpen = false;
@@ -59,11 +62,11 @@
       class:rade-badge-on={synced}>
       {synced ? "Frame Sync" : "Acquiring…"}
     </span>
-    <span class="text-gray-500 font-mono">{mond ? "2.3 kHz" : "800 Hz"} BW · neural vocoder</span>
+    <span class="text-gray-500 font-mono">{mond ? "2.3 kHz" : pace ? "600 Hz" : "800 Hz"} BW · neural vocoder</span>
   </div>
 
   {#if heard.length}
-    <div class="rade-heard flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3 text-xs font-mono" role="group" aria-label="{mond ? 'Mondrian' : 'NORA'} callsigns heard">
+    <div class="rade-heard flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-3 text-xs font-mono" role="group" aria-label="{mond ? 'Mondrian' : pace ? 'PACE' : 'NORA'} callsigns heard">
       <span class="text-gray-400 font-sans">Heard</span>
       {#each heard as h, i (h.call)}
         <span class={i === 0 ? "text-green-300 font-semibold" : "text-gray-400"}
@@ -81,13 +84,19 @@
     {#if mond}
     Mondrian by Pieter Ibelings, N4IP · decoded in your browser (WebAssembly,
     Mondrian Lite weights) · USB, signal at 350–2650 Hz, found up to 200 Hz off
-    tune. It cannot decode NORA or RADE. See
+    tune. It cannot decode NORA, PACE or RADE. See
     <a href="https://github.com/ibelinp/mondrian-vocoder" target="_blank" rel="noopener noreferrer"
       style="color:cyan;">github.com/ibelinp/mondrian-vocoder</a>
+    {:else if pace}
+    PACE V1 by Pieter Ibelings, N4IP · decoded in your browser (WebAssembly) ·
+    USB, one carrier at 1200–1800 Hz, found up to 50 Hz off tune; made for
+    weak signals. It cannot decode NORA, Mondrian or RADE. See
+    <a href="https://github.com/ibelinp/pace-vocoder" target="_blank" rel="noopener noreferrer"
+      style="color:cyan;">github.com/ibelinp/pace-vocoder</a>
     {:else}
     NORA V2 by Pieter Ibelings, N4IP · decoded in your browser (WebAssembly) ·
     USB, signal at 1100–1900 Hz, found up to 150 Hz off tune. It cannot decode
-    NORA V1, Mondrian or RADE. See
+    NORA V1, Mondrian, PACE or RADE. See
     <a href="https://github.com/ibelinp/nora-vocoder" target="_blank" rel="noopener noreferrer"
       style="color:cyan;">github.com/ibelinp/nora-vocoder</a>
     {/if}
@@ -105,7 +114,7 @@
 
   <!-- NORA Map toggle (hamdv.rfcake.com, relayed by the station's proxy) -->
   <div class="mt-3 flex items-center justify-end gap-2">
-    <button title={"Live list of NORA and Mondrian stations\n(hamdv.rfcake.com)"}
+    <button title={"Live list of NORA, Mondrian and PACE stations\n(hamdv.rfcake.com)"}
       class="text-xs px-3 py-1 rounded {mapOpen ? 'bg-green-500 hover:bg-green-400' : 'bg-green-700 hover:bg-green-600'} text-white transition-colors whitespace-nowrap"
       aria-expanded={mapOpen}
       on:click={() => (mapOpen = !mapOpen)}

@@ -98,7 +98,7 @@ function resample(x, rate) {
 
 // ── Weights, kept in IndexedDB ──────────────────────────────────────────────
 // The station's web server sends no validator (Cache-Control: no-cache, no
-// ETag), so the browser would fetch the 6.9 MB again at every start. IndexedDB
+// ETag), so the browser would fetch the 3.2 MB again at every start. IndexedDB
 // works on plain http too (the Cache API needs https). The key names the
 // upstream version: new weights get a new key, and the old entry is dropped.
 const IDB_NAME = 'phantomsdr-mondrian';
@@ -122,7 +122,7 @@ async function cachedWeights(get) {
       rq.onsuccess = () => resolve(rq.result || null);
       rq.onerror = () => resolve(null);
     });
-    if (hit && hit.byteLength === 6948912) return hit;
+    if (hit && hit.byteLength === 3180484) return hit;
   } catch (_) { db = null; }
   const buf = await get(WEIGHTS_URL);
   if (db) {

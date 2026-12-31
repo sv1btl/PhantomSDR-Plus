@@ -3348,7 +3348,7 @@ function swuGo(screen, kind) {
 }
 function _swuBackDone(s, j) {
   const pt = (s.rv.points || []).find(x => x.stamp === j.to);
-  return pt ? 'PhantomSDR-Plus is back to ' + (pt.version ? 'version ' + escHtml(pt.version) : 'the version') + ' from before the update of ' + escHtml(_fmtWhen(pt.when))
+  return pt ? 'PhantomSDR-Plus is back to ' + (pt.version ? 'version ' + escHtml(pt.version) + ', as it was' : 'how it was') + ' before the update of ' + escHtml(_fmtWhen(pt.when))
     : 'PhantomSDR-Plus is back to the previous version';
 }
 // The confirm question for going back: which version, and whether later
@@ -3357,7 +3357,7 @@ function _swuBackQ(s) {
   const can = (s.rv.points || []).filter(x => x.can);
   const pt = can.find(x => x.stamp === _swu.to) || can[0] || {};
   const later = can.indexOf(pt) > 0 ? ' The ' + can.indexOf(pt) + (can.indexOf(pt) === 1 ? ' later update is' : ' later updates are') + ' undone too.' : '';
-  return 'Go back to ' + (pt.version ? 'version ' + escHtml(pt.version) : 'the version') + ', as it was before the update of ' + escHtml(_fmtWhen(pt.when)) + '?' + later;
+  return 'Go back to ' + (pt.version ? 'version ' + escHtml(pt.version) + ', as it was' : 'how the station was') + ' before the update of ' + escHtml(_fmtWhen(pt.when)) + '?' + later;
 }
 function _swuBtn(label, cls, onclick, spoken) {
   return '<button type="button" class="btn ' + cls + '" onclick="' + onclick + '"' +

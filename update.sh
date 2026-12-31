@@ -1021,7 +1021,46 @@ if [ -f "$UP/update-known.txt" ]; then
     done < "$UP/update-known.txt"
 fi
 
+# waterfall.sh writes the sysop's waterfall floor into two source files. That
+# alone used to make them "edited here", so an unattended update kept the old
+# page beside the new decoders (PACE then opened RADE). The number is a setting,
+# not an edit: the file is updated and the number put back afterwards.
+WF_NUM='-?[0-9]+(\.[0-9]+)?'
+wf_value() {    # <rel> <file>  →  the floor this copy has
+    case "$1" in
+        frontend/src/waterfall.js) sed -nE "s%^[[:space:]]*this\.minWaterfall[[:space:]]*=[[:space:]]*($WF_NUM)[[:space:]]*(;|//.*)?\$%\1%p" "$2" | head -n1 ;;
+        frontend/src/App.svelte)   sed -nE "s%^[[:space:]]*let[[:space:]]+min_waterfall[[:space:]]*=[[:space:]]*($WF_NUM)[[:space:]]*;.*%\1%p" "$2" | head -n1 ;;
+    esac
+}
+wf_with() {     # <rel> <file> <value>  →  the file with that floor, on stdout
+    case "$1" in
+        frontend/src/waterfall.js)
+            sed -E "s%^([[:space:]]*this\.minWaterfall[[:space:]]*=[[:space:]]*)$WF_NUM([[:space:]]*(;|//.*)?)\$%\1$3\3%" "$2" ;;
+        frontend/src/App.svelte)
+            sed -E -e "s%^([[:space:]]*(let[[:space:]]+)?min_waterfall[[:space:]]*=[[:space:]]*)$WF_NUM([[:space:]]*;)%\1$3\4%" \
+                   -e "s%^([[:space:]]*handleMinMove\([[:space:]]*)$WF_NUM([[:space:]]*\))%\1$3\3%" \
+                   -e "s%^([[:space:]]*min_waterfall:[[:space:]]*)$WF_NUM([[:space:]]*,)%\1$3\3%" "$2" ;;
+    esac
+}
+# Is the floor the only thing changed in this copy? Prints "same" (this release
+# with the sysop's floor) or "update" (an older one with it); fails otherwise.
+wf_only_edit() {    # <rel>
+    local rel="$1" mine v sha
+    mine="$(wf_value "$rel" "$PHANTOM_DIR/$rel")"
+    [ -n "$mine" ] || return 1
+    for v in "$(wf_value "$rel" "$UP/$rel")" -30; do
+        [ -n "$v" ] || continue
+        sha="$(wf_with "$rel" "$PHANTOM_DIR/$rel" "$v" | sha256sum | cut -d' ' -f1)"
+        [ "$sha" = "${UP_SHA[$rel]:-}" ] && { echo same; return 0; }
+        if [ -n "${KNOWN[$sha $rel]:-}" ] || [ "$sha" = "${PREV_SHA[$rel]:-}" ]; then
+            echo update; return 0
+        fi
+    done
+    return 1
+}
+
 declare -a F_NEW=() F_UPDATE=() F_CONFLICT=() F_SAME=() F_SKIP=() F_GONE=()
+declare -A WF_KEEP=()   # file → the sysop's waterfall floor to put back
 
 printf '  🔍 comparing %d files ... ' "${#UP_FILES[@]}"
 for rel in "${UP_FILES[@]}"; do
@@ -1040,6 +1079,13 @@ for rel in "${UP_FILES[@]}"; do
     elif [ -n "$prev" ] && [ "$prev" = "$lsha" ]; then
         # Untouched copy of the previous release — a plain update, whatever tier.
         F_UPDATE+=("$rel")
+    elif wf="$(wf_only_edit "$rel")"; then
+        if [ "$wf" = "same" ]; then
+            F_SAME+=("$rel")
+        else
+            F_UPDATE+=("$rel")
+            WF_KEEP["$rel"]="$(wf_value "$rel" "$local_f")"
+        fi
     elif [ -z "$prev" ] && [ "$tier" = "C" ]; then
         # No history to judge by, and not a file people usually edit.
         F_UPDATE+=("$rel")
@@ -1134,7 +1180,11 @@ if [ ${#F_UPDATE[@]} -gt 0 ]; then
     else
         blue "  ⬆  ${#F_UPDATE[@]} file(s) to update:"
     fi
-    list_files 34 "~" "${F_UPDATE[@]}"; echo ""
+    list_files 34 "~" "${F_UPDATE[@]}"
+    for rel in "${!WF_KEEP[@]}"; do
+        grey "        your waterfall level (${WF_KEEP[$rel]} dB) is kept in $rel"
+    done
+    echo ""
 fi
 if [ ${#F_CONFLICT[@]} -gt 0 ]; then
     if [ "$IS_SOURCE" = true ]; then
@@ -1289,6 +1339,15 @@ for rel in "${F_NEW[@]}"; do
 done
 for rel in "${F_UPDATE[@]}"; do
     backup_one "$rel"; place "$rel"; APPLIED+=("$rel"); n_upd=$((n_upd + 1))
+    if [ -n "${WF_KEEP[$rel]:-}" ]; then
+        # Through a temporary file and cat: the mode set by place stays.
+        if wf_with "$rel" "$UP/$rel" "${WF_KEEP[$rel]}" > "$TMP/wf-keep" \
+           && [ "$(wf_value "$rel" "$TMP/wf-keep")" = "${WF_KEEP[$rel]}" ]; then
+            cat "$TMP/wf-keep" > "$PHANTOM_DIR/$rel"
+        else
+            warn "Could not put your waterfall level (${WF_KEEP[$rel]} dB) back into $rel — run ./waterfall.sh"
+        fi
+    fi
 done
 for rel in "${F_CONFLICT[@]}"; do
     case "${DECISION[$rel]}" in

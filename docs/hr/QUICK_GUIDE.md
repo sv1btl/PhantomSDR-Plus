@@ -564,7 +564,7 @@ U retku **Fine Tuning**, **◀ ▶** pretražuju prema dolje ili gore i zaustavl
 | **FM** | uski FM: VHF repetitori i glas, kanali od 12,5 kHz iznad 30 MHz |
 | **WBFM** | širokopojasno FM emitiranje |
 | **IQ** | sirovi signal (12 kHz, ili 24/48 kHz gdje stanica to dopušta), za snimanje ili drugi softver, s neobaveznim demodulatorima |
-| **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | digitalni glas: PACE V1, NORA V2, Mondrian i FreeDV RADE (poglavlje 11) |
+| **AUTO**, **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | digitalni glas: PACE V1, NORA V2, Mondrian i FreeDV RADE (poglavlje 11) |
 
 Širinu pojasa mijenjate povlačenjem rubova propusnog pojasa na vodopadu, ili u prozoru **IF Filters**. Izbor digitalne vrste rada postavlja odjednom i bočni pojas i propusni pojas.
 
@@ -786,9 +786,15 @@ Potpuno poglavlje: [RADE README — Mondrian](https://github.com/sv1btl/PhantomS
 
 ### PACE V1
 
-**PACE V1**, istog autora, način je rada za slabe signale: jedan nosilac širok samo 600 Hz na USB-u (1200–1800 Hz), s kojim u autorovim testovima većina riječi još prolazi na −8 dB. Pritisnite **PACE**, prvi gumb uz naslov Mode (ili odaberite **PACE v1** u popisu Decoder), i pažljivo ugodite frekvenciju postaje; dekoder je pronalazi do oko 50 Hz pomaka. Dekodira se u vašem pregledniku s autorovim težinama (6,9 MB, učitavaju se jednom) i dijeli prozor NORA-e, popis **NORA Map** i prikaz na karti (način rada PACEV1).
+**PACE V1**, istog autora, način je rada za slabe signale: jedan nosilac širok samo 600 Hz na USB-u (1200–1800 Hz), s kojim u autorovim testovima većina riječi još prolazi na −8 dB. Pritisnite **PACE**, drugi gumb uz naslov Mode, nakon AUTO (ili odaberite **PACE v1** u popisu Decoder), i pažljivo ugodite frekvenciju postaje; dekoder je pronalazi do oko 50 Hz pomaka. Dekodira se u vašem pregledniku s autorovim težinama (6,9 MB, učitavaju se jednom) i dijeli prozor NORA-e, popis **NORA Map** i prikaz na karti (način rada PACEV1).
 
 Potpuno poglavlje: [RADE README — PACE V1](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md#pace-v1)
+
+### AUTO
+
+**AUTO**, prvi gumb uz naslov Mode (i na `/mobile`), sam pokreće pravi dekoder digitalnog glasa. Gleda postaje koje NORA map i FreeDV Reporter prijavljuju unutar 300 Hz od frekvencije (retci osvježeni u zadnjih 15 minuta; `/mobile` koristi samo NORA map), daje prednost postaji koja upravo ili najnovije odašilje, pokreće njezin dekoder i ugađa na postaju. Ručno ugađanje unutar 300 Hz vraća se na postaju; kad ništa nije prijavljeno, prijamnik se prebacuje na USB, a gumb postaje narančast. Postaju malo izvan frekvencije prima ondje gdje jest, samo za to emitiranje: prikazana frekvencija se ne pomiče. Ponovno pritisnite **AUTO** da ga isključite; dekoder nastavlja raditi.
+
+Potpuno poglavlje: [RADE README — AUTO](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/hr/RADE_README.md#auto)
 
 ### DRM
 

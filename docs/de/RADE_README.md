@@ -36,6 +36,7 @@ Das ist die gesamte Installation. Das Skript installiert die Systempakete über 
    - [NORA V2](#nora-v2)
    - [Mondrian](#mondrian)
    - [PACE V1](#pace-v1)
+   - [AUTO](#auto)
 9. [Überprüfung und Fehlersuche](#überprüfung-und-fehlersuche)
 10. [Umgebungsvariablen](#umgebungsvariablen)
 11. [Fehlerbehebung](#fehlerbehebung)
@@ -267,7 +268,7 @@ Die Station kann sich im [FreeDV Reporter](https://qso.freedv.org) als **reine E
 
 **NORA V2** ist ein neuronales Digital-Voice-Verfahren von Pieter Ibelings, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), MIT-Lizenz). Es überträgt Sprache in weniger als 1 kHz in USB, etwa 1,1 bis 1,9 kHz über der Anzeige, und decodiert auch bei schwachen Signalen weiter. Anders als RADE wird es **im Browser des Hörers** decodiert: Die Seite lädt den Decoder des Autors, für das Web gebaut, mit seinen Gewichten (etwa 7 MB, einmal geladen und dann vom Browser aufbewahrt). Die Station muss dafür nichts installieren, und es decodiert ohne das RADE-Sidecar.
 
-- **Starten.** Drücken Sie **NORA**, die zweite der fünf Tasten neben der Überschrift **Mode** (nach **PACE**, vor **MOND**, **RADE2** und **RADE1**, auch im Popup-Fenster **Modes**), oder wählen Sie **Nora v2** in der Liste **Decoder**, nach DRM. Auf `/mobile` ist es der Chip **NORA**. Eine andere der fünf Tasten wechselt direkt zu jenem Decoder; jede andere Betriebsart schaltet NORA aus.
+- **Starten.** Drücken Sie **NORA**, die dritte der sechs Tasten neben der Überschrift **Mode** (nach **PACE**, vor **MOND**, **RADE2** und **RADE1**, auch im Popup-Fenster **Modes**), oder wählen Sie **Nora v2** in der Liste **Decoder**, nach DRM. Auf `/mobile` ist es der Chip **NORA**. Eine andere der fünf Tasten wechselt direkt zu jenem Decoder; jede andere Betriebsart schaltet NORA aus.
 - **Abstimmen.** Stimmen Sie auf die Frequenz der Station ab (auf 40 m 7,177 MHz). Der Decoder findet eine Station bis etwa 150 Hz daneben.
 - **Das Panel** zeigt *Decoder OK*, wenn der Decoder geladen ist, und *Frame Sync*, solange er ein NORA-Signal hört, mit dem Rauschabstand, der Frequenzablage und den gehörten Rufzeichen (die letzten fünf, mit Locator, SNR und Uhrzeit UTC). Bildschirmleser sagen, wann ein Signal gefunden oder verloren wird, und lesen jedes Rufzeichen vor.
 - **Ton.** Solange NORA läuft, ist der einzige Ton die decodierte Sprache: Der eigene Ton des Empfängers ist stumm, wie bei RADE. Von der Antenne bis zum Ohr fügt NORA etwa 0,6 s hinzu.
@@ -290,7 +291,7 @@ Wie bei FreeDV Reporter (siehe [FreeDV Reporter, nur Empfang](#freedv-reporter-n
 
 **Mondrian** ist das breitere neuronale Digital-Voice-Verfahren desselben Autors, Pieter Ibelings, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), MIT-Lizenz): ein 2,3 kHz breites Signal in USB, 350 bis 2650 Hz über der Anzeige, das besser klingt als NORA, wenn Platz und ein gutes Signal da sind. Wie NORA V2 wird es **im Browser des Hörers** decodiert, mit den Gewichten **Mondrian Lite** des Autors (3,2 MB, einmal geladen und dann vom Browser aufbewahrt). Lite empfängt dasselbe Signal wie das volle Mondrian, von vollen und Lite-Stationen gleichermaßen, mit einem Viertel der Rechenarbeit, und kommt so auf gewöhnlichen Computern und Telefonen mit; die vollen 15-MB-Gewichte liefen auf einem schnellen PC nur etwa dreimal schneller als Echtzeit. Die Station muss dafür nichts installieren.
 
-- **Starten.** Drücken Sie **MOND**, die dritte der fünf Tasten neben der Überschrift **Mode** (nach **PACE** und **NORA**, auch im Popup-Fenster **Modes**), oder wählen Sie **Mondrian** in der Liste **Decoder**, nach Nora v2. Auf `/mobile` ist es der Chip **MOND**. Die Betriebsart unter der Frequenz lautet **MOND** (USB, 150–2850 Hz).
+- **Starten.** Drücken Sie **MOND**, die vierte der sechs Tasten neben der Überschrift **Mode** (nach **PACE** und **NORA**, auch im Popup-Fenster **Modes**), oder wählen Sie **Mondrian** in der Liste **Decoder**, nach Nora v2. Auf `/mobile` ist es der Chip **MOND**. Die Betriebsart unter der Frequenz lautet **MOND** (USB, 150–2850 Hz).
 - **Abstimmen.** Stimmen Sie auf die Frequenz der Station ab; der Decoder findet eine Station bis etwa 200 Hz daneben.
 - **Das Panel** ist das Fenster von NORA, mit dem Titel *Mondrian*, mit denselben Anzeigen, Rauschabstand, Ablage und gehörten Rufzeichen. Mondrian, NORA und RADE können einander nicht decodieren: Beide Seiten müssen dieselbe Betriebsart verwenden.
 - **NORA Map und Karteneintrag.** Die Liste **NORA Map** zeigt auch die Mondrian-Stationen, und ein Klick auf eine startet Mondrian. Ist **NORA map (hamdv.rfcake.com), receive only** an, wird die Station auch für die Hörer eingetragen, die Mondrian decodieren, mit der Betriebsart **MONDRIAN1**. Mondrian wird nie an FreeDV Reporter gesendet.
@@ -301,10 +302,25 @@ Wie bei FreeDV Reporter (siehe [FreeDV Reporter, nur Empfang](#freedv-reporter-n
 
 **PACE V1** ist das neueste neuronale Digital-Voice-Verfahren desselben Autors, Pieter Ibelings, N4IP ([github.com/ibelinp/pace-vocoder](https://github.com/ibelinp/pace-vocoder), MIT-Lizenz), gemacht für schwache Signale: ein einziger Träger, nur 600 Hz breit, 1200 bis 1800 Hz über der Skalenfrequenz in USB. In den Tests des Autors kommen bei −8 dB noch die meisten Wörter durch, wo NORA V2 und RADE V2 viele verlieren; bei starken Signalen klingt NORA V2 etwas besser und hat weniger Verzögerung. Wie NORA V2 wird es **im Browser des Hörers** decodiert, mit den Gewichten des Autors (6,9 MB, einmal geladen und dann vom Browser behalten). Die Station muss dafür nichts installieren.
 
-- **Starten.** Drücken Sie **PACE**, die erste der fünf Tasten neben der Überschrift **Mode** (vor **NORA**, auch im Popup-Fenster **Modes**), oder wählen Sie **PACE v1** in der Liste **Decoder**, vor Nora v2. Auf `/mobile` ist es der Chip **PACE**. Die Betriebsart unter der Frequenz lautet **PACE** (USB, 1100–1900 Hz).
+- **Starten.** Drücken Sie **PACE**, die zweite der sechs Tasten neben der Überschrift **Mode** (nach **AUTO**, vor **NORA**, auch im Popup-Fenster **Modes**), oder wählen Sie **PACE v1** in der Liste **Decoder**, vor Nora v2. Auf `/mobile` ist es der Chip **PACE**. Die Betriebsart unter der Frequenz lautet **PACE** (USB, 1100–1900 Hz).
 - **Abstimmen.** Stimmen Sie auf die Skalenfrequenz der Station ab; der Decoder findet eine Station bis etwa 50 Hz daneben, also genauer abstimmen als bei NORA.
 - **Das Fenster** ist das von NORA, mit dem Titel *PACE V1*, mit denselben Lampen, SNR, Ablage und gehörten Rufzeichen (PACE sendet das Rufzeichen am Anfang und Ende eines Durchgangs und in Pausen). Der Autor misst etwa 0,84 s vom Mund bis zum Ohr. PACE, NORA, Mondrian und RADE können einander nicht decodieren: beide Seiten müssen dieselbe Betriebsart verwenden.
 - **NORA Map und der Karteneintrag.** Die Liste **NORA Map** zeigt auch die PACE-Stationen, und ein Klick auf eine startet PACE. Mit **NORA map (hamdv.rfcake.com), receive only** eingeschaltet wird die Station auch für die Hörer eingetragen, die PACE decodieren, mit der Betriebsart **PACEV1**. PACE wird nie an FreeDV Reporter gesendet.
+
+---
+
+## AUTO
+
+**AUTO** findet die Digital-Voice-Betriebsart für Sie. Es ist die erste der sechs Tasten neben der Überschrift **Mode** (vor **PACE**, auch im Popup-Fenster **Modes**); auf `/mobile` ist es der Chip **AUTO** vor **PACE**. Solange es an ist, sieht die Seite nach, welche Stationen nahe der Frequenz gemeldet sind, und startet selbst den passenden Decoder.
+
+- **Wo es nachsieht.** In der **NORA map** (hamdv.rfcake.com) und im **FreeDV Reporter**; `/mobile` nutzt nur die NORA map. Eine Station zählt, wenn sie bis 300 Hz neben der Frequenz gemeldet ist und ihre Zeile in der Karte in den letzten 15 Minuten aktualisiert wurde. AUTO sieht alle 10 Sekunden nach und gleich nach jedem Abstimmen noch einmal.
+- **Welcher Station es folgt.** Zuerst einer Station, die gerade sendet, dann der, die zuletzt gesendet hat, dann einem Funkgerät, das auf eine Betriebsart eingestellt ist (die zuletzt aktualisierte Zeile gewinnt), dann dem, was ein Hörer dort decodiert. Die eigene Nur-Empfang-Zeile dieses Empfängers wird übersprungen. Wechseln die Stationen die Betriebsart, folgt AUTO etwa 10–15 Sekunden, nachdem die Karte den Wechsel zeigt.
+- **Was es tut.** Es startet den Decoder dieser Betriebsart (PACE V1, NORA V2, Mondrian, RADE V2 oder RADE V1 auf dem Seitenband, das die Station meldet) mit seiner Betriebsart und Bandbreite und stimmt auf die gemeldete Frequenz der Station ab. Stimmen Sie von Hand bis 300 Hz neben der Station ab, holt AUTO die Frequenz etwa eine Sekunde nach dem Loslassen zur Station zurück; weiter weg folgt es dem, was dort gemeldet ist.
+- **Nichts gemeldet.** Der laufende Decoder bleibt, und die Taste wird orange. Der Empfänger wird auf USB gestellt, das Seitenband jeder Digital-Voice-Betriebsart (unter 10 MHz ließe das übliche LSB des Bandes eine USB-Station außerhalb des Filters).
+- **Eine Station leicht neben der Frequenz.** PACE, NORA V2 und Mondrian messen die Ablage der Station. Ab 20 Hz verschiebt AUTO für diesen Durchgang nur den Empfänger auf die Station: die Abstimmung und die angezeigte Frequenz bleiben, wo sie sind, und der Empfänger kehrt zur Abstimmung zurück, sobald der Durchgang endet. Kleinere Ablagen korrigieren die Decoder selbst. Eine RADE-V2-Station, die einen Träger (etwa 62 Hz) daneben liegt und auf die RADE V2 nicht einrastet, wird 62 Hz versetzt empfangen, bis sie einrastet, und für den Rest ihres Durchgangs. RADE V1 und das eingerastete RADE V2 korrigieren ihre Ablage selbst.
+- **Betriebsarten, die diese Seite nicht decodiert** (ESCHER, 700D), werden im Hinweistext der Taste genannt, und der Decoder bleibt, wie er ist.
+- **Ausschalten.** Drücken Sie **AUTO** noch einmal: der Decoder läuft weiter, und hatte AUTO USB eingestellt, kommt die Betriebsart des Bandes zurück. Drücken Sie selbst eine der Voice-Tasten, schaltet sich AUTO ebenfalls aus.
+- **Hinweistext und Bildschirmleser.** Der Hinweistext nennt die Station, wo sie gemeldet wurde, und eine Empfangsverschiebung; Bildschirmleser hören jede Wahl, jedes Abstimmen und jede Verschiebung, das Rufzeichen buchstabiert.
 
 ---
 

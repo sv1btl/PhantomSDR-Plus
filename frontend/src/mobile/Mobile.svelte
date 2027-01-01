@@ -8,6 +8,7 @@
   import { loadReceivers, mobileUrl } from '../lib/receivers'
   import { sUnitLiftDb, meterGated, barSegments, createPeakHold, loadPeakOn, savePeakOn, peakText, peakSpoken, peakColour } from '../lib/sUnits.js'
   import siteInfo from '../siteInfo.js'
+  import { createDvAuto } from '../lib/dvAuto.js'
   import { VERSION, ORIGIN_URL } from '../lib/version.js'
   import copy from 'copy-to-clipboard'
   import {
@@ -115,6 +116,7 @@
   function radeTuneByHint () {
     if (!radeMistune) return
     setFrequency(frequency + radeMistune * RADE_CARRIER_STEP_HZ, mode)
+    if (dvAutoOn) dvAutoDial = Math.round(frequency)   // AUTO keeps this spot
     radeMistune = 0
     radeMistuneHoldUntil = Date.now() + 3000
   }
@@ -146,6 +148,7 @@
       else if (event.type === 'status') {
         noraSynced = !!event.sync
         noraSnr = Number.isFinite(event.snr) ? event.snr : null
+        dvAutoFineNora(event)
         if (event.callsign) noraCall = event.callsign + (event.grid ? ' ' + event.grid : '')
       }
     })
@@ -166,7 +169,145 @@
   const CHIP_MODES = MODES.filter((x) => x !== 'CW-L' && x !== 'RADEL')
   const chipOn = (m, cur) => m === 'RADEU' ? cur === 'RADEU' || cur === 'RADEL' : cur === m
   const chipLabel = (m, cur) => m === 'RADEU' ? (cur === 'RADEL' ? 'RADE1 L' : cur === 'RADEU' ? 'RADE1 U' : 'RADE1') : (MODE_LABELS[m] || m)
+  // ── AUTO digital voice (lib/dvAuto.js) — the chip before PACE. The NORA
+  // map (which lists the RADE stations too) says which mode the station at
+  // the dial uses; that mode is set. A tap on a mode chip switches AUTO off.
+  const AUTO_MODE = { pace: 'PACE', nora2: 'NORA2', mondrian: 'MOND', rade2: 'RADE2', radeu: 'RADEU', radel: 'RADEL' }
+  let dvAutoOn = false
+  let dvAutoPick = null
+  let _dvAutoTimer = null
+  const dvAuto = createDvAuto({
+    getDialHz: () => Number(frequency),
+    ownCall: siteInfo.siteCallsign || '',
+    onSame: (res) => dvAutoHold(res),
+    onPick: (res) => {
+      dvAutoPick = res
+      if (!dvAutoOn) return
+      if (!res) { dvAutoUsb(); announce('AUTO: no digital voice station reported here'); return }
+      if (res.unsupported) { announce(`AUTO: ${res.name} reported here, not decoded by this page`); return }
+      const m = AUTO_MODE[res.key]
+      if (m && mode !== m) setMode(m)
+      // Tune to the station's reported frequency, once per newly picked
+      // station (see App.svelte dvAutoPicked).
+      dvFine = { done: false, seen: null }
+      dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 }
+      dvShift(0)
+      const d = Math.round(res.offsetHz || 0)
+      const moving = Date.now() - dvDialMovedAt < 700   // see App.svelte dvAutoPicked
+      const tuned = !moving && Math.abs(d) >= 5
+      if (tuned) setFrequency(frequency + d)
+      dvAutoDial = moving ? null : Math.round(frequency)
+      announce(`AUTO: ${res.name}${res.call ? ' from ' + res.call.split('').join(' ') : ''}` +
+        (tuned ? `, tuned ${d > 0 ? 'up' : 'down'} ${Math.abs(d)} hertz to the station` : ''))
+    },
+  })
+  // Nothing reported: listen on USB, the sideband of every digital voice
+  // mode; AUTO off gives the band's mode back (see App.svelte _dvAutoUsb).
+  let dvAutoSetUsb = false
+  function dvAutoUsb () {
+    if (!dvAutoOn || (dvAutoPick && dvAutoPick.key) || noraEnabled || radeEnabled) return
+    if (mode === 'USB') return
+    setMode('USB')
+    dvAutoSetUsb = true
+    announce('AUTO: USB, the sideband of digital voice')
+  }
+  function dvAutoUsbBack () {
+    const was = dvAutoSetUsb
+    dvAutoSetUsb = false
+    if (!was || noraEnabled || radeEnabled || mode !== 'USB') return
+    const m = bandDefaultModeFor(frequency)
+    if (m && m !== 'USB') setMode(m)
+  }
+  // A hand retune near the same station is pulled back (see App.svelte dvAutoHold).
+  let dvAutoDial = null
+  function dvAutoHold (res) {
+    if (!dvAutoOn || !res || !res.key || res.unsupported) return
+    if (Date.now() - dvDialMovedAt < 700) return   // still being turned
+    const dial = Math.round(frequency)
+    if (dvAutoDial !== null && Math.abs(dial - dvAutoDial) <= 2) return
+    const d = Math.round(res.freq - dial)
+    if (Math.abs(d) < 5) { dvAutoDial = dial; return }
+    setFrequency(frequency + d)
+    dvAutoDial = Math.round(frequency)
+    dvFine = { done: false, seen: null }
+    dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 }
+    announce(`AUTO: tuned ${d > 0 ? 'up' : 'down'} ${Math.abs(d)} hertz to ${res.call ? res.call.split('').join(' ') : res.name}`)
+  }
+  // Receive correction while AUTO is on: only the demodulator is shifted,
+  // the dial stays; back to 0 when the over ends (see App.svelte _dvShift).
+  let dvAutoShiftHz = 0
+  function dvShift (hz) {
+    hz = Math.round(hz || 0)
+    if (hz === dvAutoShiftHz) return
+    dvAutoShiftHz = hz
+    if (audio && typeof audio.setRxShift === 'function') audio.setRxShift(hz)
+  }
+  let dvFine = { done: false, seen: null }
+  function dvAutoFineNora (ev) {
+    if (!ev.sync) {
+      dvFine = { done: false, seen: null }
+      if (dvAutoShiftHz) { dvShift(0); announce('AUTO: over ended, receiving on the dial again') }
+      return
+    }
+    if (!dvAutoOn || dvFine.done) return
+    const off = Math.round(Number(ev.offset))
+    if (!Number.isFinite(off)) return
+    if (dvFine.seen === null || Math.abs(off - dvFine.seen) > 3) { dvFine.seen = off; return }
+    dvFine.done = true
+    if (Math.abs(off) < 20) return
+    dvShift(dvAutoShiftHz + off)
+    announce(`AUTO: station ${Math.abs(off)} hertz ${off > 0 ? 'high' : 'low'}, received there`)
+  }
+  let dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 }
+  function dvAutoRadeHint (sign, synced) {
+    if (!dvAutoOn) return
+    const now = Date.now()
+    if (dvAutoShiftHz && dvRadeHint.shiftAt) {
+      // One unsynced frame inside an over is not its end: 1 s without sync is.
+      if (synced) { dvRadeHint.locked = true; dvRadeHint.lostAt = 0; return }
+      if (dvRadeHint.locked && !dvRadeHint.lostAt) { dvRadeHint.lostAt = now; return }
+      if ((dvRadeHint.locked && now - dvRadeHint.lostAt >= 1000) || (!dvRadeHint.locked && now - dvRadeHint.shiftAt > 6000)) {
+        dvShift(0)
+        dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 }
+        announce('AUTO: receiving on the dial again')
+      }
+      return
+    }
+    if (!sign) { dvRadeHint.sign = 0; return }
+    if (sign !== dvRadeHint.sign) { dvRadeHint.sign = sign; dvRadeHint.since = now; return }
+    if (now - dvRadeHint.since < 1000) return
+    dvShift(sign * RADE_CARRIER_STEP_HZ)
+    dvRadeHint = { sign: 0, since: 0, shiftAt: now, locked: false, lostAt: 0 }
+    announce(`AUTO: RADE V2 one carrier ${sign > 0 ? 'high' : 'low'}, received there`)
+  }
+  function toggleDvAuto () {
+    if (dvAutoOn) dvAutoUsbBack()
+    dvShift(0)
+    dvAutoOn = !dvAutoOn
+    dvAutoPick = null
+    dvAutoDial = null
+    if (dvAutoOn) { dvAuto.start(); announce('AUTO on: the mode follows the digital voice station reported near this frequency, and AUTO tunes to it') }
+    else { dvAuto.stop(); announce('AUTO off') }
+  }
+  let dvDialMovedAt = 0
+  $: if (dvAutoOn && frequency) {
+    dvDialMovedAt = Date.now()
+    dvShift(0)                   // a retune: receive on the new dial
+    clearTimeout(_dvAutoTimer)
+    _dvAutoTimer = setTimeout(() => { dvAuto.check(); dvAutoUsb() }, 800)
+  }
+  onDestroy(() => { clearTimeout(_dvAutoTimer); dvAuto.stop() })
+  $: dvAutoSpoken = !dvAutoOn ? 'AUTO digital voice: set the mode of the station reported at this frequency'
+    : !dvAutoPick ? 'AUTO digital voice, on, no station reported here. Tap to switch off'
+    : `AUTO digital voice, on, ${dvAutoPick.name}${dvAutoPick.unsupported ? ', not decoded here' : ''}. Tap to switch off`
+  $: dvAutoTitle = !dvAutoOn ? 'AUTO: set the digital voice mode the NORA map reports near this frequency, tune to the station and correct the receive for a station slightly off'
+    : !dvAutoPick ? 'AUTO is on — no digital voice station reported here yet' +
+      (dvAutoShiftHz ? `; receiving ${dvAutoShiftHz > 0 ? '+' : ''}${dvAutoShiftHz} Hz from the dial for this over` : '')
+    : `AUTO is on — ${dvAutoPick.name}: ${dvAutoPick.call}${Math.round(dvAutoPick.freq - frequency) ? ` (${dvAutoPick.freq > frequency ? '+' : ''}${Math.round(dvAutoPick.freq - frequency)} Hz)` : ''}, ${dvAutoPick.how}` +
+      (dvAutoShiftHz ? `; receiving ${dvAutoShiftHz > 0 ? '+' : ''}${dvAutoShiftHz} Hz from the dial for this over` : '')
+
   const chipTap = (m) => {
+    if (dvAutoOn) { dvShift(0); dvAutoOn = false; dvAutoPick = null; dvAuto.stop(); announce('AUTO off') }
     const next = m === 'RADEU' && mode === 'RADEU' ? 'RADEL' : m
     setMode(next)
     // The RADE1 chip changes its own label, so say which sideband it is now.
@@ -1195,6 +1336,7 @@
         if ('snr' in event) radeSnr = event.snr
         radeMistune = radeVersion === 2 && !radeSynced && Date.now() >= radeMistuneHoldUntil
           ? Math.sign(Number(event.mistune) || 0) : 0
+        dvAutoRadeHint(radeMistune, radeSynced)
       }
     })
     audio.setRADEDecoding(true, sideband, undefined, radeVersion)
@@ -1741,6 +1883,12 @@
           <!-- No CW-L chip (user's choice); CW-L still works from links and markers.
                One RADE1 chip for RADE v1 USB and LSB. -->
           {#each CHIP_MODES as m}
+            {#if m === 'PACE'}
+              <button class="chip" class:auto-wait={dvAutoOn && !(dvAutoPick && dvAutoPick.key)}
+                class:auto-found={dvAutoOn && dvAutoPick && dvAutoPick.key}
+                aria-pressed={dvAutoOn} aria-label={dvAutoSpoken} title={dvAutoTitle}
+                on:click={toggleDvAuto}>AUTO</button>
+            {/if}
             <button class="chip" class:active={chipOn(m, mode)} aria-pressed={chipOn(m, mode)}
               title={m === 'RADEU' ? 'RADE v1: tap for USB, tap again for LSB' : undefined}
               aria-label={chipSpoken(m, mode)}
@@ -2365,6 +2513,8 @@
   .chip.active { background: #1d4a6b; border-color: #2f7fb5; color: #eaf6ff; }
   /* Snap-to-kHz is an action, not a selection, so it gets its own dark green. */
   .chip.snap { background: #10361f; border-color: #1f6b3a; color: #b8ecc8; }
+  .chip.auto-wait { background: #6b3a12; border-color: #d1741f; color: #ffe6cc; }
+  .chip.auto-found { background: #10361f; border-color: #2f9c3c; color: #d8ffdc; }
 
   /* In landscape the columns are ~half as wide, so the vw-based floors would
      over-count columns. Tighten them to the pane rather than the viewport. */

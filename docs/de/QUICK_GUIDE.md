@@ -564,7 +564,7 @@ In der Zeile **Fine Tuning** scannen **◀ ▶** abwärts oder aufwärts und hal
 | **FM** | Schmalband-FM: VHF-Relais und Sprache, 12,5-kHz-Kanäle über 30 MHz |
 | **WBFM** | UKW-Rundfunk |
 | **IQ** | das Rohsignal (12 kHz, oder 24/48 kHz, wo die Station es erlaubt), für Aufnahme oder andere Software, mit optionalen Demodulatoren |
-| **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | Digital Voice: PACE V1, NORA V2, Mondrian und FreeDV RADE (Kapitel 11) |
+| **AUTO**, **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | Digital Voice: PACE V1, NORA V2, Mondrian und FreeDV RADE (Kapitel 11) |
 
 Die Bandbreite ändern Sie, indem Sie die Ränder des Durchlassbereichs im Wasserfall ziehen, oder im Fenster **IF Filters**. Die Wahl einer Digitalbetriebsart setzt Seitenband und Durchlassbereich zugleich.
 
@@ -786,9 +786,15 @@ Vollständiges Kapitel: [RADE README — Mondrian](https://github.com/sv1btl/Pha
 
 ### PACE V1
 
-**PACE V1**, vom selben Autor, ist die Betriebsart für schwache Signale: ein einziger Träger, nur 600 Hz breit, in USB (1200–1800 Hz), mit dem in den Tests des Autors bei −8 dB noch die meisten Wörter durchkommen. Drücken Sie **PACE**, die erste Taste neben der Überschrift Mode (oder wählen Sie **PACE v1** in der Decoder-Liste), und stimmen Sie genau auf die Frequenz der Station ab; der Decoder findet sie bis etwa 50 Hz daneben. Es wird in Ihrem Browser mit den Gewichten des Autors decodiert (6,9 MB, einmal geladen) und teilt sich das Fenster von NORA, die Liste **NORA Map** und den Karteneintrag (Betriebsart PACEV1).
+**PACE V1**, vom selben Autor, ist die Betriebsart für schwache Signale: ein einziger Träger, nur 600 Hz breit, in USB (1200–1800 Hz), mit dem in den Tests des Autors bei −8 dB noch die meisten Wörter durchkommen. Drücken Sie **PACE**, die zweite Taste neben der Überschrift Mode, nach AUTO (oder wählen Sie **PACE v1** in der Decoder-Liste), und stimmen Sie genau auf die Frequenz der Station ab; der Decoder findet sie bis etwa 50 Hz daneben. Es wird in Ihrem Browser mit den Gewichten des Autors decodiert (6,9 MB, einmal geladen) und teilt sich das Fenster von NORA, die Liste **NORA Map** und den Karteneintrag (Betriebsart PACEV1).
 
 Vollständiges Kapitel: [RADE README — PACE V1](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/RADE_README.md#pace-v1)
+
+### AUTO
+
+**AUTO**, die erste Taste neben der Überschrift Mode (auch auf `/mobile`), startet selbst den richtigen Digital-Voice-Decoder. Es sieht nach, welche Stationen die NORA map und der FreeDV Reporter bis 300 Hz neben der Frequenz melden (Zeilen der letzten 15 Minuten; `/mobile` nutzt nur die NORA map), bevorzugt die Station, die gerade oder zuletzt gesendet hat, startet ihren Decoder und stimmt auf die Station ab. Ein Abstimmen von Hand bis 300 Hz daneben wird zur Station zurückgeholt; ist nichts gemeldet, wird der Empfänger auf USB gestellt, und die Taste wird orange. Eine Station leicht neben der Frequenz wird dort empfangen, wo sie ist, nur für diesen Durchgang: die angezeigte Frequenz bewegt sich nicht. Drücken Sie **AUTO** noch einmal, um es auszuschalten; der Decoder läuft weiter.
+
+Vollständiges Kapitel: [RADE README — AUTO](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/de/RADE_README.md#auto)
 
 ### DRM
 

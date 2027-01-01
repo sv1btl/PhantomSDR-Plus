@@ -36,6 +36,7 @@ That is the whole installation. The script installs the system packages through 
    - [NORA V2](#nora-v2)
    - [Mondrian](#mondrian)
    - [PACE V1](#pace-v1)
+   - [AUTO](#auto)
 9. [Verification and Debugging](#verification-and-debugging)
 10. [Environment Variables](#environment-variables)
 11. [Troubleshooting](#troubleshooting)
@@ -267,7 +268,7 @@ When a row opens, `rade.log` says `[FreeDV Reporter] listed as SV1ABC, receive o
 
 **NORA V2** is a neural digital voice mode by Pieter Ibelings, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), MIT licence). It carries speech in less than 1 kHz on USB, about 1.1 to 1.9 kHz above the dial, and keeps decoding on weak signals. Unlike RADE it is decoded **in the listener's browser**: the page loads the author's decoder, built for the web, with its weights (about 7 MB, loaded once and then kept by the browser). The station needs nothing installed for it, and it decodes without the RADE sidecar.
 
-- **Starting it.** Press **NORA**, the second of the five buttons next to the **Mode** heading (after **PACE**, before **MOND**, **RADE2** and **RADE1**, also in the **Modes** popup window), or pick **Nora v2** in the **Decoder** list, after DRM. On `/mobile` it is the **NORA** chip. Pressing another of the five buttons switches straight to that decoder; any other mode switches NORA off.
+- **Starting it.** Press **NORA**, the third of the six buttons next to the **Mode** heading (after **PACE**, before **MOND**, **RADE2** and **RADE1**, also in the **Modes** popup window), or pick **Nora v2** in the **Decoder** list, after DRM. On `/mobile` it is the **NORA** chip. Pressing another of the five buttons switches straight to that decoder; any other mode switches NORA off.
 - **Tuning.** Tune the station's dial frequency (on 40 m, 7.177 MHz). The decoder finds a station up to about 150 Hz off.
 - **The panel** shows *Decoder OK* when the decoder is loaded and *Frame Sync* while it hears a NORA signal, with the SNR, the frequency offset and the callsigns heard (the last five, with locator, SNR and time UTC). Screen readers say when a signal is found or lost and read each callsign.
 - **Sound.** While NORA runs, the only sound is decoded speech: the receiver's own audio is muted, as with RADE. From antenna to ear NORA adds about 0.6 s.
@@ -290,7 +291,7 @@ As on FreeDV Reporter (see [FreeDV Reporter, receive only](#freedv-reporter-rece
 
 **Mondrian** is the wider neural digital voice mode by the same author, Pieter Ibelings, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), MIT licence): a 2.3 kHz signal on USB, 350 to 2650 Hz above the dial, which sounds better than NORA when there is room and a good signal. Like NORA V2 it is decoded **in the listener's browser**, with the author's **Mondrian Lite** weights (3.2 MB, loaded once and then kept by the browser). Lite receives the same signal as full Mondrian, from full and Lite stations alike, with a quarter of the computing, so it keeps up on ordinary computers and phones; the full 15 MB weights ran only about three times faster than real time on a fast PC. The station needs nothing installed for it.
 
-- **Starting it.** Press **MOND**, the third of the five buttons next to the **Mode** heading (after **PACE** and **NORA**, also in the **Modes** popup window), or pick **Mondrian** in the **Decoder** list, after Nora v2. On `/mobile` it is the **MOND** chip. The mode under the frequency reads **MOND** (USB, 150–2850 Hz).
+- **Starting it.** Press **MOND**, the fourth of the six buttons next to the **Mode** heading (after **PACE** and **NORA**, also in the **Modes** popup window), or pick **Mondrian** in the **Decoder** list, after Nora v2. On `/mobile` it is the **MOND** chip. The mode under the frequency reads **MOND** (USB, 150–2850 Hz).
 - **Tuning.** Tune the station's dial frequency; the decoder finds a station up to about 200 Hz off.
 - **The panel** is NORA's window, titled *Mondrian*, with the same lamps, SNR, offset and callsigns heard. Mondrian, NORA and RADE cannot decode each other: both ends must use the same mode.
 - **NORA Map and the map listing.** The **NORA Map** list shows the Mondrian stations as well, and a click on one starts Mondrian. With **NORA map (hamdv.rfcake.com), receive only** on, the station is also listed for the listeners who decode Mondrian, with the mode **MONDRIAN1**. Mondrian is never sent to FreeDV Reporter.
@@ -301,10 +302,25 @@ As on FreeDV Reporter (see [FreeDV Reporter, receive only](#freedv-reporter-rece
 
 **PACE V1** is the newest neural digital voice mode by the same author, Pieter Ibelings, N4IP ([github.com/ibelinp/pace-vocoder](https://github.com/ibelinp/pace-vocoder), MIT licence), made for weak signals: one carrier only 600 Hz wide, 1200 to 1800 Hz above the dial on USB. On the author's tests most words still come through at −8 dB, where NORA V2 and RADE V2 lose many; on strong signals NORA V2 sounds a little better and has less delay. Like NORA V2 it is decoded **in the listener's browser**, with the author's weights (6.9 MB, loaded once and then kept by the browser). The station needs nothing installed for it.
 
-- **Starting it.** Press **PACE**, the first of the five buttons next to the **Mode** heading (before **NORA**, also in the **Modes** popup window), or pick **PACE v1** in the **Decoder** list, before Nora v2. On `/mobile` it is the **PACE** chip. The mode under the frequency reads **PACE** (USB, 1100–1900 Hz).
+- **Starting it.** Press **PACE**, the second of the six buttons next to the **Mode** heading (after **AUTO**, before **NORA**, also in the **Modes** popup window), or pick **PACE v1** in the **Decoder** list, before Nora v2. On `/mobile` it is the **PACE** chip. The mode under the frequency reads **PACE** (USB, 1100–1900 Hz).
 - **Tuning.** Tune the station's dial frequency; the decoder finds a station up to about 50 Hz off, so tune more carefully than for NORA.
 - **The panel** is NORA's window, titled *PACE V1*, with the same lamps, SNR, offset and callsigns heard (PACE sends the callsign at both ends of an over and in pauses). The author measures about 0.84 s from mouth to ear. PACE, NORA, Mondrian and RADE cannot decode each other: both ends must use the same mode.
 - **NORA Map and the map listing.** The **NORA Map** list shows the PACE stations as well, and a click on one starts PACE. With **NORA map (hamdv.rfcake.com), receive only** on, the station is also listed for the listeners who decode PACE, with the mode **PACEV1**. PACE is never sent to FreeDV Reporter.
+
+---
+
+## AUTO
+
+**AUTO** finds the digital voice mode for you. It is the first of the six buttons next to the **Mode** heading (before **PACE**, also in the **Modes** popup window); on `/mobile` it is the **AUTO** chip before **PACE**. While it is on, the page looks at the stations reported near the dial and runs the right decoder itself.
+
+- **Where it looks.** The **NORA map** (hamdv.rfcake.com) and **FreeDV Reporter**; `/mobile` uses the NORA map only. A station counts when it is reported within 300 Hz of the dial and its map row was updated in the last 15 minutes. AUTO looks every 10 seconds and again just after a retune.
+- **Which station it follows.** A station transmitting now comes first, then the one that transmitted most recently, then a radio set to a mode (the row updated last wins), then what a listener there decodes. This receiver's own receive-only row is skipped. When the stations change mode, AUTO follows within about 10–15 seconds of the map showing the change.
+- **What it does.** It starts the decoder of that mode (PACE V1, NORA V2, Mondrian, RADE V2, or RADE V1 on the sideband the station reports) with its mode and passband, and tunes the dial to the station's reported frequency. If you tune by hand within 300 Hz of the station, AUTO brings the dial back to it about a second after you stop turning; further away it follows whatever is reported there.
+- **Nothing reported.** The decoder that runs is kept and the button turns amber. The receiver is set to USB, the sideband of every digital voice mode (below 10 MHz the band's usual LSB would leave a USB station outside the filter).
+- **A station slightly off frequency.** PACE, NORA V2 and Mondrian measure the station's offset. From 20 Hz on, AUTO moves only the receiver onto the station for that over: the dial and the shown frequency stay where they are, and the receiver returns to the dial as soon as the over ends. Smaller offsets are corrected inside the decoders. A RADE V2 station one carrier (about 62 Hz) off, which RADE V2 cannot lock on, is received 62 Hz over until it locks and for the rest of its over. RADE V1, and RADE V2 once locked, correct their offset themselves.
+- **Modes this page does not decode** (ESCHER, 700D) are named in the button's hover text, and the decoder is left as it is.
+- **Switching it off.** Press **AUTO** again: the decoder keeps running, and if AUTO had set USB the band's own mode comes back. Pressing one of the voice buttons yourself also switches AUTO off.
+- **Hover text and screen readers.** The hover text names the station, where it was reported and any receive shift; screen readers hear each choice, each tuning step and each shift, with the callsign spelled out.
 
 ---
 

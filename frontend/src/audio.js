@@ -4574,9 +4574,14 @@ setAGC(newAGCSpeed) {
     // Built once and kept: storing the command rather than re-deriving it is
     // what keeps the CW offset window from being sent as the plain one.
     const cw = this._cwWindow()
-    this._lastWindowCmd = cw
-      ? { cmd: 'window', ...cw }
-      : { cmd: 'window', l: this.audioL, m: this.audioM, r: this.audioR }
+    let w = cw || { l: this.audioL, m: this.audioM, r: this.audioR }
+    // Receive shift (setRxShift): only the window the server demodulates
+    // moves; audioM, the dial, the display and the reports stay where they are.
+    if (this._rxShiftHz && this.audioMaxSize && this.totalBandwidth) {
+      const d = this._rxShiftHz / this.totalBandwidth * this.audioMaxSize
+      w = { l: Math.floor(w.l + d), m: w.m + d, r: Math.ceil(w.r + d) }
+    }
+    this._lastWindowCmd = { cmd: 'window', ...w }
     this._safeSend(this._lastWindowCmd)
 
     this._diversityRetune()
@@ -4724,6 +4729,56 @@ setAGC(newAGCSpeed) {
 
   getAudioRange() {
     return [this.actualL, this.audioM, this.actualR]
+  }
+
+  // Receive shift for AUTO digital voice: the demodulator listens hz away
+  // from the dial (+ = higher radio frequency), like a RIT. 0 = on the dial.
+  setRxShift(hz) {
+    hz = Math.round(Number(hz) || 0)
+    if (hz === (this._rxShiftHz || 0)) return
+    this._rxShiftHz = hz
+    this.updateAudioParams()
+  }
+
+  getRxShift() {
+    return this._rxShiftHz || 0
+  }
+
+  // Test hook for AUTO digital voice, so it can be tried with no station on
+  // the air: a test script sets globalThis.__dvTestSignal = { re, im, rate,
+  // offsetHz } (an analytic digital voice signal, looped) and the NORA/RADE
+  // decoders get it instead of the receiver's audio, offsetHz from the dial
+  // less the receive shift, as a real station that far off would be. Its
+  // level follows the audio it replaces (times level, default 1).
+  // Without that global this returns null and nothing changes.
+  _dvTestPcm(src, rate) {
+    const s = globalThis.__dvTestSignal
+    const n = src && src.length
+    if (!s || !s.re || !s.im || !n || !rate) return null
+    let e = 0
+    for (let i = 0; i < n; i++) e += src[i] * src[i]
+    s._rmsIn = s._rmsIn ? 0.9 * s._rmsIn + 0.1 * Math.sqrt(e / n) : Math.sqrt(e / n)
+    if (!s._rmsSig) {
+      let q = 0
+      for (let i = 0; i < s.re.length; i++) q += s.re[i] * s.re[i]
+      s._rmsSig = Math.sqrt(q / s.re.length) || 1
+    }
+    const g = (s.level || 1) * s._rmsIn / s._rmsSig
+    const out = new Float32Array(n), N = s.re.length, step = s.rate / rate
+    let t = s._t || 0, ph = s._ph || 0
+    const w = 2 * Math.PI * ((s.offsetHz || 0) - (this._rxShiftHz || 0)) / rate
+    for (let i = 0; i < n; i++) {
+      const k = Math.floor(t), f = t - k, k1 = k + 1 < N ? k + 1 : 0
+      const re = s.re[k] + (s.re[k1] - s.re[k]) * f
+      const im = s.im[k] + (s.im[k1] - s.im[k]) * f
+      out[i] = g * (re * Math.cos(ph) - im * Math.sin(ph))
+      ph += w
+      t += step
+      if (t >= N) t -= N
+    }
+    s._t = t
+    s._ph = ph % (2 * Math.PI)
+    return out
   }
 
   // ── Receive diversity control ───────────────────────────────────────────
@@ -6560,7 +6615,10 @@ js8Pending() {
     // NORA V2 tap — raw mono PCM before any DSP, and before mute/squelch:
     // the receiver needs continuous input to keep its frame sync.
     if (this.decodeNORA) {
-      try { this._noraDecoder.feedPCM(this._monoForDisplay(rawPcm)); }
+      try {
+        const mono = this._monoForDisplay(rawPcm);
+        this._noraDecoder.feedPCM(this._dvTestPcm(mono, this.decoderPcmSps()) || mono);
+      }
       catch(e) { console.error('[NORA2] feed error', e); }
     }
 
@@ -6615,6 +6673,7 @@ js8Pending() {
     if (this.decodeRADE && this._radeSocket && this._radeReady &&
         this._radeSocket.readyState === WebSocket.OPEN) {
       var radePcm = pcmArrayPreBoost || pcmArray;
+      radePcm = this._dvTestPcm(radePcm, this.trueAudioSps) || radePcm;
       try {
         this._radeSocket.send(
           radePcm.buffer.slice(radePcm.byteOffset,

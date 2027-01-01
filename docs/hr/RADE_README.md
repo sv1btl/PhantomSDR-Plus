@@ -36,6 +36,7 @@ To je cijela instalacija. Skripta instalira sistemske pakete preko upravitelja p
    - [NORA V2](#nora-v2)
    - [Mondrian](#mondrian)
    - [PACE V1](#pace-v1)
+   - [AUTO](#auto)
 9. [Provjera i otklanjanje pogrešaka](#provjera-i-otklanjanje-pogrešaka)
 10. [Varijable okruženja](#varijable-okruženja)
 11. [Rješavanje problema](#rješavanje-problema)
@@ -267,7 +268,7 @@ Kad se redak otvori, `rade.log` piše `[FreeDV Reporter] listed as SV1ABC, recei
 
 **NORA V2** je neuronski digitalni glas autora Pietera Ibelingsa, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), licenca MIT). Prenosi govor u manje od 1 kHz na USB-u, otprilike 1,1 do 1,9 kHz iznad prikazane frekvencije, i nastavlja dekodirati i kod slabih signala. Za razliku od RADE-a dekodira se **u pregledniku slušatelja**: stranica učitava autorov dekoder, preveden za web, s njegovim težinama (oko 7 MB, učitava se jednom i zatim ga preglednik čuva). Postaja za njega ne mora ništa instalirati, i dekodira bez RADE sidecara.
 
-- **Pokretanje.** Pritisnite **NORA**, drugi od pet gumba uz naslov **Mode** (nakon **PACE**, ispred **MOND**, **RADE2** i **RADE1**, i u skočnom prozoru **Modes**), ili odaberite **Nora v2** u popisu **Decoder**, nakon DRM. Na `/mobile` to je čip **NORA**. Drugi od pet gumba prelazi izravno na taj dekoder; bilo koji drugi način rada isključuje NORA.
+- **Pokretanje.** Pritisnite **NORA**, treći od šest gumba uz naslov **Mode** (nakon **PACE**, ispred **MOND**, **RADE2** i **RADE1**, i u skočnom prozoru **Modes**), ili odaberite **Nora v2** u popisu **Decoder**, nakon DRM. Na `/mobile` to je čip **NORA**. Drugi od pet gumba prelazi izravno na taj dekoder; bilo koji drugi način rada isključuje NORA.
 - **Ugađanje.** Ugodite frekvenciju postaje (na 40 m, 7,177 MHz). Dekoder pronalazi postaju do oko 150 Hz pomaka.
 - **Ploča** pokazuje *Decoder OK* kad je dekoder učitan i *Frame Sync* dok čuje NORA signal, s omjerom signal/šum, pomakom frekvencije i čutim pozivnim znakovima (zadnjih pet, s lokatorom, SNR-om i vremenom UTC). Čitači zaslona javljaju kad je signal pronađen ili izgubljen i čitaju svaki pozivni znak.
 - **Zvuk.** Dok NORA radi, jedini zvuk je dekodirani govor: vlastiti zvuk prijemnika je utišan, kao kod RADE-a. Od antene do uha NORA dodaje oko 0,6 s.
@@ -290,7 +291,7 @@ Kao na FreeDV Reporteru (pogledajte [FreeDV Reporter, samo prijem](#freedv-repor
 
 **Mondrian** je širi neuronski digitalni glas istog autora, Pietera Ibelingsa, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), licenca MIT): signal širok 2,3 kHz na USB-u, od 350 do 2650 Hz iznad prikazane frekvencije, koji zvuči bolje od NORA-e kad ima mjesta i dobar signal. Kao NORA V2 dekodira se **u pregledniku slušatelja**, s autorovim težinama **Mondrian Lite** (3,2 MB, učitavaju se jednom i zatim ih preglednik čuva). Lite prima isti signal kao puni Mondrian, od punih i Lite postaja jednako, s četvrtinom računanja, pa stiže na običnim računalima i telefonima; pune težine od 15 MB radile su na brzom računalu samo oko tri puta brže od stvarnog vremena. Postaja za njega ne mora ništa instalirati.
 
-- **Pokretanje.** Pritisnite **MOND**, treći od pet gumba uz naslov **Mode** (nakon **PACE** i **NORA**, i u skočnom prozoru **Modes**), ili odaberite **Mondrian** u popisu **Decoder**, nakon Nora v2. Na `/mobile` to je čip **MOND**. Način rada ispod frekvencije glasi **MOND** (USB, 150–2850 Hz).
+- **Pokretanje.** Pritisnite **MOND**, četvrti od šest gumba uz naslov **Mode** (nakon **PACE** i **NORA**, i u skočnom prozoru **Modes**), ili odaberite **Mondrian** u popisu **Decoder**, nakon Nora v2. Na `/mobile` to je čip **MOND**. Način rada ispod frekvencije glasi **MOND** (USB, 150–2850 Hz).
 - **Ugađanje.** Ugodite frekvenciju postaje; dekoder pronalazi postaju do oko 200 Hz pomaka.
 - **Ploča** je prozor NORA-e, s naslovom *Mondrian*, s istim pokazivačima, omjerom signal/šum, pomakom i čutim pozivnim znakovima. Mondrian, NORA i RADE ne mogu dekodirati jedan drugoga: obje strane moraju koristiti isti način rada.
 - **NORA Map i prikaz na karti.** Popis **NORA Map** prikazuje i Mondrian postaje, a klik na jednu pokreće Mondrian. Uz uključeno **NORA map (hamdv.rfcake.com), receive only**, postaja se prikazuje i za slušatelje koji dekodiraju Mondrian, s načinom rada **MONDRIAN1**. Mondrian se nikad ne šalje FreeDV Reporteru.
@@ -301,10 +302,25 @@ Kao na FreeDV Reporteru (pogledajte [FreeDV Reporter, samo prijem](#freedv-repor
 
 **PACE V1** je najnoviji neuronski način rada za digitalni glas istog autora, Pietera Ibelingsa, N4IP ([github.com/ibelinp/pace-vocoder](https://github.com/ibelinp/pace-vocoder), MIT licenca), napravljen za slabe signale: jedan nosilac širok samo 600 Hz, od 1200 do 1800 Hz iznad frekvencije skale na USB-u. U autorovim testovima većina riječi prolazi i na −8 dB, gdje NORA V2 i RADE V2 gube mnoge; na jakim signalima NORA V2 zvuči malo bolje i ima manje kašnjenje. Kao NORA V2, dekodira se **u pregledniku slušatelja**, s autorovim težinama (6,9 MB, učitavaju se jednom, a zatim ih preglednik čuva). Postaja za to ne treba ništa instalirati.
 
-- **Pokretanje.** Pritisnite **PACE**, prvi od pet gumba uz naslov **Mode** (ispred **NORA**, i u skočnom prozoru **Modes**), ili odaberite **PACE v1** u popisu **Decoder**, ispred Nora v2. Na `/mobile` to je čip **PACE**. Način rada ispod frekvencije glasi **PACE** (USB, 1100–1900 Hz).
+- **Pokretanje.** Pritisnite **PACE**, drugi od šest gumba uz naslov **Mode** (nakon **AUTO**, ispred **NORA**, i u skočnom prozoru **Modes**), ili odaberite **PACE v1** u popisu **Decoder**, ispred Nora v2. Na `/mobile` to je čip **PACE**. Način rada ispod frekvencije glasi **PACE** (USB, 1100–1900 Hz).
 - **Ugađanje.** Ugodite frekvenciju skale postaje; dekoder pronalazi postaju do oko 50 Hz pomaka, pa ugađajte pažljivije nego za NORA-u.
 - **Ploča** je prozor NORA-e, s naslovom *PACE V1*, s istim lampicama, SNR-om, pomakom i čutim pozivnim znakovima (PACE šalje pozivni znak na početku i na kraju javljanja i u stankama). Autor mjeri oko 0,84 s od usta do uha. PACE, NORA, Mondrian i RADE ne mogu dekodirati jedan drugoga: obje strane moraju koristiti isti način rada.
 - **NORA Map i prikaz na karti.** Popis **NORA Map** prikazuje i postaje PACE, a klik na jednu pokreće PACE. Kad je uključeno **NORA map (hamdv.rfcake.com), receive only**, postaja se prikazuje i za slušatelje koji dekodiraju PACE, s načinom rada **PACEV1**. PACE se nikad ne šalje na FreeDV Reporter.
+
+---
+
+## AUTO
+
+**AUTO** za vas pronalazi način digitalnog glasa. To je prvi od šest gumba uz naslov **Mode** (ispred **PACE**, i u skočnom prozoru **Modes**); na `/mobile` to je čip **AUTO** ispred **PACE**. Dok je uključen, stranica gleda postaje prijavljene blizu frekvencije i sama pokreće pravi dekoder.
+
+- **Gdje gleda.** Na **NORA map** (hamdv.rfcake.com) i u **FreeDV Reporter**; `/mobile` koristi samo NORA map. Postaja se računa kad je prijavljena unutar 300 Hz od frekvencije i kad je njezin redak na karti osvježen u zadnjih 15 minuta. AUTO gleda svakih 10 sekundi i ponovno odmah nakon svakog ugađanja.
+- **Koju postaju prati.** Najprije postaju koja upravo odašilje, zatim onu koja je odašiljala najnovije, zatim radio postavljen na neki način rada (pobjeđuje redak osvježen posljednji), zatim ono što ondje dekodira neki slušatelj. Vlastiti redak ovog prijamnika „samo prijam” se preskače. Kad postaje promijene način rada, AUTO slijedi otprilike 10–15 sekundi nakon što karta pokaže promjenu.
+- **Što radi.** Pokreće dekoder tog načina rada (PACE V1, NORA V2, Mondrian, RADE V2 ili RADE V1 na bočnom pojasu koji postaja prijavljuje) s njegovim načinom rada i propusnim pojasom te ugađa na frekvenciju koju postaja prijavljuje. Ako ručno ugodite unutar 300 Hz od postaje, AUTO vraća frekvenciju na nju otprilike sekundu nakon što prestanete okretati; dalje od toga prati ono što je ondje prijavljeno.
+- **Ništa nije prijavljeno.** Dekoder koji radi ostaje, a gumb postaje narančast. Prijamnik se prebacuje na USB, bočni pojas svih načina digitalnog glasa (ispod 10 MHz uobičajeni LSB pojasa ostavio bi USB postaju izvan filtra).
+- **Postaja malo izvan frekvencije.** PACE, NORA V2 i Mondrian mjere odstupanje postaje. Od 20 Hz naviše AUTO za to emitiranje pomiče samo prijamnik na postaju: ugađanje i prikazana frekvencija ostaju gdje jesu, a prijamnik se vraća na ugađanje čim emitiranje završi. Manja odstupanja ispravljaju sami dekoderi. RADE V2 postaju pomaknutu za jedan nosilac (oko 62 Hz), na koju se RADE V2 ne može zaključati, prima 62 Hz dalje dok se ne zaključa i do kraja njezina emitiranja. RADE V1, kao i zaključani RADE V2, sami ispravljaju svoje odstupanje.
+- **Načini rada koje ova stranica ne dekodira** (ESCHER, 700D) navode se u tekstu koji se pojavi iznad gumba, a dekoder ostaje kakav jest.
+- **Isključivanje.** Ponovno pritisnite **AUTO**: dekoder nastavlja raditi, a ako je AUTO postavio USB, vraća se način rada pojasa. Ako sami pritisnete neki od gumba za glas, AUTO se također isključuje.
+- **Tekst iznad gumba i čitači zaslona.** Tekst iznad gumba navodi postaju, gdje je prijavljena i eventualni pomak prijama; čitači zaslona čuju svaki izbor, svako ugađanje i svaki pomak, s pozivnim znakom sricanim slovo po slovo.
 
 ---
 

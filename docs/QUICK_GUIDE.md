@@ -563,7 +563,7 @@ On the **Fine Tuning** row, **◀ ▶** scan down or up and stop on the first ch
 | **FM** | narrow FM: VHF repeaters and voice, 12.5 kHz channels above 30 MHz |
 | **WBFM** | wideband FM broadcasting |
 | **IQ** | the raw signal (12 kHz, or 24/48 kHz where the station allows), for recording or other software, with optional demodulators |
-| **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | digital voice: PACE V1, NORA V2, Mondrian and FreeDV RADE (chapter 11) |
+| **AUTO**, **PACE**, **NORA**, **MOND**, **RADE2**, **RADE1** | digital voice: PACE V1, NORA V2, Mondrian and FreeDV RADE (chapter 11) |
 
 Change the bandwidth by dragging the edges of the passband on the waterfall, or in the **IF Filters** window. Picking a digital mode sets both the sideband and the passband.
 
@@ -785,9 +785,15 @@ Full chapter: [RADE README — Mondrian](https://github.com/sv1btl/PhantomSDR-Pl
 
 ### PACE V1
 
-**PACE V1**, by the same author, is the mode for weak signals: one carrier only 600 Hz wide on USB (1200–1800 Hz), with which most words still come through at −8 dB on the author's tests. Press **PACE**, the first button next to the Mode heading (or pick **PACE v1** in the Decoder list), and tune the station's frequency carefully: the decoder finds it up to about 50 Hz off. It is decoded in your browser with the author's weights (6.9 MB, loaded once), and shares NORA's window, the **NORA Map** list and the map listing (mode PACEV1).
+**PACE V1**, by the same author, is the mode for weak signals: one carrier only 600 Hz wide on USB (1200–1800 Hz), with which most words still come through at −8 dB on the author's tests. Press **PACE**, the second button next to the Mode heading, after AUTO (or pick **PACE v1** in the Decoder list), and tune the station's frequency carefully: the decoder finds it up to about 50 Hz off. It is decoded in your browser with the author's weights (6.9 MB, loaded once), and shares NORA's window, the **NORA Map** list and the map listing (mode PACEV1).
 
 Full chapter: [RADE README — PACE V1](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/RADE_README.md#pace-v1)
+
+### AUTO
+
+**AUTO**, the first button next to the Mode heading (also on `/mobile`), runs the right digital voice decoder by itself. It looks up the stations that the NORA map and FreeDV Reporter report within 300 Hz of the dial (rows updated in the last 15 minutes; `/mobile` uses the NORA map only), prefers the station transmitting now or most recently, starts its decoder and tunes to the station. A hand retune within 300 Hz is brought back to the station; with nothing reported the receiver is set to USB and the button turns amber. A station slightly off frequency is received where it is, for that over only: the shown frequency does not move. Press **AUTO** again to switch it off; the decoder keeps running.
+
+Full chapter: [RADE README — AUTO](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/RADE_README.md#auto)
 
 ### DRM
 

@@ -128,6 +128,8 @@
 
   import PassbandTuner from "./lib/PassbandTuner.svelte";
   import FreeDVReporter from "./lib/FreeDVReporter.svelte";
+  import { reporter as fdvReporter } from "./lib/freedv-reporter.js";
+  import { createDvAuto, fromReporter } from "./lib/dvAuto.js";
   import SwSchedule from "./lib/SwSchedule.svelte";
   import FrequencyInput from "./lib/FrequencyInput.svelte";
   import FreqKeypad from "./lib/FreqKeypad.svelte";
@@ -4084,6 +4086,7 @@
         noraSynced = !!event.sync;
         noraSnr = Number.isFinite(event.snr) ? event.snr : null;
         noraOffset = Number.isFinite(event.offset) ? event.offset : null;
+        _dvAutoFineNora(event);
         if (noraSynced !== _noraWasSynced) {
           _noraWasSynced = noraSynced;
           a11yAnnounce(noraSynced ? `${name} signal found` : `${name} signal lost`);
@@ -4176,6 +4179,7 @@
   function radeTuneByHint() {
     if (!radeMistune) return;
     tuneByStep(radeMistune * RADE_CARRIER_STEP_HZ);
+    if (dvAutoOn) _dvAutoDial = Math.round(Number(frequency) * 1000);   // AUTO keeps this spot
     radeMistune = 0;
     radeMistuneHoldUntil = Date.now() + 3000;
   }
@@ -7338,6 +7342,7 @@
             radeVersion === 2 && !event.synced && Date.now() >= radeMistuneHoldUntil
               ? Math.sign(Number(event.mistune) || 0)
               : 0;
+          _dvAutoRadeHint(radeMistune, !!event.synced);
         } else if (event.type === "heard" && event.call) {
           const d = new Date();
           const utc = String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
@@ -7677,7 +7682,198 @@
   // Spoken names of the digital-voice decoders (screen readers).
   const DV_SPOKEN = { pace: "PACE V1", nora2: "NORA V2", mondrian: "Mondrian", rade2: "RADE V2",
     radeu: "RADE V1 upper sideband", radel: "RADE V1 lower sideband" };
+  // ── AUTO digital voice (lib/dvAuto.js) ──────────────────────────────
+  // While on, the NORA map and FreeDV Reporter say which mode the station
+  // reported at the dial uses, and that decoder is started. A press on one
+  // of the voice buttons is the listener's own choice and switches AUTO off.
+  let dvAutoOn = false;
+  let dvAutoPick = null;       // pickDvMode() result, or null = nothing reported here
+  let _dvAuto = null;
+  let _dvAutoUnsub = null;
+  let _dvAutoRows = [];
+  let _dvAutoTimer = null;
+  function dvAutoPicked(res) {
+    dvAutoPick = res;
+    if (!dvAutoOn) return;
+    if (!res) { _dvAutoUsb(); a11yAnnounce("AUTO: no digital voice station reported here"); return; }
+    if (res.unsupported) { a11yAnnounce(`AUTO: ${res.name} reported here, not decoded by this page`); return; }
+    const on = decoderOn ? selectedDecoder : "none";
+    if (on !== res.key) launchDecoder(res.key);
+    // Tune to the station's reported frequency. Only here, once per newly
+    // picked station: a later hand retune near it is the listener's own and
+    // is kept (the same station gives no new pick).
+    _dvFine = { done: false, seen: null };
+    _dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 };
+    _dvShift(0);
+    const d = Math.round(res.offsetHz || 0);
+    // The dial still turning (a sweep past this station): the check 0.8 s
+    // after it stops does the move (dvAutoHold), if the station is still there.
+    const moving = Date.now() - _dvDialMovedAt < 700;
+    const tuned = !moving && Math.abs(d) >= DV_AUTO_TUNE_MIN_HZ;
+    if (tuned) tuneByStep(d);
+    _dvAutoDial = moving ? null : _dvDialHz();
+    a11yAnnounce(`AUTO: ${res.name}${res.call ? " from " + res.call.split("").join(" ") : ""}` +
+      (tuned ? `, tuned ${d > 0 ? "up" : "down"} ${Math.abs(d)} hertz to the station` : ""));
+  }
+  // Every digital voice mode is sent on USB, on every band. With nothing
+  // reported and no decoder running, AUTO listens on USB (below 10 MHz the
+  // band's LSB would put a USB station outside the filter). Only after a pick
+  // of "nothing" or a retune, so a mode picked by hand stays until then.
+  // Switching AUTO off gives the band's own mode back.
+  let _dvAutoSetUsb = false;
+  function _dvAutoUsb() {
+    if (!dvAutoOn || (dvAutoPick && dvAutoPick.key) || _decoderOwnsReceiver()) return;
+    if (demodulation === "USB") return;
+    SetMode("USB");
+    _dvAutoSetUsb = true;
+    a11yAnnounce("AUTO: USB, the sideband of digital voice");
+  }
+  function _dvAutoUsbBack() {
+    const was = _dvAutoSetUsb;
+    _dvAutoSetUsb = false;
+    if (!was || _decoderOwnsReceiver() || demodulation !== "USB") return;
+    const m = _bandDefaultMode();
+    if (m && m !== "USB") SetMode(m);
+  }
+  const DV_AUTO_TUNE_MIN_HZ = 5;
+  // The same station checked again (every 10 s, and 0.8 s after any retune):
+  // a dial that is no longer where AUTO put it was moved by hand, and is
+  // pulled back to the station. Where AUTO put it = its move to the station,
+  // a fine-tune, or a RADE V2 Tune up/down press (hand or AUTO).
+  let _dvAutoDial = null;
+  const _dvDialHz = () => Math.round(Number(frequency) * 1000);
+  function dvAutoHold(res) {
+    if (!dvAutoOn || !res || !res.key || res.unsupported) return;
+    // Not while the listener is still turning the dial: FreeDV Reporter
+    // updates arrive many times a second and each one checks.
+    if (Date.now() - _dvDialMovedAt < 700) return;
+    const dial = _dvDialHz();
+    if (_dvAutoDial !== null && Math.abs(dial - _dvAutoDial) <= 2) return;
+    const d = Math.round(res.freq - dial);
+    if (Math.abs(d) < DV_AUTO_TUNE_MIN_HZ) { _dvAutoDial = dial; return; }
+    tuneByStep(d);
+    _dvAutoDial = _dvDialHz();
+    _dvFine = { done: false, seen: null };
+    _dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 };
+    a11yAnnounce(`AUTO: tuned ${d > 0 ? "up" : "down"} ${Math.abs(d)} hertz to ${res.call ? res.call.split("").join(" ") : res.name}`);
+  }
+  // Receive correction while AUTO is on: a station a little off frequency is
+  // received by shifting only the demodulator (audio.setRxShift, like a
+  // RIT). The dial and the shown frequency stay; the shift goes back to 0 as
+  // soon as the over ends, on a retune, a new pick and AUTO off.
+  //
+  // PACE, NORA V2, Mondrian measure the offset once locked (USB: +30 = the
+  // station is 30 Hz higher). They follow it by themselves, so small offsets
+  // are left to them; from DV_AUTO_SHIFT_MIN_HZ on the signal is moved back
+  // into the middle of the filter (bench 2027-01-01: a 30 Hz step mid-over
+  // keeps all three locked, 1-2 s of lower SNR). RADE V1/V2 are not shifted
+  // while locked: they do not follow a step (V1 lost sync for ~2 s, V2 kept
+  // a stale estimate ~4 s) and correct offsets inside their range anyway.
+  const DV_AUTO_SHIFT_MIN_HZ = 20;
+  let dvAutoShiftHz = 0;
+  function _dvShift(hz) {
+    hz = Math.round(hz || 0);
+    if (hz === dvAutoShiftHz) return;
+    dvAutoShiftHz = hz;
+    if (audio && typeof audio.setRxShift === "function") audio.setRxShift(hz);
+  }
+  let _dvFine = { done: false, seen: null };
+  function _dvAutoFineNora(ev) {
+    if (!ev.sync) {
+      _dvFine = { done: false, seen: null };
+      if (dvAutoShiftHz) { _dvShift(0); a11yAnnounce("AUTO: over ended, receiving on the dial again"); }
+      return;
+    }
+    if (!dvAutoOn || _dvFine.done) return;
+    const off = Math.round(Number(ev.offset));
+    if (!Number.isFinite(off)) return;
+    if (_dvFine.seen === null || Math.abs(off - _dvFine.seen) > 3) { _dvFine.seen = off; return; }
+    _dvFine.done = true;
+    if (Math.abs(off) < DV_AUTO_SHIFT_MIN_HZ) return;
+    _dvShift(dvAutoShiftHz + off);
+    a11yAnnounce(`AUTO: station ${Math.abs(off)} hertz ${off > 0 ? "high" : "low"}, received there`);
+  }
+  // RADE V2 does not lock on a station one carrier (~62 Hz) off and says so
+  // (rade_helper.py hint, benched never the wrong way). Once the hint has
+  // stood for a second, AUTO receives 62 Hz over; if V2 does not lock within
+  // 6 s, or when the locked over ends, it is back to 0.
+  let _dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 };
+  function _dvAutoRadeHint(sign, synced) {
+    if (!dvAutoOn) return;
+    const now = Date.now();
+    if (dvAutoShiftHz && _dvRadeHint.shiftAt) {
+      // A single unsynced frame inside an over (seen on the bench) is not its
+      // end: back to the dial after 1 s without sync.
+      if (synced) { _dvRadeHint.locked = true; _dvRadeHint.lostAt = 0; return; }
+      if (_dvRadeHint.locked && !_dvRadeHint.lostAt) { _dvRadeHint.lostAt = now; return; }
+      if ((_dvRadeHint.locked && now - _dvRadeHint.lostAt >= 1000) || (!_dvRadeHint.locked && now - _dvRadeHint.shiftAt > 6000)) {
+        _dvShift(0);
+        _dvRadeHint = { sign: 0, since: 0, shiftAt: 0, locked: false, lostAt: 0 };
+        a11yAnnounce("AUTO: receiving on the dial again");
+      }
+      return;
+    }
+    if (!sign) { _dvRadeHint.sign = 0; return; }
+    if (sign !== _dvRadeHint.sign) { _dvRadeHint.sign = sign; _dvRadeHint.since = now; return; }
+    if (now - _dvRadeHint.since < 1000) return;
+    _dvShift(sign * RADE_CARRIER_STEP_HZ);
+    _dvRadeHint = { sign: 0, since: 0, shiftAt: now, locked: false, lostAt: 0 };
+    a11yAnnounce(`AUTO: RADE V2 one carrier ${sign > 0 ? "high" : "low"}, received there`);
+  }
+  function toggleDvAuto() {
+    if (dvAutoOn) { dvAutoStop(); a11yAnnounce("AUTO off"); return; }
+    dvAutoOn = true;
+    dvAutoPick = null;
+    _dvAuto = _dvAuto || createDvAuto({
+      getDialHz: () => Number(frequency) * 1000,
+      onPick: dvAutoPicked,
+      onSame: dvAutoHold,
+      extra: () => _dvAutoRows,
+      ownCall: siteCallsign || "",
+    });
+    // FreeDV Reporter holds its connection only while someone listens to it.
+    _dvAutoUnsub = fdvReporter.subscribe((v) => { _dvAutoRows = fromReporter(v.stations); if (_dvAuto) _dvAuto.check(); });
+    _dvAuto.start();
+    a11yAnnounce("AUTO on: the decoder follows the digital voice station reported near this frequency, and AUTO tunes to it");
+  }
+  function dvAutoStop() {
+    if (dvAutoOn) _dvAutoUsbBack();
+    _dvShift(0);
+    dvAutoOn = false;
+    dvAutoPick = null;
+    _dvAutoDial = null;
+    if (_dvAuto) _dvAuto.stop();
+    if (_dvAutoUnsub) { _dvAutoUnsub(); _dvAutoUnsub = null; }
+    _dvAutoRows = [];
+  }
+  // A retune: look again once the dial has settled.
+  let _dvDialMovedAt = 0;
+  $: if (dvAutoOn && frequency) {
+    _dvDialMovedAt = Date.now();
+    _dvShift(0);                 // a retune: receive on the new dial
+    clearTimeout(_dvAutoTimer);
+    _dvAutoTimer = setTimeout(() => { if (_dvAuto) _dvAuto.check(); _dvAutoUsb(); }, 800);
+  }
+  onDestroy(() => { clearTimeout(_dvAutoTimer); dvAutoStop(); });
+  function dvAutoTitle(on, pick, khz, shift = 0) {
+    if (!on) return "AUTO: start the digital voice decoder that the NORA map and FreeDV Reporter report near this frequency, tune to the station and correct the receive for a station slightly off";
+    const rx = shift ? `; receiving ${shift > 0 ? "+" : ""}${shift} Hz from the dial for this over` : "";
+    if (!pick) return `AUTO is on — no digital voice station reported here yet (checked every 10 s)${rx}. Click to switch AUTO off`;
+    const d = Math.round(pick.freq - Number(khz) * 1000);     // from the dial now
+    const off = Number.isFinite(d) && d ? ` (${d > 0 ? "+" : ""}${d} Hz)` : "";
+    return pick.unsupported
+      ? `AUTO is on — ${pick.name} reported here by ${pick.call}${off}, not decoded by this page. Click to switch AUTO off`
+      : `AUTO is on — ${pick.name}: ${pick.call}${off}, ${pick.how} (${pick.src})${rx}. Click to switch AUTO off`;
+  }
+  function dvAutoSpoken(on, pick) {
+    if (!on) return "AUTO digital voice: start the decoder of the station reported at this frequency";
+    if (!pick) return "AUTO digital voice, on, no station reported here. Press to switch off";
+    return `AUTO digital voice, on, ${pick.name}${pick.unsupported ? ", not decoded here" : ""}. Press to switch off`;
+  }
+
   function launchRadeDecoder(which) {
+    // The pressed decoder sets its own mode: no band mode back in between.
+    if (dvAutoOn) { _dvAutoSetUsb = false; dvAutoStop(); a11yAnnounce("AUTO off"); }
     const on = decoderOn ? selectedDecoder : "none";
     let key;
     if (which === "RADE1") {
@@ -13460,6 +13656,11 @@ Shift + Ctrl + Wheel = snap to .00 KHz"
                     {activeDecoder}
                     onSelect={(mode) => SetMode(mode, true)}
                     onRade={(which) => launchRadeDecoder(which)}
+                    autoOn={dvAutoOn}
+                    autoFound={!!(dvAutoPick && dvAutoPick.key)}
+                    autoTitle={dvAutoTitle(dvAutoOn, dvAutoPick, frequency, dvAutoShiftHz)}
+                    autoSpoken={dvAutoSpoken(dvAutoOn, dvAutoPick)}
+                    onAuto={toggleDvAuto}
                   />
 
                     <div style="margin-bottom: 5px; margin-top: 5px;">
@@ -14118,6 +14319,11 @@ Slider: share of denoised audio, the rest is the original"
                     {activeDecoder}
                     onSelect={(mode) => SetMode(mode, true)}
                     onRade={(which) => launchRadeDecoder(which)}
+                    autoOn={dvAutoOn}
+                    autoFound={!!(dvAutoPick && dvAutoPick.key)}
+                    autoTitle={dvAutoTitle(dvAutoOn, dvAutoPick, frequency, dvAutoShiftHz)}
+                    autoSpoken={dvAutoSpoken(dvAutoOn, dvAutoPick)}
+                    onAuto={toggleDvAuto}
                   />
 
                     <div><hr class="border-gray-600 my-2" /></div>
@@ -14688,11 +14894,20 @@ Slider: share of denoised audio, the rest is the original"
                                 </div>
                                 <!-- RADE v1 one-touch decoder launch -->
                                 <div
-                                  class="grid grid-cols-5 gap-2 w-full max-w-md mt-3"
+                                  class="grid grid-cols-6 gap-2 w-full max-w-md mt-3"
                                 >
+                                  <button
+                                    class="retro-button text-white font-bold h-10 text-sm whitespace-nowrap tracking-tight px-0.5 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvAutoOn
+                                      ? (dvAutoPick && dvAutoPick.key ? 'bg-green-700 pressed scale-95' : 'bg-amber-700 pressed scale-95')
+                                      : 'bg-gray-700 hover:bg-gray-600'}"
+                                    title={dvAutoTitle(dvAutoOn, dvAutoPick, frequency, dvAutoShiftHz)}
+                                    aria-pressed={dvAutoOn}
+                                    aria-label={dvAutoSpoken(dvAutoOn, dvAutoPick)}
+                                    on:click={toggleDvAuto}
+                                  >AUTO</button>
                                   {#each DV_POPUP_BUTTONS as [label, key, mode, dvTitle]}
                                     <button
-                                      class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvButtonOn(key, activeDecoder)
+                                      class="retro-button text-white font-bold h-10 text-sm whitespace-nowrap tracking-tight px-0.5 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvButtonOn(key, activeDecoder)
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
                                       title={dvTitle}
@@ -19741,11 +19956,20 @@ Slider: share of denoised audio, the rest is the original"
                                 </div>
                                 <!-- RADE v1 one-touch decoder launch -->
                                 <div
-                                  class="grid grid-cols-5 gap-2 w-full max-w-md mt-3"
+                                  class="grid grid-cols-6 gap-2 w-full max-w-md mt-3"
                                 >
+                                  <button
+                                    class="retro-button text-white font-bold h-10 text-sm whitespace-nowrap tracking-tight px-0.5 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvAutoOn
+                                      ? (dvAutoPick && dvAutoPick.key ? 'bg-green-700 pressed scale-95' : 'bg-amber-700 pressed scale-95')
+                                      : 'bg-gray-700 hover:bg-gray-600'}"
+                                    title={dvAutoTitle(dvAutoOn, dvAutoPick, frequency, dvAutoShiftHz)}
+                                    aria-pressed={dvAutoOn}
+                                    aria-label={dvAutoSpoken(dvAutoOn, dvAutoPick)}
+                                    on:click={toggleDvAuto}
+                                  >AUTO</button>
                                   {#each DV_POPUP_BUTTONS as [label, key, mode, dvTitle]}
                                     <button
-                                      class="retro-button text-white font-bold h-10 text-base rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvButtonOn(key, activeDecoder)
+                                      class="retro-button text-white font-bold h-10 text-sm whitespace-nowrap tracking-tight px-0.5 rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvButtonOn(key, activeDecoder)
                                         ? 'bg-blue-600 pressed scale-95'
                                         : 'bg-gray-700 hover:bg-gray-600'}"
                                       title={dvTitle}

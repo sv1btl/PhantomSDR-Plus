@@ -36,6 +36,7 @@ C'est toute l'installation. Le script installe les paquets système avec le gest
    - [NORA V2](#nora-v2)
    - [Mondrian](#mondrian)
    - [PACE V1](#pace-v1)
+   - [AUTO](#auto)
 9. [Vérification et débogage](#vérification-et-débogage)
 10. [Variables d'environnement](#variables-denvironnement)
 11. [Dépannage](#dépannage)
@@ -267,7 +268,7 @@ Quand une ligne s'ouvre, `rade.log` écrit `[FreeDV Reporter] listed as SV1ABC, 
 
 **NORA V2** est une voix numérique neuronale de Pieter Ibelings, N4IP ([github.com/ibelinp/nora-vocoder](https://github.com/ibelinp/nora-vocoder), licence MIT). Elle transporte la parole en moins de 1 kHz en USB, entre environ 1,1 et 1,9 kHz au-dessus de l'affichage, et continue à décoder sur des signaux faibles. Contrairement à RADE, elle est décodée **dans le navigateur de l'auditeur** : la page charge le décodeur de l'auteur, compilé pour le web, avec ses poids (environ 7 Mo, chargés une fois puis gardés par le navigateur). La station n'a rien à installer pour elle, et elle décode sans le sidecar RADE.
 
-- **La lancer.** Appuyez sur **NORA**, le deuxième des cinq boutons à côté du titre **Mode** (après **PACE**, avant **MOND**, **RADE2** et **RADE1**, aussi dans la fenêtre surgissante **Modes**), ou choisissez **Nora v2** dans la liste **Decoder**, après DRM. Sur `/mobile` c'est la puce **NORA**. Un autre des cinq boutons passe directement à ce décodeur ; tout autre mode arrête NORA.
+- **La lancer.** Appuyez sur **NORA**, le troisième des six boutons à côté du titre **Mode** (après **PACE**, avant **MOND**, **RADE2** et **RADE1**, aussi dans la fenêtre surgissante **Modes**), ou choisissez **Nora v2** dans la liste **Decoder**, après DRM. Sur `/mobile` c'est la puce **NORA**. Un autre des cinq boutons passe directement à ce décodeur ; tout autre mode arrête NORA.
 - **Accord.** Accordez-vous sur la fréquence de la station (sur 40 m, 7,177 MHz). Le décodeur trouve une station jusqu'à environ 150 Hz d'écart.
 - **Le panneau** affiche *Decoder OK* quand le décodeur est chargé et *Frame Sync* tant qu'il entend un signal NORA, avec le rapport signal/bruit, l'écart de fréquence et les indicatifs entendus (les cinq derniers, avec locator, SNR et heure UTC). Les lecteurs d'écran disent quand un signal est trouvé ou perdu et lisent chaque indicatif.
 - **Son.** Tant que NORA fonctionne, le seul son est la parole décodée : le son propre du récepteur est coupé, comme avec RADE. De l'antenne à l'oreille, NORA ajoute environ 0,6 s.
@@ -290,7 +291,7 @@ Comme sur FreeDV Reporter (voir [FreeDV Reporter, réception seule](#freedv-repo
 
 **Mondrian** est le mode de voix numérique neuronale le plus large du même auteur, Pieter Ibelings, N4IP ([github.com/ibelinp/mondrian-vocoder](https://github.com/ibelinp/mondrian-vocoder), licence MIT) : un signal de 2,3 kHz en USB, de 350 à 2650 Hz au-dessus de l'affichage, qui sonne mieux que NORA quand il y a de la place et un bon signal. Comme NORA V2, il est décodé **dans le navigateur de l'auditeur**, avec les poids **Mondrian Lite** de l'auteur (3,2 Mo, chargés une fois puis gardés par le navigateur). Lite reçoit le même signal que Mondrian complet, des stations complètes comme Lite, avec un quart du calcul, et suit donc sur des ordinateurs et téléphones ordinaires ; les poids complets de 15 Mo n'allaient qu'environ trois fois plus vite que le temps réel sur un PC rapide. La station n'a rien à installer pour lui.
 
-- **Le lancer.** Appuyez sur **MOND**, le troisième des cinq boutons à côté du titre **Mode** (après **PACE** et **NORA**, aussi dans la fenêtre surgissante **Modes**), ou choisissez **Mondrian** dans la liste **Decoder**, après Nora v2. Sur `/mobile` c'est la puce **MOND**. Le mode sous la fréquence indique **MOND** (USB, 150–2850 Hz).
+- **Le lancer.** Appuyez sur **MOND**, le quatrième des six boutons à côté du titre **Mode** (après **PACE** et **NORA**, aussi dans la fenêtre surgissante **Modes**), ou choisissez **Mondrian** dans la liste **Decoder**, après Nora v2. Sur `/mobile` c'est la puce **MOND**. Le mode sous la fréquence indique **MOND** (USB, 150–2850 Hz).
 - **Accord.** Accordez-vous sur la fréquence de la station ; le décodeur trouve une station jusqu'à environ 200 Hz d'écart.
 - **Le panneau** est la fenêtre de NORA, intitulée *Mondrian*, avec les mêmes voyants, rapport signal/bruit, écart et indicatifs entendus. Mondrian, NORA et RADE ne se décodent pas entre eux : les deux côtés doivent utiliser le même mode.
 - **NORA Map et inscription sur la carte.** La liste **NORA Map** montre aussi les stations Mondrian, et un clic sur l'une lance Mondrian. Avec **NORA map (hamdv.rfcake.com), receive only** activé, la station figure aussi pour les auditeurs qui décodent Mondrian, avec le mode **MONDRIAN1**. Mondrian n'est jamais envoyé à FreeDV Reporter.
@@ -301,10 +302,25 @@ Comme sur FreeDV Reporter (voir [FreeDV Reporter, réception seule](#freedv-repo
 
 **PACE V1** est le plus récent mode de voix numérique neuronale du même auteur, Pieter Ibelings, N4IP ([github.com/ibelinp/pace-vocoder](https://github.com/ibelinp/pace-vocoder), licence MIT), conçu pour les signaux faibles : une seule porteuse large de 600 Hz seulement, de 1200 à 1800 Hz au-dessus du cadran en USB. Dans les essais de l'auteur, la plupart des mots passent encore à −8 dB, là où NORA V2 et RADE V2 en perdent beaucoup ; sur les signaux forts, NORA V2 sonne un peu mieux et a moins de retard. Comme NORA V2, il est décodé **dans le navigateur de l'auditeur**, avec les poids de l'auteur (6,9 Mo, chargés une fois puis gardés par le navigateur). La station n'a rien à installer pour lui.
 
-- **Le lancer.** Appuyez sur **PACE**, le premier des cinq boutons à côté du titre **Mode** (avant **NORA**, aussi dans la fenêtre surgissante **Modes**), ou choisissez **PACE v1** dans la liste **Decoder**, avant Nora v2. Sur `/mobile` c'est la puce **PACE**. Le mode sous la fréquence indique **PACE** (USB, 1100–1900 Hz).
+- **Le lancer.** Appuyez sur **PACE**, le deuxième des six boutons à côté du titre **Mode** (après **AUTO**, avant **NORA**, aussi dans la fenêtre surgissante **Modes**), ou choisissez **PACE v1** dans la liste **Decoder**, avant Nora v2. Sur `/mobile` c'est la puce **PACE**. Le mode sous la fréquence indique **PACE** (USB, 1100–1900 Hz).
 - **Accord.** Accordez-vous sur la fréquence de cadran de la station ; le décodeur trouve une station jusqu'à environ 50 Hz d'écart, accordez donc plus soigneusement que pour NORA.
 - **Le panneau** est la fenêtre de NORA, intitulée *PACE V1*, avec les mêmes voyants, SNR, écart et indicatifs entendus (PACE envoie l'indicatif au début et à la fin de chaque passage et dans les pauses). L'auteur mesure environ 0,84 s de la bouche à l'oreille. PACE, NORA, Mondrian et RADE ne se décodent pas entre eux : les deux extrémités doivent utiliser le même mode.
 - **NORA Map et l'inscription sur la carte.** La liste **NORA Map** montre aussi les stations PACE, et un clic sur l'une lance PACE. Avec **NORA map (hamdv.rfcake.com), receive only** activé, la station est aussi inscrite pour les auditeurs qui décodent PACE, avec le mode **PACEV1**. PACE n'est jamais envoyé à FreeDV Reporter.
+
+---
+
+## AUTO
+
+**AUTO** trouve pour vous le mode de voix numérique. C'est le premier des six boutons à côté du titre **Mode** (avant **PACE**, aussi dans la fenêtre surgissante **Modes**) ; sur `/mobile` c'est la puce **AUTO** avant **PACE**. Tant qu'il est actif, la page regarde les stations signalées près de la fréquence et lance elle-même le bon décodeur.
+
+- **Où il regarde.** Dans la **NORA map** (hamdv.rfcake.com) et dans **FreeDV Reporter** ; `/mobile` n'utilise que la NORA map. Une station compte lorsqu'elle est signalée à moins de 300 Hz de la fréquence et que sa ligne de la carte a été mise à jour dans les 15 dernières minutes. AUTO regarde toutes les 10 secondes, et de nouveau juste après chaque changement d'accord.
+- **Quelle station il suit.** D'abord une station qui émet maintenant, puis celle qui a émis le plus récemment, puis une radio réglée sur un mode (la ligne mise à jour en dernier l'emporte), puis ce qu'un auditeur décode là. La ligne « réception seule » de ce récepteur est ignorée. Quand les stations changent de mode, AUTO suit environ 10 à 15 secondes après que la carte a montré le changement.
+- **Ce qu'il fait.** Il lance le décodeur de ce mode (PACE V1, NORA V2, Mondrian, RADE V2, ou RADE V1 sur la bande latérale que signale la station) avec son mode et sa bande passante, et s'accorde sur la fréquence que signale la station. Si vous accordez à la main à moins de 300 Hz de la station, AUTO ramène la fréquence sur elle environ une seconde après que vous avez cessé de tourner ; plus loin, il suit ce qui est signalé là.
+- **Rien de signalé.** Le décodeur en marche est gardé et le bouton devient orange. Le récepteur passe en USB, la bande latérale de tous les modes de voix numérique (sous 10 MHz, la LSB habituelle de la bande laisserait une station USB hors du filtre).
+- **Une station un peu décalée.** PACE, NORA V2 et Mondrian mesurent le décalage de la station. À partir de 20 Hz, AUTO déplace seulement le récepteur sur la station pour ce passage : l'accord et la fréquence affichée restent où ils sont, et le récepteur revient sur l'accord dès la fin du passage. Les décalages plus petits sont corrigés dans les décodeurs. Une station RADE V2 décalée d'une porteuse (environ 62 Hz), sur laquelle RADE V2 ne s'accroche pas, est reçue 62 Hz plus loin jusqu'à ce qu'il s'accroche et pour le reste de son passage. RADE V1, et RADE V2 une fois accroché, corrigent eux-mêmes leur décalage.
+- **Les modes que cette page ne décode pas** (ESCHER, 700D) sont nommés dans l'info-bulle du bouton, et le décodeur reste tel qu'il est.
+- **L'arrêter.** Appuyez de nouveau sur **AUTO** : le décodeur continue et, si AUTO avait mis l'USB, le mode propre de la bande revient. Appuyer vous-même sur un des boutons de voix arrête aussi AUTO.
+- **Info-bulle et lecteurs d'écran.** L'info-bulle indique la station, où elle a été signalée et tout décalage de réception ; les lecteurs d'écran entendent chaque choix, chaque accord et chaque décalage, avec l'indicatif épelé.
 
 ---
 

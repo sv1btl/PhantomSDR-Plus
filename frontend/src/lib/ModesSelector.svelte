@@ -33,6 +33,12 @@
   export let onRade = () => {};
   /** The decoder currently running: "pace", "nora2", "rade2", "radel", "radeu", "ft8" … or "none". */
   export let activeDecoder = "none";
+  /** AUTO digital voice (lib/dvAuto.js in App.svelte): on, a mode found, texts, toggle. */
+  export let autoOn = false;
+  export let autoFound = false;
+  export let autoTitle = "";
+  export let autoSpoken = "";
+  export let onAuto = () => {};
   /** [label, decoder key, mode passed to onRade, hover text] */
   // RADE1 is one button for RADE v1: USB, pressed again LSB, a third time off.
   const DV_BUTTONS = [
@@ -62,10 +68,19 @@
                     </h3>
                     <!-- One-touch digital voice decoders: PACE (V1, USB), NORA (V2, USB), MOND (Mondrian, USB),
                          RADE2 (V2, USB), then RADE1 (v1, USB then LSB) — stretched to fill the line -->
-                    <div class="grid grid-cols-5 gap-1 flex-1 min-w-0">
+                    <div class="grid grid-cols-6 gap-1 flex-1 min-w-0">
+                      <button
+                        class="retro-button text-[10px] leading-none tracking-tight font-bold text-white h-7 px-0.5 min-w-0 whitespace-nowrap rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {autoOn
+                          ? (autoFound ? 'bg-green-700 pressed scale-95' : 'bg-amber-700 pressed scale-95')
+                          : 'bg-gray-700 hover:bg-gray-600'}"
+                        title={autoTitle}
+                        aria-pressed={autoOn}
+                        aria-label={autoSpoken}
+                        on:click={onAuto}
+                      >AUTO</button>
                       {#each DV_BUTTONS as [label, key, mode, title]}
                         <button
-                          class="retro-button text-xs font-bold text-white h-7 px-1 min-w-0 whitespace-nowrap rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvOn(key, activeDecoder)
+                          class="retro-button text-[10px] leading-none tracking-tight font-bold text-white h-7 px-0.5 min-w-0 whitespace-nowrap rounded-md flex items-center justify-center border border-gray-600 shadow-inner transition-all duration-200 ease-in-out {dvOn(key, activeDecoder)
                             ? 'bg-blue-600 pressed scale-95'
                             : 'bg-gray-700 hover:bg-gray-600'}"
                           {title}

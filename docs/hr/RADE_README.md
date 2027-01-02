@@ -272,6 +272,7 @@ Kad se redak otvori, `rade.log` piše `[FreeDV Reporter] listed as SV1ABC, recei
 - **Ugađanje.** Ugodite frekvenciju postaje (na 40 m, 7,177 MHz). Dekoder pronalazi postaju do oko 150 Hz pomaka.
 - **Ploča** pokazuje *Decoder OK* kad je dekoder učitan i *Frame Sync* dok čuje NORA signal, s omjerom signal/šum, pomakom frekvencije i čutim pozivnim znakovima (zadnjih pet, s lokatorom, SNR-om i vremenom UTC). Čitači zaslona javljaju kad je signal pronađen ili izgubljen i čitaju svaki pozivni znak.
 - **Zvuk.** Dok NORA radi, jedini zvuk je dekodirani govor: vlastiti zvuk prijemnika je utišan, kao kod RADE-a. Od antene do uha NORA dodaje oko 0,6 s.
+- **Zvuk bez gubitaka.** Svaki dekoder digitalnog govora (RADE V1, RADE V2, NORA V2, Mondrian i PACE V1) dobiva FLAC bez gubitaka, nikad Opus. Dok jedan radi, stranica javlja poslužitelju da ne prima Opus, a poslužitelj tog slušatelja drži na FLAC-u, i na postaji čiji je `audio_compression` `"opus"`; C-QUAM ga u međuvremenu ne može prebaciti na Opus. Kad dekoder stane, slušatelj se vraća na postavku postaje. Ništa se ne podešava.
 
 ### NORA Map
 
@@ -295,6 +296,7 @@ Kao na FreeDV Reporteru (pogledajte [FreeDV Reporter, samo prijem](#freedv-repor
 - **Ugađanje.** Ugodite frekvenciju postaje; dekoder pronalazi postaju do oko 200 Hz pomaka.
 - **Ploča** je prozor NORA-e, s naslovom *Mondrian*, s istim pokazivačima, omjerom signal/šum, pomakom i čutim pozivnim znakovima. Mondrian, NORA i RADE ne mogu dekodirati jedan drugoga: obje strane moraju koristiti isti način rada.
 - **NORA Map i prikaz na karti.** Popis **NORA Map** prikazuje i Mondrian postaje, a klik na jednu pokreće Mondrian. Uz uključeno **NORA map (hamdv.rfcake.com), receive only**, postaja se prikazuje i za slušatelje koji dekodiraju Mondrian, s načinom rada **MONDRIAN1**. Mondrian se nikad ne šalje FreeDV Reporteru.
+- **Nosioci i pucketanje (1. siječnja 2027.).** Dekoder je autorova verzija od 1. siječnja 2027.: pronalazi stalne nosioce na signalu (radiodifuzna postaja, netko tko ugađa) i uklanja do četiri odjednom, a ograničava i pucketanje statike. U testu s dva jaka nosioca na Mondrian signalu stari se dekoder sinkronizirao samo petinu do trećinu vremena i nije pročitao pozivni znak; novi je zadržao cijeli govor i pozivni znak. Signal i težine nisu promijenjeni, pa stare i nove postaje rade zajedno.
 
 ---
 
@@ -306,6 +308,7 @@ Kao na FreeDV Reporteru (pogledajte [FreeDV Reporter, samo prijem](#freedv-repor
 - **Ugađanje.** Ugodite frekvenciju skale postaje; dekoder pronalazi postaju do oko 50 Hz pomaka, pa ugađajte pažljivije nego za NORA-u.
 - **Ploča** je prozor NORA-e, s naslovom *PACE V1*, s istim lampicama, SNR-om, pomakom i čutim pozivnim znakovima (PACE šalje pozivni znak na početku i na kraju javljanja i u stankama). Autor mjeri oko 0,84 s od usta do uha. PACE, NORA, Mondrian i RADE ne mogu dekodirati jedan drugoga: obje strane moraju koristiti isti način rada.
 - **NORA Map i prikaz na karti.** Popis **NORA Map** prikazuje i postaje PACE, a klik na jednu pokreće PACE. Kad je uključeno **NORA map (hamdv.rfcake.com), receive only**, postaja se prikazuje i za slušatelje koji dekodiraju PACE, s načinom rada **PACEV1**. PACE se nikad ne šalje na FreeDV Reporter.
+- **Verzija 1.0.4 (1. siječnja 2027.).** Manje prekida nakon izgubljenog zvuka (zvučna kartica ili zauzeto računalo koje izgubi ili doda nekoliko milisekundi), u jakim jekama i kad prijamni filtar zareže u signal. Autor traži prijamni filtar koji propušta barem 1100 do 1900 Hz; gumb **PACE** postavlja upravo to, pa ako propusni opseg sužavate ručno, ne idite unutar njega. Signal i težine nisu promijenjeni.
 
 ---
 

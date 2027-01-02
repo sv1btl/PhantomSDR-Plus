@@ -272,6 +272,7 @@ Cuando se abre una fila, `rade.log` dice `[FreeDV Reporter] listed as SV1ABC, re
 - **Sintonía.** Sintonice la frecuencia de la estación (en 40 m, 7,177 MHz). El decodificador encuentra una estación hasta unos 150 Hz desviada.
 - **El panel** muestra *Decoder OK* cuando el decodificador está cargado y *Frame Sync* mientras oye una señal NORA, con la relación señal/ruido, el desvío de frecuencia y los indicativos oídos (los cinco últimos, con locator, SNR y hora UTC). Los lectores de pantalla dicen cuándo se encuentra o se pierde una señal y leen cada indicativo.
 - **Sonido.** Mientras NORA funciona, el único sonido es la voz decodificada: el audio propio del receptor se silencia, como con RADE. De la antena al oído NORA añade unos 0,6 s.
+- **Audio sin pérdidas.** Todos los decodificadores de voz digital (RADE V1, RADE V2, NORA V2, Mondrian y PACE V1) reciben FLAC sin pérdidas, nunca Opus. Mientras uno funciona, la página indica al servidor que no acepta Opus, y el servidor mantiene a ese oyente en FLAC, también en una estación cuyo `audio_compression` es `"opus"`; mientras tanto, C-QUAM no puede pasarlo a Opus. Cuando el decodificador se detiene, el oyente vuelve al ajuste de la estación. No hay nada que configurar.
 
 ### NORA Map
 
@@ -295,6 +296,7 @@ Como en FreeDV Reporter (consulte [FreeDV Reporter, solo recepción](#freedv-rep
 - **Sintonía.** Sintonice la frecuencia de la estación; el decodificador encuentra una estación hasta unos 200 Hz desviada.
 - **El panel** es la ventana de NORA, con el título *Mondrian*, con los mismos indicadores, SNR, desvío e indicativos oídos. Mondrian, NORA y RADE no se decodifican entre sí: ambos extremos deben usar el mismo modo.
 - **NORA Map y aparición en el mapa.** La lista **NORA Map** muestra también las estaciones Mondrian, y un clic en una inicia Mondrian. Con **NORA map (hamdv.rfcake.com), receive only** activado, la estación aparece también para los oyentes que decodifican Mondrian, con el modo **MONDRIAN1**. Mondrian nunca se envía a FreeDV Reporter.
+- **Portadoras y crujidos de estática (1 de enero de 2027).** El decodificador es la versión del autor del 1 de enero de 2027: encuentra portadoras constantes sobre la señal (una emisora de radiodifusión, alguien que sintoniza) y quita hasta cuatro a la vez, y limita los crujidos de estática. En una prueba con dos portadoras fuertes sobre una señal Mondrian, el decodificador antiguo se enganchaba solo entre una quinta y una tercera parte del tiempo y no leía ningún indicativo; el nuevo conservó toda la voz y el indicativo. La señal y los pesos no cambian, así que las estaciones antiguas y nuevas funcionan juntas.
 
 ---
 
@@ -306,6 +308,7 @@ Como en FreeDV Reporter (consulte [FreeDV Reporter, solo recepción](#freedv-rep
 - **Sintonía.** Sintonice la frecuencia de dial de la estación; el decodificador encuentra una estación hasta unos 50 Hz desviada, así que sintonice con más cuidado que para NORA.
 - **El panel** es la ventana de NORA, con el título *PACE V1*, con las mismas luces, SNR, desviación e indicativos oídos (PACE envía el indicativo al principio y al final de cada pasada y en las pausas). El autor mide unos 0,84 s de la boca al oído. PACE, NORA, Mondrian y RADE no se decodifican entre sí: ambos extremos deben usar el mismo modo.
 - **NORA Map y la aparición en el mapa.** La lista **NORA Map** muestra también las estaciones PACE, y un clic en una inicia PACE. Con **NORA map (hamdv.rfcake.com), receive only** activado, la estación también aparece para los oyentes que decodifican PACE, con el modo **PACEV1**. PACE nunca se envía a FreeDV Reporter.
+- **Versión 1.0.4 (1 de enero de 2027).** Menos cortes tras audio perdido (una tarjeta de sonido o un ordenador ocupado que pierde o añade unos milisegundos), con ecos fuertes y cuando un filtro de recepción recorta la señal. El autor pide un filtro de recepción que conserve al menos de 1100 a 1900 Hz; el botón **PACE** ajusta exactamente eso, así que si estrecha la banda de paso a mano, no entre dentro de ese margen. La señal y los pesos no cambian.
 
 ---
 

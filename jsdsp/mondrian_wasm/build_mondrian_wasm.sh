@@ -13,7 +13,8 @@
 # The weights, frontend/public/decoders/mondrian_lite.bin, are the author's file
 # weights/mondrian_lite.bin, unchanged. The sources in ./mondrian are Mondrian by
 # Pieter Ibelings (N4IP), MIT licence, from github.com/ibelinp/mondrian-vocoder
-# commit e99a173 (26 December 2026), unchanged.
+# commit c3c62ee (1 January 2027: carriers taken out, static crashes), unchanged;
+# rx.inc includes notch.inc.
 
 set -euo pipefail
 cd "$(dirname "$0")"

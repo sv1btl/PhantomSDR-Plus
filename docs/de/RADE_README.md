@@ -272,6 +272,7 @@ Die Station kann sich im [FreeDV Reporter](https://qso.freedv.org) als **reine E
 - **Abstimmen.** Stimmen Sie auf die Frequenz der Station ab (auf 40 m 7,177 MHz). Der Decoder findet eine Station bis etwa 150 Hz daneben.
 - **Das Panel** zeigt *Decoder OK*, wenn der Decoder geladen ist, und *Frame Sync*, solange er ein NORA-Signal hört, mit dem Rauschabstand, der Frequenzablage und den gehörten Rufzeichen (die letzten fünf, mit Locator, SNR und Uhrzeit UTC). Bildschirmleser sagen, wann ein Signal gefunden oder verloren wird, und lesen jedes Rufzeichen vor.
 - **Ton.** Solange NORA läuft, ist der einzige Ton die decodierte Sprache: Der eigene Ton des Empfängers ist stumm, wie bei RADE. Von der Antenne bis zum Ohr fügt NORA etwa 0,6 s hinzu.
+- **Verlustfreier Ton.** Jeder Digitalsprach-Decoder (RADE V1, RADE V2, NORA V2, Mondrian und PACE V1) bekommt verlustfreies FLAC, nie Opus. Solange einer läuft, teilt die Seite dem Server mit, dass sie kein Opus nimmt, und der Server hält diesen Hörer auf FLAC, auch auf einer Station mit `audio_compression` `"opus"`; C-QUAM kann ihn währenddessen nicht auf Opus umschalten. Stoppt der Decoder, kehrt der Hörer zur Einstellung der Station zurück. Nichts einzustellen.
 
 ### NORA Map
 
@@ -295,6 +296,7 @@ Wie bei FreeDV Reporter (siehe [FreeDV Reporter, nur Empfang](#freedv-reporter-n
 - **Abstimmen.** Stimmen Sie auf die Frequenz der Station ab; der Decoder findet eine Station bis etwa 200 Hz daneben.
 - **Das Panel** ist das Fenster von NORA, mit dem Titel *Mondrian*, mit denselben Anzeigen, Rauschabstand, Ablage und gehörten Rufzeichen. Mondrian, NORA und RADE können einander nicht decodieren: Beide Seiten müssen dieselbe Betriebsart verwenden.
 - **NORA Map und Karteneintrag.** Die Liste **NORA Map** zeigt auch die Mondrian-Stationen, und ein Klick auf eine startet Mondrian. Ist **NORA map (hamdv.rfcake.com), receive only** an, wird die Station auch für die Hörer eingetragen, die Mondrian decodieren, mit der Betriebsart **MONDRIAN1**. Mondrian wird nie an FreeDV Reporter gesendet.
+- **Träger und Störknacke (1. Januar 2027).** Der Decoder ist die Version des Autors vom 1. Januar 2027: Er findet gleichmäßige Träger auf dem Signal (ein Rundfunksender, jemand, der abstimmt) und entfernt bis zu vier gleichzeitig, und er begrenzt Störknacke. In einem Test mit zwei starken Trägern auf einem Mondrian-Signal rastete der alte Decoder nur ein Fünftel bis ein Drittel der Zeit ein und las kein Rufzeichen; der neue behielt die ganze Sprache und das Rufzeichen. Signal und Gewichte sind unverändert, alte und neue Stationen arbeiten also zusammen.
 
 ---
 
@@ -306,6 +308,7 @@ Wie bei FreeDV Reporter (siehe [FreeDV Reporter, nur Empfang](#freedv-reporter-n
 - **Abstimmen.** Stimmen Sie auf die Skalenfrequenz der Station ab; der Decoder findet eine Station bis etwa 50 Hz daneben, also genauer abstimmen als bei NORA.
 - **Das Fenster** ist das von NORA, mit dem Titel *PACE V1*, mit denselben Lampen, SNR, Ablage und gehörten Rufzeichen (PACE sendet das Rufzeichen am Anfang und Ende eines Durchgangs und in Pausen). Der Autor misst etwa 0,84 s vom Mund bis zum Ohr. PACE, NORA, Mondrian und RADE können einander nicht decodieren: beide Seiten müssen dieselbe Betriebsart verwenden.
 - **NORA Map und der Karteneintrag.** Die Liste **NORA Map** zeigt auch die PACE-Stationen, und ein Klick auf eine startet PACE. Mit **NORA map (hamdv.rfcake.com), receive only** eingeschaltet wird die Station auch für die Hörer eingetragen, die PACE decodieren, mit der Betriebsart **PACEV1**. PACE wird nie an FreeDV Reporter gesendet.
+- **Version 1.0.4 (1. Januar 2027).** Weniger Aussetzer nach verlorenem Ton (eine Soundkarte oder ein ausgelasteter Rechner, der ein paar Millisekunden verliert oder hinzufügt), bei starken Echos und wenn ein Empfangsfilter in das Signal schneidet. Der Autor verlangt ein Empfangsfilter, das mindestens 1100 bis 1900 Hz durchlässt; die Taste **PACE** stellt genau das ein, wenn Sie den Durchlassbereich also von Hand verengen, gehen Sie nicht darunter. Signal und Gewichte sind unverändert.
 
 ---
 

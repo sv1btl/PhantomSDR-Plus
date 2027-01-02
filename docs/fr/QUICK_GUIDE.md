@@ -125,6 +125,44 @@ Un port déjà occupé est sauté au profit du suivant libre. Le port public doi
 - **Serveur de statistiques** pour la page publique de statistiques, et le **relais WebSDR** pour la réception en diversité avec des WebSDR.
 - **Démarrage au boot**, et **https://** avec un certificat gratuit.
 
+### Ce qu'il faut à l'ordinateur
+
+| | Minimum | Recommandé | Pour un RX888 sur 0–30 MHz avec de nombreux auditeurs |
+|---|---|---|---|
+| CPU | deux cœurs, 2 GHz | quatre cœurs (Ryzen 5 2600, Intel i5-6500T ou mieux) | six cœurs ou plus |
+| Mémoire | 4 Go | 8 Go | 16 Go |
+| Disque | 10 Go libres | 20 Go sur un SSD | un SSD NVMe |
+| Graphique | — | AMD ou NVIDIA avec OpenCL | un GPU dédié avec OpenCL ou CUDA |
+| Réseau | 100 Mbit/s | 1 Gbit/s | 1 Gbit/s ou mieux |
+
+Ubuntu 24.04 LTS est le système recommandé ; Ubuntu 22.04 et 26.04, Debian 12 et 13, le dernier Fedora, Arch et openSUSE Tumbleweed (pas Leap) sont aussi pris en charge. L'envoi de votre ligne internet compte plus que la réception : chaque auditeur prend un flux de son et de cascade.
+
+### Remarques pour chaque récepteur
+
+L'installateur met en place le pilote du récepteur que vous choisissez. Sur une station déjà installée, le script de préparation propre au récepteur fait le même travail seul ; chacun installe le pilote, ajoute une règle udev et le groupe `plugdev`, pour que le récepteur n'ait jamais besoin de `sudo`. **Déconnectez-vous et reconnectez-vous une fois** ensuite, pour que le groupe prenne effet. Les scripts peuvent être relancés à tout moment pour mettre à jour le pilote.
+
+| Récepteur | Script de préparation | Script de démarrage | Vérifier qu'il est vu |
+|---|---|---|---|
+| RX888 MkII | construit par l'installateur ; `./setup-rx888-udev.sh` pour les règles | `start-rx888mk2.sh` | le journal montre `rx888_stream running` |
+| RTL-SDR (`RTL_V4=y` pour un Blog V4) | `./setup-rtlsdr.sh` | `start-rtl.sh` | `rtl_test` |
+| SDRplay RSP1A | `./setup-rsp1a.sh` | `start-rsp1a.sh` | `SoapySDRUtil --find="driver=soapyMiri"` |
+| RigExpert Fobos SDR | `./setup-fobos.sh` | `start-fobos-hf.sh` (HF) ou `start-fobos.sh` (RF) | `SoapySDRUtil --find="driver=fobos"` |
+| Airspy HF+ | `./setup-airspyhf.sh` | `start-airspyhf.sh` | `SoapySDRUtil --find="driver=airspyhf"` |
+| HackRF One | `./setup-hackrf.sh` | `start-hackrf.sh` | `hackrf_info` |
+
+- **RX888 MkII.** Une fois les règles installées, débranchez et rebranchez l'appareil une fois. Il échantillonne directement 0–30 MHz à 60 MSPS, le cas le plus lourd pour l'ordinateur : une carte graphique avec OpenCL est vivement recommandée.
+- **RTL-SDR.** S'il n'est pas trouvé, le pilote DVB-T du noyau le tient peut-être (`lsusb | grep Realtek` montre s'il est branché) ; le script de préparation met ce pilote en liste noire.
+- **SDRplay RSP1A.** Le script de préparation installe le pilote libre et met en liste noire les pilotes `msi2500` et `msi001` du noyau, qui sinon s'empareraient de l'appareil. Une station déjà installée avec l'API propre de SDRplay la garde : `start-rsp1a.sh` choisit de lui-même, et `grep "RSP1A driver" logwebsdr.txt` montre lequel il a utilisé.
+- **RigExpert Fobos.** Il diffuse un seul chemin à la fois : `start-fobos-hf.sh` pour les entrées HF, 0–25 MHz par échantillonnage direct, et `start-fobos.sh` pour 25–6000 MHz ; démarrer l'un arrête l'autre. Le chemin HF est aussi lourd que le RX888 et sa configuration utilise OpenCL ; sur un ordinateur qui n'en a pas, mettez `accelerator = "none"`.
+- **Airspy HF+** diffuse 912 kHz d'IQ.
+- **HackRF One** diffuse une fenêtre à la fois : le centre et la fréquence d'échantillonnage dans la ligne `RX_ARGS` de `start-hackrf.sh` doivent correspondre à `frequency` et `sps` dans `config-hackrf.toml`, et la configuration demande `format = "s8"`.
+
+D'autres récepteurs sur le même ordinateur (par exemple un RX888 pour les HF et un RTL-SDR pour le 2 m) s'ajoutent avec `add-receiver.sh` (chapitre 7).
+
+### Quand l'installateur s'arrête
+
+L'installateur affiche chaque étape avec son verdict et écrit le rapport dans `install.txt`. Quand une étape échoue, lisez les lignes au-dessus de son verdict : un paquet manquant ou un téléchargement expiré est la cause habituelle ; corrigez-le et relancez l'installateur. Les réponses aux questions de la station sont enregistrées dans `station.conf`, et le `.toml` du récepteur et les informations de la station sont écrits à partir d'elles, donc un changement de ceux-ci passe par `bash configure-station.sh`.
+
 Chapitre complet : [Guide d'installation](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/INSTALLATION.md)
 
 ## 3. Configuration
@@ -296,6 +334,19 @@ Après une modification du code source, du plan de bandes ou des informations de
 
 Tous peuvent être lus, suivis et vidés depuis la page **Logs** du panneau.
 
+### Ce qui se passe au démarrage
+
+Le script de démarrage lance le récepteur sous son watchdog, puis les assistants qui lui appartiennent : l'assistant RADE pour les décodeurs RADE et, là où il est installé, l'assistant DRM. Il essaie le SDR jusqu'à trois fois avant d'abandonner, et le journal dit quel pilote et quels réglages ont tourné. Un récepteur qui s'arrête est relancé par le watchdog, donc un plantage coûte aux auditeurs un rechargement. `./stop-websdr.sh` arrête aussi le watchdog, rien ne revient donc tout seul ; sur une station à plusieurs récepteurs, `./stop-websdr.sh <name>` n'arrête que celui-là. Dans le panneau d'administration, **Settings** a **▶ START** et **■ STOP** pour le script de démarrage par défaut, et la page **Receivers** arrête ou démarre chaque récepteur ; **System Health** du Dashboard montre chaque récepteur en service ou non, avec sa durée de fonctionnement.
+
+Un récepteur de test qui ne doit pas déranger la station en service a besoin de son propre nom d'instance (`PHANTOMSDR_INSTANCE=<name>` devant la commande), pour que son chat et ses assistants restent séparés de ceux du récepteur en direct.
+
+### Quand il ne démarre pas
+
+- Lisez d'abord `logwebsdr.txt` : les dernières lignes nomment presque toujours la cause.
+- Erreurs OpenCL : mettez `accelerator = "none"` dans le `.toml` du récepteur pour vérifier le reste de la station, puis installez le pilote OpenCL de votre carte graphique.
+- Le SDR n'est pas trouvé : débranchez-le et rebranchez-le, et branchez un appareil USB 3 sur un port USB 3.
+- La page s'ouvre sur la station mais pas de l'extérieur : vérifiez la redirection du port 9000 sur le routeur et le pare-feu de l'ordinateur ; `./setup_admin.sh --firewall` l'ouvre sur Fedora et openSUSE.
+
 Chapitre complet : [Guide d'installation](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/INSTALLATION.md)
 
 ## 5. Le panneau d'administration
@@ -376,6 +427,26 @@ Sur le Dashboard, **System Health** montre chaque récepteur à l'antenne ou non
 
 Le journal de la tâche reste sur la page, qui se reconnecte toute seule pendant que le panneau redémarre.
 
+### Les alertes en détail
+
+Une surveillance intégrée au panneau d'administration examine la station toutes les 30 secondes. Chaque événement a sa propre case :
+
+| Événement | Quand il est envoyé |
+|---|---|
+| **off the air** | un récepteur ne répond plus depuis environ une minute (deux vérifications de suite) |
+| **back on air** | il répond de nouveau |
+| **restarted** | il répond comme un nouveau processus : relancé par le watchdog, un script de démarrage ou la protection thermique |
+| **thermal guard** | la protection thermique change d'étape (normal, warn, throttle, stopped) |
+| **crash.log** | le `crash.log` d'un récepteur reçoit une nouvelle entrée ; le message en contient les dernières lignes |
+
+La même alerte est envoyée au plus une fois toutes les 5 minutes. La première vérification après le démarrage du panneau ne fait qu'apprendre l'état actuel, donc redémarrer le panneau n'envoie rien. Pour l'**e-mail**, indiquez le serveur SMTP de votre fournisseur, le port et la sécurité (SSL sur le port 465, STARTTLS sur le 587), l'utilisateur, le mot de passe et **TO** ; **FROM** peut être une adresse complète, `Nom <adresse>`, ou seulement un nom, et alors **USER** doit être une adresse complète. **✉ SEND TEST** enregistre d'abord le formulaire puis dit, pour chaque canal, si le message est parti ou ce qui manque encore. Les réglages sont gardés dans `admin_config.json`, le fichier privé du panneau, qui ne fait jamais partie d'une sauvegarde ni d'une mise à jour ; un mot de passe ou un token enregistré s'affiche comme `********` et reste tel quel, sauf si vous en tapez un nouveau.
+
+### Sauvegarde et restauration en détail
+
+**DOWNLOAD BACKUP** fournit un zip nommé `phantomsdr-settings-<call>-<date>.zip`. Il contient chaque `*.toml` de l'installation (les configurations des récepteurs et `receivers.toml`), `station.conf`, `frontend/site_information.json`, `frontend/src/bands-config.js`, `markers.json`, `autorun.json` (envoi des spots), `websdr_relay.json`, `drm.json`, les deux listes de bannissement et, pour chaque récepteur supplémentaire, ses `config.toml`, `instance.env` et `markers.json`, avec un `BACKUP-INFO.json` qui indique la date, l'ordinateur et les fichiers. Le mot de passe d'administration, les secrets des alertes, les journaux et le programme lui-même n'y sont jamais.
+
+**RESTORE** ne réécrit que des fichiers de cette même liste ; tout le reste du zip est ignoré et nommé. Avant qu'un fichier soit remplacé, l'actuel est copié dans `admin-backups/restore-<date-time>/`, de sorte qu'une restauration erronée s'annule à la main. La réponse dit quoi faire ensuite : redémarrer les récepteurs après un `.toml`, `instance.env` ou `station.conf` ; reconstruire la page avec `./recompile.sh --frontend` après les informations de la station ou les réglages des bandes ; redémarrer `phantomsdr-websdr-relay` après les réglages du relais.
+
 Chapitre complet : [Panneau d'administration](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/ADMIN_PANEL_SETUP.md)
 
 ## 6. Envoi de spots
@@ -391,6 +462,27 @@ La station peut décoder elle-même FT8, FT4, JS8 et WSPR, jour et nuit, qu'il y
 La carte **SCHEDULE** donne à chaque bande et mode cochés 24 cases, une par heure UTC, pour que par exemple 10, 12 et 15 m décodent le jour et 160 et 80 m la nuit, en partageant le même processeur. **Day** et **Night** remplissent les heures d'après l'heure solaire locale à votre locator. Une modification enregistrée atteint le service en marche en 5 secondes, sans redémarrage ; seul un nouvel indicatif ou locator demande Stop et Start.
 
 « 0 sent » pendant les premières minutes est normal : PSK Reporter envoie toutes les 5 minutes et WSPRnet toutes les 2 minutes. Un badge **REPORTING** s'affiche sur la cascade tant que l'envoi est actif. N'activez que les bandes que votre récepteur entend vraiment, et vérifiez le locator.
+
+### Le planning en détail
+
+Sous **BANDS & MODES**, la carte **SCHEDULE** a une ligne pour chaque bande et chaque mode cochés, avec 24 cases pour les heures 00 à 23 UTC. Une case cochée signifie que ce créneau décode et signale à cette heure-là ; les autres heures il dort, sa connexion au récepteur fermée, il ne coûte donc pas de CPU et n'occupe aucune place d'auditeur du récepteur. Un créneau dont toutes les heures sont cochées tourne toute la journée, et c'est ainsi que commence toute configuration existante.
+
+- Cliquez sur une case pour la cocher ou la décocher, ou faites glisser sur plusieurs. **24h** coche toutes les heures, **Clear** aucune.
+- **Day** et **Night** signifient 06–18 et 18–06 heure *solaire* locale à votre locator (pour KM17, Day vaut environ 04–15 UTC). L'heure solaire convient à toute station et ne bouge pas avec l'heure d'été.
+- Le bouton de bande d'une ligne (par exemple **→ 20m**) donne les mêmes heures aux autres modes cochés de cette bande.
+- **show local time** affiche les colonnes à l'heure de votre navigateur ; le planning lui-même est toujours gardé en UTC.
+- La ligne **AT ONCE** compte les créneaux actifs à chaque heure. Un nombre rouge dépasse **MAX SLOTS**, et **SAVE CONFIG** refuse tant que vous ne corrigez pas. MAX SLOTS limite les créneaux actifs en même temps, pas sur la journée, donc un planning permet à plus de bandes de partager le même ordinateur.
+- Le point devant chaque ligne est vert tant que le créneau décode, ambre pendant qu'il s'ouvre pour sa prochaine heure ou se ferme, et gris pendant qu'il dort ou que le démon est arrêté.
+
+Un créneau s'ouvre peu avant sa première heure, environ 25 secondes pour FT8 et JS8 et un peu plus de 2 minutes pour WSPR, afin que le premier cycle de l'heure soit décodé ; il se ferme quelques secondes après sa dernière heure. Une connexion qui tombe, par exemple parce que le récepteur a redémarré, est rouverte après 30 secondes.
+
+### Démarrage automatique, compteurs et limites
+
+Avec **Start automatically after a reboot or crash** coché et enregistré, le panneau d'administration démarre le démon environ une minute après son propre démarrage, puis vérifie chaque minute qu'il tourne toujours. **STOP l'emporte toujours** : après STOP le démon reste arrêté, redémarrages compris, jusqu'à ce que vous appuyiez sur START, et la carte d'état affiche `ON, held by STOP`. Un démon qui meurt cinq fois en 15 minutes est laissé tranquille pendant 30 minutes.
+
+Les tuiles sous **SPOTS UPLOADED PER DECODER** comptent les spots envoyés depuis le dernier démarrage du démon. Le nombre à côté de chaque case est le total cumulé de cette bande et de ce mode ; en ambre précédé d'un point (`·123`), il s'agit de spots décodés mais pas encore envoyés, ce qui est normal entre deux envois. **FREE ALL SLOTS** décoche tout, coupe les deux destinations, arrête le démon et efface les compteurs cumulés ; c'est irréversible.
+
+Le démon est léger, mais la vraie limite est le récepteur : un RX888 à 30 MHz a besoin d'OpenCL. WSPR coûte le plus, environ 30 secondes d'un cœur par bande et par créneau, donc sur un ordinateur à quatre cœurs tenez-vous à environ six créneaux FT8/FT4 et trois créneaux WSPR en même temps, et surveillez la page Graphs.
 
 Chapitre complet : [Panneau d'administration](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/ADMIN_PANEL_SETUP.md)
 
@@ -436,6 +528,16 @@ instance = "vhf"
 
 Un récepteur supplémentaire se démarre seul avec `INSTANCE=vhf ./start-rtl.sh` et s'arrête avec `./stop-websdr.sh vhf`. Le proxy relit `receivers.toml` quand il change, et les pages ouvertes relisent la liste toutes les 15 secondes.
 
+**Comment le proxy choisit le récepteur.** Chaque récepteur est un serveur complet à lui seul, avec son propre SDR, sa configuration et son port interne ; `proxy.py` lit `receivers.toml` et envoie chaque requête à l'un d'eux. Il décide d'abord par `?rx=<id>` dans l'adresse (la page l'ajoute à tout ce qu'elle ouvre, pour qu'un onglet reste sur son récepteur), puis par le cookie `rx`, puis par le nom d'hôte si un récepteur le liste sous `hostnames`, et sinon il prend le récepteur par défaut.
+
+**Les démarrer.** `./start-all.sh` démarre chaque récepteur qui a un `launcher` ; réglez le **Default start script** du panneau d'administration sur `start-all.sh`, pour que son Restart et la protection thermique relancent tous les récepteurs et pas seulement le principal. Tant qu'un récepteur est arrêté, son bouton disparaît de la page et revient quand il tourne de nouveau ; avec un seul récepteur en marche, la ligne *Receivers:* disparaît. L'assistant RADE n'appartient qu'au récepteur principal.
+
+**Ce que voient les auditeurs sur chaque récepteur.** Une page sur un second récepteur charge son propre `site_information.json`, donc ses boutons de bande, sa fréquence de départ, sa liste d'utilisateurs et les détails de la station sont les siens, et les fenêtres *Connected Users* et *User Statistics* montrent le récepteur de la page où elles se trouvent. Au-dessus de 30 MHz les S-mètres affichent des unités S VHF (S9 à −93 dBm, la norme de l'IARU Région 1) ; la valeur en dBm n'est jamais changée. Pour un RTL-SDR, `add-receiver.sh` écrit un étalonnage de départ à gain fixe, vérifiez-le donc avec un signal connu et réétalonnez si vous changez le gain.
+
+**Combien en tiennent.** Le logiciel ne fixe pas de limite ; le matériel si. Un RTL-SDR utilise environ 5–10 % d'un cœur et environ 38 Mbit/s d'USB. Tous les appareils USB 2 partagent un bus de 480 Mbit/s, donc trois ou quatre RTL-SDR par bus est un chiffre sûr ; ajoutez-les un par un, et utilisez un hub alimenté au-delà de deux. Un second récepteur large bande concurrence le premier pour l'USB 3, le CPU et le GPU. Les auditeurs coûtent plus que les récepteurs : chacun prend du CPU et de l'envoi sur le récepteur qu'il utilise.
+
+**Pièges.** Deux clés RTL-SDR Blog V4 annoncent le même numéro de série : donnez à chacune le sien avec `rtl_eeprom -s <serial>`, une seule clé branchée à la fois, et nommez-la dans `instance.env`, sinon après un redémarrage elles peuvent échanger leurs récepteurs. Un client KiwiSDR arrive toujours sur le récepteur par défaut, laissez donc `[kiwi_emulation]` désactivé sur les autres. Donnez à chaque récepteur son propre nom dans `[websdr]`, et derrière le proxy réglez `[websdr] public_port` sur le port qu'utilisent les auditeurs, sinon l'annuaire affiche le port interne.
+
 Chapitre complet : [Plusieurs récepteurs](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/MULTI_RECEIVER.md)
 
 ### Deux ordinateurs derrière une adresse
@@ -459,6 +561,14 @@ Laissez `launcher` hors de ce bloc, puisque cet ordinateur ne démarre pas ce r�
 
 Avec `trusted_proxy`, le deuxième récepteur voit l'adresse et le lieu propres de chaque visiteur, si bien que ses limites par adresse et le Time Limiter fonctionnent, et le panneau de l'ordinateur public liste, déconnecte, bannit et limite dans le temps les auditeurs des deux ordinateurs. Installez la même version de PhantomSDR-Plus sur les deux ; un deuxième ordinateur qui refuse le panneau est signalé sur la page Users avec ce qu'il faut faire.
 
+**Bon à savoir.** Chaque ordinateur garde son propre panneau d'administration ; démarrez, arrêtez et mettez à jour le second récepteur depuis le sien. La page **Users** de l'ordinateur public liste les auditeurs des deux ordinateurs, et sa colonne **RX** dit quel récepteur chacun utilise. RADE, DRM et les statistiques viennent de l'ordinateur public pour les deux récepteurs, et les programmes Kiwi atteignent toujours le récepteur principal. Désactivez les inscriptions aux annuaires du second récepteur dans sa configuration (`register_online=false` sous `[websdr]`, `enabled=false` sous `[websdr.org]`).
+
+| Symptôme | Que vérifier |
+|---|---|
+| Le bouton du second récepteur manque | le proxy ne liste que les récepteurs qu'il atteint : le second récepteur est arrêté, est lié à `127.0.0.1`, ou un pare-feu bloque son port |
+| Tous les auditeurs du second récepteur apparaissent comme Local, ou le quatrième est refusé | `trusted_proxy` y manque, ou n'est pas l'adresse locale de l'ordinateur public |
+| Les réglages ont été perdus après `configure-station.sh` sur le second ordinateur | il réécrit `siteIP` : remettez l'adresse publique |
+
 Chapitre complet : [Deux ordinateurs, une adresse](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/TWO_COMPUTERS.md)
 
 ### https://
@@ -471,6 +581,10 @@ bash setup-https.sh --status
 ```
 
 Il installe Caddy, qui obtient un certificat Let's Encrypt gratuit et le renouvelle tout seul, et remet les visiteurs à `proxy.py` sur le port 9014. L'adresse http continue de fonctionner pour websdr.org, les clients Kiwi et les partenaires qui n'ont que http. Une station qui a déjà son propre reverse proxy (nginx, Nginx Proxy Manager, Apache, Traefik) obtient à la place un guide avec `bash configure-station.sh --proxy-guide` : redirigez tout le site vers `http://<cet ordinateur>:9014/`.
+
+**Ce qui change pour les auditeurs avec https.** Les deux adresses continuent de fonctionner : les annuaires et la carte de websdr.org gardent l'adresse http, et le rappel de websdr.org et les clients Kiwi utilisent http. En https le navigateur donne à la page l'AudioWorklet, un chemin audio plus stable. Les partenaires de réception en diversité qui n'offrent que du http simple (la plupart des stations PhantomSDR+ et tous les KiwiSDR) ne peuvent pas être ouverts directement depuis une page sécurisée, donc la page les atteint via le relais de la station elle-même ; gardez le relais actif et vérifiez-le avec `https://<votre nom>/relay/status`. Via le relais, le partenaire voit l'adresse de votre station, donc un partenaire avec une limite par adresse compte ensemble tous vos auditeurs relayés. Pour le pilotage du poste, Chrome et Edge demandent une fois l'autorisation d'atteindre les appareils de l'ordinateur de l'auditeur ; la refuser désactive seulement TCI-CAT.
+
+**Seulement à la maison.** Sans nom DNS, `bash setup-https.sh --lan` laisse Caddy émettre son propre certificat pour l'adresse locale de l'ordinateur. Les navigateurs préviennent la première fois : acceptez-le, ou lancez `sudo caddy trust` sur l'ordinateur du récepteur et importez le certificat racine de Caddy sur les autres.
 
 Chapitre complet : [Accès sécurisé (HTTPS)](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/HTTPS.md)
 
@@ -553,6 +667,18 @@ Une fréquence tapée amène sa bande comme le ferait son bouton, et le mode sui
 
 Sur la ligne **Fine Tuning**, **◀ ▶** balaient vers le bas ou vers le haut et s'arrêtent sur le premier canal qui monte d'un nombre de dB choisi au-dessus du bruit de la bande ; **■** arrête ; **⊘** exclut un canal (un birdie ou une porteuse permanente). Ses réglages : **Range** (la bande, ou exactement ce que montre la cascade), **Scan** (chaque canal, ou sauter les vides en lisant le spectre), **Stop at** (dB au-dessus du bruit ; regardez le chiffre en direct sur le bouton pour le choisir), **Resume after** et **Max stay**. Le pas suit le mode : 1 kHz en SSB, 0,1 kHz en CW, 5 kHz en AM, 9 ou 10 kHz en ondes moyennes.
 
+Le texte avant les flèches montre ce que fait le scanner : `Scanner` au repos, la fréquence atteinte pendant le balayage, `◉ 3s` pendant le compte à rebours avant de reprendre, `◉ 30·22s` tant que le canal est encore occupé, et `◉ hold` quand il restera là. Le bouton du seuil (par exemple `30 dB · 4 ▾`) montre à côté du seuil le niveau mesuré à l'instant et ouvre les réglages :
+
+| Réglage | Ce qu'il fait |
+|---|---|
+| **Range** | *Scan Band* balaie la bande où commence le balayage ; *Scan Visible* balaie exactement ce que montre la cascade et la suit si vous zoomez ou faites glisser |
+| **Scan** | *Every channel* accorde et écoute chaque canal tour à tour ; *Skip empty* lit le spectre et saute directement aux signaux |
+| **Stop at** | de combien un canal doit dépasser le plancher de bruit de la bande pour arrêter le balayage, en dB ; le plancher est suivi en permanence, donc un seul réglage vaut de jour comme de nuit |
+| **Resume after** | combien de temps un canal doit rester silencieux avant que le balayage reprenne ; les pauses de la parole ne le relancent pas ; *Hold* reste jusqu'à ce que vous appuyiez sur un bouton |
+| **Max stay** | repart après ce temps même si le signal est toujours là, pour qu'une porteuse permanente ne retienne pas le balayage indéfiniment |
+
+Un canal vide n'affiche pas 0 dB : observez un moment la valeur en direct et placez le seuil au-dessus. Le pas suit le mode, 1 kHz en BLU, 0,1 kHz en CW, 5 kHz en AM, 9 ou 10 kHz en ondes moyennes et 9 kHz en grandes ondes, et les arrêts tombent sur la grille des canaux. Au bord de sa plage, le balayage repart de l'autre côté et continue. Les réglages et les canaux exclus sont retenus par votre navigateur.
+
 ### Modes
 
 | Mode | Pour |
@@ -621,9 +747,85 @@ L'instrument analogique ou numérique affiche les unités S et les dBm, avec le 
 
 La fréquence et le mode vous suivent entre les deux vues et dans la barre d'adresse, si bien qu'un rechargement ou un lien partagé ramène au même signal.
 
+On passe de l'une à l'autre avec les boutons en bas de `/mobile` (**Mobile extended view**, **Full desktop view**) et le bouton **Simplified mobile** dans la vue étendue. Dans la vue étendue, un toucher, des chiffres tapés, un bouton de bande ou un lien déplacent la vue pour centrer la nouvelle fréquence, au zoom choisi. La barre d'adresse suit votre accord, donc recharger la page, la mettre en favori ou envoyer le lien à quelqu'un ramène exactement à cette fréquence ; une fréquence hors de la plage du récepteur est ramenée au bord le plus proche, de sorte qu'un vieux lien ne vous laisse jamais hors bande.
+
+Le mode suit le plan de bandes sur les deux pages : accordez dans un segment marqué AM, LSB, USB ou CW et le récepteur passe dans ce mode. Un mode choisi à la main reste tant que vous vous déplacez dans le même segment, et hors des bandes définies votre mode n'est pas touché. Un décodeur de voix numérique en marche garde le récepteur, donc accorder ne l'interrompt pas. Quand la vue vers laquelle vous passez n'a pas d'équivalent pour votre mode, c'est le plan de bandes qui le choisit ; SAM sur la page simplifiée devient AM avec le détecteur synchrone dans la vue étendue, et inversement.
+
+`/mobile` a les onglets **Audio**, **Bands**, **Marks** (signets), **Users**, **Chat** et **Div** (réception en diversité), le bouton **⏻ Disconnect** avec la minuterie de sommeil, et sur une station à plusieurs récepteurs une seconde rangée de boutons de récepteur dans sa barre du haut. Sur une connexion mobile lente, ajoutez `?diag=1` à l'adresse pour voir le retard et l'état du tampon.
+
 ### Clavier et lecteurs d'écran
 
 La page fonctionne avec NVDA, JAWS, Narrator, VoiceOver, TalkBack, Orca et ChromeVox ; chaque commande a un nom parlé et les fenêtres prennent et rendent le focus. Raccourcis qui marchent partout : **Alt + Maj + F** dit la fréquence, le mode et la largeur de bande ; **Alt + Maj + S** la force du signal, le SNR et la pointe ; **Alt + Maj + R** lit à voix haute le texte des décodeurs ; **Alt + Maj + C** lit les nouveaux messages du chat ; **Alt + Ctrl** ouvre le pavé numérique ; **Alt + Maj + D** ouvre la déconnexion et la minuterie de sommeil ; **Alt + Maj + H** dit les raccourcis. Les touches **l**, **u**, **a**, **q** et **f** changent le mode.
+
+**Toutes les touches d'accord.** Les flèches accordent depuis n'importe où sur la page :
+
+| Touches | Haut / Bas | Gauche / Droite |
+|---|---|---|
+| flèche seule | ±10 Hz | ±100 Hz |
+| **Shift** + flèche | ±1 kHz | ±10 kHz |
+| **Ctrl** (ou **Cmd**) + flèche | ±100 kHz | ±500 kHz |
+| **Shift + Ctrl** + flèche | ±1 MHz | ±10 MHz |
+
+**Ctrl droit** supprime la fraction et accorde sur le kHz entier égal ou inférieur à la fréquence. Dans la zone du chat, et chaque fois qu'un curseur, une liste ou un champ de texte a le focus, les flèches agissent sur cette commande. Sur l'affichage de fréquence, placez la souris sur un chiffre et faites tourner la molette, ou cliquez à gauche pour l'augmenter et à droite pour le diminuer, selon la valeur du chiffre. La molette sur la cascade zoome ; avec **Ctrl** ou **Shift** elle accorde, et avec **Shift + Ctrl** elle se cale sur le kHz entier le plus proche. **Échap** ferme la fenêtre surgissante ouverte, celle du dessus d'abord.
+
+**Le pavé numérique.** Un clic dans le cadre noir de la fréquence, hors des chiffres et de l'instrument analogique, l'ouvre. Tapez la fréquence sur ses touches ou au clavier (`.` ou `,` pour la virgule) et appuyez sur **kHz** ou **MHz** ; au clavier, Entrée signifie kHz et `M` MHz. Ainsi `7100` + kHz accorde sur 7,100 MHz et `14.2` + MHz sur 14,200 MHz. **C** efface, **⌫** supprime le dernier chiffre, et Échap ferme le pavé sans accorder.
+
+**Ce que le lecteur d'écran dit de lui-même.** Les deux interrupteurs de lecture (décodeurs et chat) restent désactivés jusqu'à ce que vous les activiez, et le navigateur s'en souvient. Après un accord aux flèches ou un changement de mode, la nouvelle fréquence et le mode sont annoncés dès que les touches s'arrêtent. Sont dits une fois, d'eux-mêmes : un indicatif que lit le décodeur RADE, le conseil de RADE V2 indiquant qu'un bouton **Tune up / Tune down 62 Hz** est apparu, et l'avertissement d'inactivité (appuyez sur une touche pour rester connecté). En QUAM le bouton du mode dit quand le pilote stéréo est trouvé, en SAM quand il est verrouillé. Avec NVDA ou JAWS, les touches de mode à une lettre demandent le mode focus (NVDA + Espace). Sur un Mac, Alt est la touche **Option**. Sur un téléphone, utilisez `/mobile` : ses commandes disent leur nom et laquelle est choisie, et les nouveaux messages du chat sont lus tant que l'onglet Chat est ouvert.
+
+### Les commandes de bruit en détail
+
+**NR**, **NB**, **NS** et **AN** sont des interrupteurs distincts, chacun pour un autre type de bruit, et ils se combinent librement. Aucun n'atteint les décodeurs, réglez-les donc uniquement à l'oreille.
+
+- **NR** estime le bruit dans chaque partie du spectre audio et baisse ces parties, en laissant ce qui dépasse du bruit. Les tons stables comme une note CW ou une porteuse sont reconnus comme du signal et conservés. En général le bruit entre les mots baisse de 10 à 12 dB, alors qu'une parole forte perd bien moins de 1 dB.
+- **NB** surveille l'enveloppe du son et ne coupe que les échantillons qui jaillissent très au-dessus, environ une milliseconde par craquement, avec une entrée et une sortie douces pour que la coupure elle-même ne claque pas. Les filtres de ronflement secteur 50 Hz et 60 Hz suivent ce bouton.
+- **NS** mesure pendant plusieurs secondes le plancher de bruit propre à la bande et applique une réduction fixe à tout ce qui se trouve à ce plancher, plus profonde dans les fréquences audio hautes que dans les basses. Là où NR réagit d'instant en instant, NS est lent et stable : il baisse le souffle sans le son « sous l'eau » d'une forte réduction de bruit. Il ne fonctionne qu'en USB, LSB et AM, et mesure de nouveau après chaque accord ou changement de mode.
+- **AN** trouve et retire de lui-même les tons stables, plusieurs à la fois, et garde sous encoche même un ton qui dérive. Il est contourné en CW, où le signal voulu est lui-même un ton stable.
+
+NR et NS ajoutent chacun environ 40 ms de retard (environ 80 ms ensemble) ; NB et AN n'en ajoutent pas.
+
+**SQL** a trois réglages : **Off** (joue toujours), **Auto** (fixe le seuil lui-même) et manuel, avec le curseur. En FM il s'active de lui-même 2 dB au-dessus du bruit du canal ; si une station est déjà sur la fréquence, il reste ouvert jusqu'à ce que le canal se taise et ne fixe le seuil qu'alors, pour ne rien couper de ce que vous écoutez. Un autre mode le désactive de nouveau, sauf si entre-temps vous avez appuyé sur SQ ou bougé son curseur. Tant que SQ est désactivé, son seuil s'affiche en gris.
+
+**AI** utilise RNNoise, un petit réseau neuronal entraîné sur la voix, entièrement dans votre navigateur : rien n'est envoyé nulle part et le récepteur ne travaille pas davantage. Le premier clic charge le module (environ 1,3 Mo) et le bouton pulse pendant le chargement. Le curseur fixe la force de son action quand quelqu'un parle (50 % par défaut) ; entre les mots il travaille plus fort de lui-même. L'indication AI sous la fréquence s'allume en cyan quand il agit et reste à demi éteinte dans les modes où il n'agit pas (CW, FM, les modes de données et C-QUAM). Sur les stations faibles, en dessous d'environ +6 dB de SNR, il lisse ses décisions pour que la parole ne sonne pas « mouillée » ; si un signal très faible sonne encore traité, baissez le curseur.
+
+### Tampon et retard
+
+Le son arrive au navigateur en petits paquets d'environ 35 ms chacun, et le navigateur en garde un peu en réserve pour qu'un paquet en retard ne laisse pas de trou. Cette réserve est le **tampon**, et c'est l'essentiel du retard entre le récepteur et votre haut-parleur. Le bouton au symbole réseau augmente le tampon d'un cran par clic et devient vert au-dessus du cran le plus bas ; le curseur à côté choisit un cran de 1 à 6. Le cran le plus bas convient à une connexion filaire ; les téléphones commencent au cran 2, et en Wi-Fi domestique le retard est typiquement d'environ 100 à 150 ms. Pour voir comment se comporte votre connexion, ouvrez la page avec `?diag=1` ajouté à l'adresse : `/mobile` montre alors le retard, l'irrégularité de la connexion et l'état du tampon, et la page de bureau écrit la même ligne dans la console du navigateur (F12) toutes les dix secondes.
+
+### Les modes en détail
+
+- **SAM.** Une seconde pression sur **AM** donne l'AM synchrone ; l'indication devient jaune. Une ligne comme `SAM +3.2 Hz · 97%` montre à quelle distance du cadran se trouve la porteuse de la station et à quel point le détecteur est verrouillé : jaune à partir de 85 %, gris en dessous de 60 %. Une station sur sa fréquence nominale affiche quelques dixièmes de hertz ; un chiffre plus grand est le décalage propre de la station. Une troisième pression revient à l'AM simple.
+- **QUAM.** La stéréo commence environ deux secondes après l'accord, quand le pilote 25 Hz de la station est présent et propre. Deux décodeurs tournent côte à côte, l'un pour la meilleure séparation tant que la porteuse est stable et l'autre plus robuste pendant le fading, et le récepteur passe de l'un à l'autre de lui-même ; le pilote est filtré du son. Le son reçoit un léger relevé des aigus d'environ 2 dB à partir de 2 kHz, et au-dessus d'environ 3,7 kHz les aigus passent en mono, car là la différence stéréo d'une station en ondes moyennes est surtout du bruit. En AM et QUAM le curseur de volume cesse de monter vers 60 % : le son de radiodiffusion est déjà compressé et atteint là son plein niveau. C-QUAM est le seul mode transmis en Opus (stéréo, 320 kbit/s, réglé pour la musique) ; tous les autres arrivent en FLAC sans perte.
+- **FM** s'ouvre sur 10 kHz de large sous 30 MHz et sur le canal de 12,5 kHz au-dessus ; un récepteur qui envoie un son de 12 kHz démodule 11,96 kHz de ce canal, ce qui contient un signal FM complet de 12,5 kHz.
+- **CW** s'ouvre sur 250 Hz de large. La fenêtre **IF Filters** a des boutons **100 Hz** et **250 Hz** ; à 100 Hz le signal doit être accordé à environ ±50 Hz près. **CW-L** prend le ton sous la porteuse ; la page de bureau n'a pas de bouton pour cela, mais `/mobile` en a un, et un lien peut le nommer. Les liens écrits pour KiwiSDR ou UberSDR fonctionnent aussi : `modulation=CWU` ouvre en CW et `modulation=CWL` en CW-L.
+
+### IQ : enregistrement et démodulateurs
+
+**IQ** envoie 12 kHz de la bande centrés sur le cadran, I à gauche et Q à droite, comme le joue un KiwiSDR. Cela sonne comme un souffle, car c'est le signal avant toute démodulation. Il est toujours envoyé sans perte (FLAC), car l'Opus détruirait la phase entre les deux canaux. Le niveau suit la bande : le bruit reste vers −45 dBFS et une station forte est amenée vers −20 dBFS. NR, NB, NS, AN, AI et le squelch n'agissent pas, et choisir IQ arrête tout décodeur en marche. **Audio** sous *Recording Options* l'enregistre ; **Download IQ** sauvegarde alors un fichier WAV (stéréo 16 bits) nommé par exemple `PhantomSDR_20261026_031500Z_6030000Hz_IQ.wav`, que HDSDR, SDR#, SDRuno et SDR++ ouvrent déjà accordé.
+
+Là où la station le propose, **Width** a aussi **24 kHz** et **48 kHz** : 24 kHz couvrent les modes larges de DRM ou une station avec ses deux voisines, 48 kHz un groupe de stations de radiodiffusion ou toute une sous-bande CW. Un IQ plus large coûte à la station plus d'envoi (environ 0,7 Mbit/s à 24 kHz et 1,4 Mbit/s à 48 kHz, contre 0,35 Mbit/s à 12 kHz), donc la station décide combien d'auditeurs peuvent l'avoir en même temps ; quand toutes les places sont prises vous restez à 12 kHz et la page redemande toutes les 30 secondes.
+
+Le panneau **IQ Demodulators** fait tourner jusqu'à six récepteurs sur l'I/Q dans votre navigateur, sans réaccorder le récepteur. Chaque ligne a son mode (USB, LSB, CW, AM, DSB, FM), sa fréquence avec des boutons 100 Hz et 10 Hz, une barre de niveau, **M** pour couper et un bouton pour la retirer ; la ligne choisie a aussi **Width**, **Volume** et **Pan**. **DSB** suit la porteuse de lui-même, de sorte que la DSB à porteuse supprimée et l'AM restent propres et stables. Un exemple : une station DX qui travaille en split, avec un démodulateur LSB sur le DX à gauche et un sur les appelants quelques kHz plus haut à droite.
+
+### Les outils de la cascade en détail
+
+- **Zoom** a 20 crans ; chacun resserre la vue autour du cadran du même facteur, jusqu'à quelques kHz. **To Band** et les boutons de bande déplacent aussi le curseur, donc le mouvement suivant continue le zoom à partir de la vue de la bande.
+- **Auto Adj.** transforme le plancher de bruit sur toute l'étendue visible en un fond sombre uniforme, même là où le bruit diffère d'une partie de l'étendue à l'autre, et étire tout ce qui est au-dessus. Tant qu'il est actif, les curseurs Min et Max sont verrouillés et affichent le plancher et le pic mesurés, et l'échelle dB du spectre est masquée, car ses hauteurs sont alors des niveaux ajustés. SERVICES, HF FAX et NAVTEX l'activent pendant qu'ils tournent.
+- **3D.** Un clic sur une ligne plus ancienne accorde sur la fréquence de cette ligne, et la fréquence sous la souris donne alors aussi l'âge de la ligne (par exemple `7.074.000 · −6 s`). Les repères de gauche indiquent de combien de secondes une ligne remonte, ceux de droite de combien de dB au-dessus de Min un pic monte. **⚙** règle **Angle** et **Depth**, **Reset** revient aux valeurs par défaut. La vue demande WebGL2 ; un enregistrement vidéo fait pendant qu'elle est ouverte enregistre la vue 3D.
+- Les **marques d'activité** apparaissent pour une étendue de 3,5 MHz ou moins. Les signaux sous environ 10 dB de SNR (la BLU faible exceptée), tout ce qui est plus large qu'un canal et une porteuse qui ne s'interrompt jamais pendant 10 minutes sont écartés, et les modes numériques larges comme RADE peuvent apparaître comme de la BLU. Le sysop peut les désactiver, ou choisir les bandes, par récepteur dans **Receivers → ✎ CHANGE SETTINGS**.
+
+### L'analyseur audio en détail
+
+L'axe de fréquence de l'analyseur suit le mode : 0–4,5 kHz en BLU, 0–2 kHz en CW, 0–5,5 kHz en AM et FM, inversé en LSB pour se lire dans le même sens que la cascade. Une ligne cyan marque le cadran (en CW la note de 600 Hz), et sous la souris elle montre à la fois la fréquence audio et la fréquence sur l'air. En AM et FM il montre la station comme elle est sur la cascade, la porteuse au milieu. La ligne sous le spectre donne la largeur occupée (la méthode à −26 dB) avec un verdict : vert dans la norme, ambre large, rouge pour un probable splatter. Tant que l'analyseur est ouvert, la page garde une seconde connexion de cascade, cachée, centrée sur la station, pour que chaque mesure fonctionne à tout zoom ; elle coûte environ 12–14 Ko/s, quelque 45 Mo par heure, donc fermez l'analyseur sur une connexion limitée. Le bouton **Mute** dans son en-tête coupe le récepteur pendant que l'analyse continue, pratique pour vérifier votre propre émission. Dans le rapport BLU, **Store A** garde la forme moyenne de la voix en courbe pointillée pour comparer après que l'autre station a changé quelque chose, et **Generate a listening report** télécharge un fichier HTML avec les verdicts, une image du spectre et les 20 dernières secondes de son. Les mesures sont indicatives : le fading, le filtre et l'AGC les influencent, préférez donc Slow AGC.
+
+### Chat et signets en détail
+
+Dans le chat, **↪ Reply** à côté de l'heure d'un message y répond : une ligne au-dessus de la zone de saisie montre à quoi vous répondez (Échap annule), et la réponse apparaît en retrait sous le message, avec une courte citation. Le serveur garde les 20 derniers messages. Une fréquence dans un message est un lien qui accorde là dans le mode donné avec elle et cadre la bande comme **To Band**.
+
+Un **signet** a un nom et une courte étiquette facultative. Sur la cascade il apparaît comme un fin cadre cyan avec un texte jaune, au-dessus des marqueurs de la station, et son clic a la priorité : il accorde et règle le mode, exactement comme un marqueur. Le crayon modifie un signet, la corbeille le supprime, **Export** enregistre la liste en fichier JSON et **Import** en lit un, pour qu'une liste se partage ou se transporte vers tout autre récepteur PhantomSDR-Plus.
+
+### La page de propagation
+
+**Propagation**, sous **Open Additional Info**, note chaque bande de 160 m à 6 m comme Good, Fair, Poor ou Closed pour cinq distances : jusqu'à 300 km, 300–1000 km, 1000–2000 km, 2000–3000 km et DX au-delà de 3000 km. Les notes viennent des ionosondes les plus proches (foF2 et MUF), de la position du soleil, et des données solaires et géomagnétiques (flux solaire, Kp, rayons X, vent solaire). La carte est un globe centré sur la station : faites glisser pour le tourner, faites glisser avec le bouton droit ou avec Ctrl pour l'incliner, et **2D / 3D** passe à une carte plate. Pour chaque bande ouverte, un anneau pointillé montre où finit sa zone de silence et un anneau plein sa plus grande portée ; un clic sur une bande montre sa propre zone ouverte. Le globe montre aussi les courbes MUF et foF2, le jour et la nuit avec la ligne grise, et chaque ionosonde qui transmet. Il demande WebGL2 et se met à jour toutes les 10 minutes. C'est une estimation pour des trajets depuis ce récepteur, pas un relevé de ce qui est entendu.
 
 Chapitre complet : [Guide de l'utilisateur](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/USER_GUIDE.md)
 
@@ -751,6 +953,55 @@ Chaque service fixe son propre mode et son filtre, et a sa propre liste de fréq
 - NR, NB, NS, AN et AI n'atteignent jamais les décodeurs, et les décodeurs continuent de tourner quand la page est muette ; vous pouvez donc couper le haut-parleur et laisser un décodeur ou une capture QRSS collecter.
 - **Alt + Maj + R** lit à voix haute le texte décodé.
 
+### Decoder ID en détail
+
+**Decoder ID** est désactivé par défaut et ne coûte rien tant qu'il l'est. Appuyez sur **On** et laissez le signal accordé : pendant une demi-minute il affiche *Listening…* avec une barre de progression, car ses mesures de temps ont besoin de deux cycles FT8 complets, puis il nomme le mode avec un chiffre de confiance, vert au-dessus de 75 %, ambre au-dessus de 50 %, orange en dessous. Prenez une réponse orange comme un indice. À côté figure ce qui a été mesuré : largeur occupée, écart des tons, débit de symboles, durée des salves, la grille UTC qui correspond, et le rapport signal/bruit. **Use** lance le décodeur et prépare le récepteur pour lui ; pour les modes des fenêtres FLDIGI et SERVICES il choisit aussi la bonne variante (RTTY, PSK31 ou Olivia ; Weather RTTY ; DSC). Les candidats suivants viennent après **or** ; un clic en essaie un. Une petite marque signifie que la fréquence accordée est une fréquence d'appel connue pour ce mode, ce qui a compté dans le classement. Decoder ID ne change jamais le décodeur de lui-même, et se coupe dès qu'un décodeur démarre.
+
+### Le grabber QRSS en détail
+
+Le grabber a sa propre section **QRSS** à côté du Spectrogram. **Show** l'ouvre ; choisissez une fenêtre dans **Band** et appuyez sur **Tune**, qui accorde là, passe le récepteur en CW et règle une bande passante juste assez large pour la tranche regardée, de sorte que le cadran indique la vraie fréquence QRSS. **Speed** correspond à la durée du point de la balise ; **Centre** (100–3000 Hz) et **Span** (20, 50, 100 ou 200 Hz, ouvert à 100 Hz) choisissent la tranche ; **Gain** (−10 à +40 dB) éclaircit les traces faibles ; **Color** propose Rainbow, Green et Grayscale ; **Clear** efface l'image. La ligne d'état en dessous donne la résolution utilisée (par exemple `0.183 Hz/bin · 5.5 s window`) et la cadence des colonnes.
+
+Comment le lire : une porteuse stable trace une ligne droite ; le Morse lent la trace en tirets courts et longs, lus de gauche à droite ; des traces courbes ou qui dérivent sont l'oscillateur d'une balise qui chauffe ou refroidit, souvent ce qui permet aux observateurs réguliers de reconnaître une station ; des traits verticaux sur toute la tranche sont des craquements d'électricité statique ou du bruit local. Soyez patient : en QRSS 30 une colonne prend 5,5 secondes, donc un indicatif peut mettre dix minutes ou plus à traverser l'écran. Une large étendue à vitesse lente est la combinaison la plus lourde pour votre ordinateur ; sur un modeste, préférez 50 Hz.
+
+### HF FAX en détail
+
+La plupart des stations de fax utilisent les valeurs par défaut marquées ★ : **LPM** 120 (lignes par minute), **IOC** 576 (indice de coopération) et **Shift** 800 Hz ; ne les changez que pour une station connue pour en utiliser d'autres. Deux voyants sous l'image montrent les tons de début et de fin : **300 Hz phasing** s'allume en cyan au début d'une carte, **450 Hz stop** en rouge à sa fin, et **[PHASING]** dans l'en-tête signifie que le décodeur s'est calé sur une nouvelle carte. L'image défile vers le haut, la ligne la plus récente est donc toujours en bas.
+
+### Bonnes habitudes avec les décodeurs
+
+- FT8, FT4, FT2, JS8 et WSPR dépendent de l'horloge de votre ordinateur, pas de celle de la station : gardez-la synchronisée avec l'heure d'internet (NTP). Une horloge décalée de quelques secondes suffit à arrêter le décodage.
+- Les décodeurs continuent de tourner quand la page est coupée ou sous squelch, et les commandes de bruit ne les atteignent jamais. Le seul affichage qui suit ce que vous entendez est l'analyseur audio, fait pour montrer le son filtré.
+- Un seul décodeur tourne à la fois, mais le grabber QRSS peut tourner à côté.
+- Un décodeur en marche garde son mode et sa bande passante pendant que vous accordez ; quand vous l'arrêtez, le mode et la bande passante reviennent à la valeur du plan de bandes pour la fréquence.
+- Quand de nombreux auditeurs décodent en même temps, rien ne ralentit sur la station : les décodeurs travaillent dans le navigateur de chaque auditeur (DRM et RADE sur le serveur).
+
+### Lire la sortie des décodeurs
+
+**FT8, FT4 et FT2.** Chaque cycle apporte un lot de messages. Un message typique, `CQ DX AA1BB FN31`, est un appel CQ de AA1BB depuis le carré FN31, qui demande des stations lointaines. Un message long se termine par « … » : un clic sur sa ligne l'ouvre en entier, un autre le referme. Le champ **Farthest** montre la plus grande distance décodée dans cette session, en kilomètres.
+
+**JS8** a deux listes. Les *messages encore en cours d'arrivée* sont en haut en vert avec un curseur clignotant : un message JS8 peut prendre quatre cycles, une minute entière en vitesse Normal, c'est donc là qu'une phrase se construit. Les *messages complets* remplissent la liste principale avec la fréquence audio, le SNR (dans une largeur de référence de 2500 Hz) et le texte, les indicatifs en vert. `SV1BTL KM17: HB` est un heartbeat, une station qui annonce qu'elle est sur l'air ; `KN4CRD: K0OG SNR -05` est un message dirigé, KN4CRD dit à K0OG qu'il l'entend à −5 dB. Un message grisé et en italique a expiré avant l'arrivée de sa dernière partie : le texte est réel mais peut être tronqué. JS8 a cinq vitesses (Slow 30 s, Normal 15 s, Fast 10 s, Turbo 6 s, Ultra 4 s) ; presque toute l'activité est en Normal, et JS8 est bien plus calme que FT8, donnez-lui donc cinq ou dix minutes sur 7,078 ou 14,078 MHz avant de conclure que quelque chose ne va pas. Laissez **Sync offset** sur **Auto**.
+
+**WSPR.** Chaque spot montre la minute paire UTC, l'indicatif, le carré de l'émetteur, sa puissance en dBm, la fréquence audio exacte dans la bande passante WSPR et le SNR. Le premier créneau commence à la minute paire UTC suivante, donc une courte attente après l'activation est normale, et l'horloge de l'ordinateur doit être à environ une seconde près de l'UTC.
+
+**CW.** L'en-tête du panneau donne le ton du signal en Hz et la vitesse estimée, par exemple `≈ 700 Hz · 22 WPM`, ou *scanning…* tant qu'aucun signal n'est trouvé. Sur un canal vide rien ne s'imprime, car le bruit seul ne donne pas de différence nette entre manipulation et repos. Les vitesses d'environ 8 à 40 WPM sont lues, manipulation Farnsworth comprise, et un signal qui s'évanouit puis revient continue d'être lu. Le curseur **Pitch** règle la note de 500 à 800 Hz (600 Hz tant que vous ne la changez pas), **Save** écrit le texte dans un fichier. Le décodeur préfère un signal propre ; des signaux forts voisins peuvent le troubler. Le **CW Browser** garde le récepteur en USB avec un filtre de 200–3000 Hz pendant qu'il tourne et vous rend votre propre mode et votre filtre quand vous l'arrêtez.
+
+**NAVTEX.** Chaque message est encadré par `ZCZC` et `NNNN`. Les quatre caractères après `ZCZC` donnent la lettre de la station, le sujet (`A` signifie avertissements de navigation) et un numéro d'ordre, donc `ZCZC MA12` est le message 12 de la station M, un avertissement de navigation. Le tableau des horaires montre la lettre de chaque station, sa prochaine émission et un compte à rebours, ambre à moins de 2 minutes et rouge à moins de 30 secondes. Sur 518 et 490 kHz la portée est typiquement de 200 à 400 milles nautiques ; les canaux HF portent bien plus loin.
+
+**SSTV.** La ligne d'état dit ce que fait le décodeur :
+
+| État | Signification |
+|---|---|
+| `Waiting for VIS / AUTO lock` | à l'écoute ; rien d'identifié encore |
+| `Martin M1? verifying sync…` | un candidat est vérifié sur les lignes suivantes |
+| `Martin M1 lock (VIS)` | calé grâce à l'en-tête de l'image |
+| `Martin M1 lock (AUTO)` | calé grâce au rythme des impulsions de synchronisation |
+| `Martin M1 lock (MANUAL)` | lancé avec **⏺ Force** |
+| `Candidate rejected (no sync)` | le candidat a échoué ; normal sur du bruit |
+| `— sync lost, resetting` | le signal a disparu au milieu d'une image |
+| `Frame complete` | l'image entière a été reçue |
+
+Une image bien accordée a ses impulsions de synchronisation à 1200 Hz et son contenu entre 1500 Hz (noir) et 2300 Hz (blanc). Si vous voyez une image sur la cascade mais que le décodeur ne se cale pas (un mode inhabituel, un signal faible, un en-tête manqué), choisissez le mode à la main et appuyez sur **⏺ Force** : l'image commence à votre clic et se cale quand même sur une vraie impulsion de synchronisation s'il en trouve une. Changer de bande latérale à la main efface l'image et recommence.
+
 Chapitre complet : [Décodeurs](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/DECODERS.md)
 
 ## 11. RADE et DRM
@@ -796,6 +1047,49 @@ Chapitre complet : [RADE README — PACE V1](https://github.com/sv1btl/PhantomSD
 
 Chapitre complet : [RADE README — AUTO](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RADE_README.md#auto)
 
+### Choisir un mode de voix numérique
+
+| Mode | Largeur en USB | Décodé | Trouvé hors accord | Idéal pour |
+|---|---|---|---|---|
+| **RADE V1** | environ 1500 Hz (filtre 700–2200 Hz) | sur le serveur | se cale en environ 1,5 s | les stations FreeDV de la plupart des opérateurs |
+| **RADE V2** | environ 800 Hz (filtre 1040–1930 Hz) | sur le serveur | environ ±30 Hz ; à une porteuse près, le panneau donne un conseil de 62 Hz | les signaux faibles, jusqu'à environ −6 dB de SNR |
+| **NORA V2** | environ 800 Hz (1100–1900 Hz) | dans le navigateur | environ ±150 Hz | une parole étroite et robuste |
+| **Mondrian** | 2,3 kHz (350–2650 Hz) | dans le navigateur | environ ±200 Hz | le meilleur son, quand il y a de la place et un bon signal |
+| **PACE V1** | 600 Hz (1200–1800 Hz) | dans le navigateur | environ ±50 Hz | les signaux les plus faibles, la plupart des mots encore à −8 dB |
+
+Tous se reçoivent en bande latérale supérieure ; seule une station RADE V1 qui émet encore en LSB demande une seconde pression sur **RADE1**. Quand vous ne connaissez pas le mode, **AUTO** le trouve dans les listes de stations.
+
+### Son sans perte pour chaque décodeur de voix
+
+Les décodeurs de voix numérique ont besoin du signal exactement tel qu'il a été reçu. Tous reçoivent un son FLAC sans perte, jamais de l'Opus : tant qu'un décodeur de voix tourne (RADE V1, RADE V2, NORA V2, Mondrian ou PACE V1), la page indique au serveur qu'elle ne prend pas l'Opus, et le serveur garde cet auditeur en FLAC, même sur une station dont `audio_compression` vaut `"opus"`, et le C-QUAM ne peut pas le passer en Opus entre-temps. Quand le décodeur s'arrête, l'auditeur revient au réglage de la station. Le sysop n'a rien à régler.
+
+### Les décodeurs du 1er janvier 2027
+
+L'auteur de PACE et Mondrian, Pieter Ibelings (N4IP), a amélioré les deux récepteurs le 1er janvier 2027, et cette station utilise les nouvelles versions. Le signal, les poids et la façon dont la page les utilise sont inchangés, donc anciennes et nouvelles stations fonctionnent ensemble, et les navigateurs récupèrent d'eux-mêmes les nouveaux décodeurs.
+
+- **PACE V1 1.0.4** a moins de coupures après du son perdu (une carte son ou un ordinateur occupé qui perd ou ajoute quelques millisecondes), dans les échos forts, et quand un filtre de réception entame le signal. L'auteur demande un filtre qui garde au moins 1100 à 1900 Hz ; le bouton **PACE** règle exactement cette bande passante, donc si vous la rétrécissez à la main, ne descendez pas en dessous.
+- **Mondrian** repère maintenant les porteuses stables posées sur le signal (une station de radiodiffusion, quelqu'un qui accorde) et en retire jusqu'à quatre à la fois, et il limite les craquements d'électricité statique. Dans un essai avec deux porteuses fortes sur un signal Mondrian, l'ancien récepteur ne se calait qu'un cinquième à un tiers du temps et ne lisait aucun indicatif ; le nouveau a gardé toute la parole et l'indicatif.
+
+### Le panneau RADE et les indicatifs
+
+| Voyant | Signification |
+|---|---|
+| rouge, *Connecting to sidecar…* | l'assistant RADE de la station est injoignable (port 9012) ou ne tourne pas |
+| jaune, *Searching for signal…* | l'assistant est connecté, mais aucune trame RADE n'est encore trouvée |
+| jaune, *V2 signal ~62 Hz off — tune up / down* | RADE V2 seulement : la station est décalée d'une porteuse ; le bouton **▲ / ▼ 62 Hz** réaccorde |
+| vert, *Synced · SNR x.x dB* | décode : la parole joue |
+
+FreeDV envoie l'indicatif de l'opérateur à chaque passage : RADE V1 à la fin du passage, RADE V2 toutes les quelques secondes pendant celui-ci. Un indicatif ne s'affiche que s'il est décodé sans erreur, donc avec un signal faible ou en fading certains passages n'en apportent aucun. Avec RADE V2 chaque passage commence 2 à 3 secondes en retard, car V2 garde le signal pendant qu'il se cale puis joue le début du passage. En dessous d'environ −2 dB de SNR le son de V2 est coupé, sauf si les deux dernières secondes ressemblent à du vrai V2 ; il joue alors jusqu'à environ −6 dB. Cela écarte le son déformé des fréquences de phonie LSB chargées écoutées en USB. Quand vous arrêtez un décodeur de voix, le mode et la bande passante reviennent à la valeur du plan de bandes.
+
+### Quand la voix numérique reste muette
+
+1. Vérifiez que quelqu'un émet : **FreeDV Reporter** et **NORA Map** montrent qui est sur l'air maintenant, et **AUTO** y va de lui-même.
+2. Vérifiez la bande latérale : chaque mode ici est en USB ; seule une ancienne station RADE V1 peut demander RADE1 en LSB.
+3. Accordez assez près : PACE à environ 50 Hz, RADE V2 à environ 30 Hz (ou appuyez sur le bouton 62 Hz qu'il propose), NORA V2 à environ 150 Hz.
+4. Laissez-lui le temps : RADE V1 met jusqu'à 1,5 seconde à se caler, RADE V2 de 2 à 3 secondes, et les décodeurs du navigateur ont besoin de leurs fichiers la première fois (environ 7 Mo pour NORA V2 et PACE, 3,2 Mo pour Mondrian).
+5. Mondrian a besoin de ses 2,3 kHz entiers et d'un bon signal ; sur un signal faible, essayez PACE ou RADE V2 si la station les propose.
+6. Un voyant RADE rouge regarde le sysop : System Health montre si RADE V1 et V2 sont prêts, et redémarrer le récepteur démarre aussi l'assistant RADE.
+
 ### DRM
 
 **DRM** (Digital Radio Mondiale) est la radiodiffusion numérique en ondes courtes et moyennes. Elle est décodée sur le serveur de la station ; elle joue donc dans tous les navigateurs, xHE-AAC compris.
@@ -805,6 +1099,16 @@ Chapitre complet : [RADE README — AUTO](https://github.com/sv1btl/PhantomSDR-P
 3. Regardez les voyants : dès qu'**Audio** est vert, le son sort.
 
 Le sélecteur montre la grille du DRM Reception Project, renouvelée chaque heure, avec en tête les émissions dirigées vers cette station. Le panneau montre les voyants de synchronisation (Signal, Time, Frame, FAC, SDC, Audio), le **WMER** (à partir d'environ 10 dB l'audio se décode), MER, SNR, le mode de robustesse, la largeur, la QAM, la protection et le codec, et le nom, la langue et le message texte de la station. Tant que DRM est actif, l'audio propre du récepteur est coupé. Le sysop compile le décodeur avec `./setup-drm.sh` et fixe sur le Dashboard combien d'auditeurs DRM peuvent décoder en même temps (1–20).
+
+| Voyant ou valeur | Signification |
+|---|---|
+| **Signal, Time, Frame, FAC, SDC, Audio** | les voyants de synchronisation : vert OK, ambre erreur de données, rouge erreur CRC, gris absent ; le son sort quand **Audio** est vert |
+| **WMER** | la valeur qui prédit le décodage : à partir d'environ 10 dB le son se décode |
+| **MER, SNR** | taux d'erreur de modulation et rapport signal/bruit, en dB |
+| **Mode, BW, QAM, Prot** | mode de robustesse (A–E), largeur du canal, constellation et niveaux de protection |
+| **Codec** | AAC, AAC+SBR ou xHE-AAC, tel que la station le signale |
+
+Sur un signal faible ou en fading, une trame abîmée s'éteint en une courte réverbération et un silence au lieu d'une salve de bruit, et le décodeur se recale de lui-même quand le signal revient. « No decoder on the server for … » signifie que cette station ne peut pas décoder ce codec. Pour les sysops : `./setup-drm.sh` construit le décodeur (les installateurs le lancent et `update.sh` le propose), l'assistant démarre et s'arrête avec le récepteur, et `DRM_ENABLED=0` devant le script de démarrage le désactive.
 
 Chapitre complet : [Décodeurs](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/DECODERS.md)
 
@@ -821,11 +1125,39 @@ Associez votre récepteur à un deuxième récepteur ailleurs et écoutez celui 
 
 Tout tourne dans le navigateur de l'auditeur ; seul un WebSDR comme partenaire a besoin du relais WebSDR de la station. Vous écoutez une à trois secondes derrière le temps réel, et les décodeurs continuent d'utiliser le récepteur local. Ce que vous gagnez, c'est la continuité sur un trajet à évanouissements, et souvent moins de bruit local, pas un signal plus fort.
 
+**Lire le panneau.** À côté du titre, un mot dit où vous en êtes : `off` (gris), `Please wait…` (ambre : connexion en cours, ou connecté et encore en alignement), `Ready` (vert : relié, calé et suivant le meilleur site), ou l'erreur propre de l'autre récepteur en rouge, qui signifie qu'il a échoué et ne se rétablira pas seul. Ambre veut dire continuez d'attendre, rouge veut dire lisez le message. Un point coloré montre quel site vous entendez : vert pour votre propre récepteur, cyan pour l'autre. Le petit tableau en dessous donne :
+
+| Ligne | Signification |
+|---|---|
+| **link** | la connexion au second récepteur ; `ready` est ce qu'il faut, un échec montre le texte d'erreur de l'autre serveur |
+| **aligned** | le retard mesuré entre les deux flux une fois calés ensemble, ou `searching` |
+| **corr** | à quel point les deux flux concordent, significatif une fois aligné |
+| **remote audio** | le son qui arrive du second récepteur ; `none` en ambre veut dire que rien n'est décodé |
+| **SNR local / remote** | les deux rapports signal/bruit comparés |
+| **switches** | combien de fois il a changé de site |
+
+L'alignement prend environ 15 secondes et c'est normal : les deux flux sont appariés par leurs enveloppes audio, et une seconde mesure doit confirmer la première avant que le résultat soit retenu. Il faut du signal aux deux bouts ; sous environ 10 dB de SNR sur un site il reste à `searching`, et une bande où il n'y a que du bruit ne s'aligne jamais.
+
+**Remote SNR trim.** Ce curseur fait pencher le choix entre les deux sites ; il ne change rien d'autre. Accordez les deux sur un signal stable, attendez `aligned` et observez les deux SNR pendant une demi-minute. **+15** impose le site distant et **−15** le vôtre : écoutez chacun, car c'est le seul moyen d'entendre un site seul. Si le distant affiche, disons, 5 dB de moins mais sonne aussi bien, réglez **+5**. Des bascules constantes signifient que le réglage est trop proche de l'égalité. Commencez à 0 pour un autre PhantomSDR-Plus et un peu au-dessus de 0 pour un KiwiSDR ou un UberSDR ; s'il vous faut plus d'environ ±8 dB, un récepteur est vraiment moins bon pour ce trajet.
+
+**Récepteurs enregistrés.** Chaque adresse utilisée est retenue par votre propre navigateur, dans une liste par type de récepteur ; le bouton **☰** l'ouvre. Les entrées se nomment, se réordonnent et se retirent ; **export** et **import** enregistrent les listes en fichier, et **QR** les montre en code que l'appareil photo d'un téléphone porte vers l'onglet **Div** de `/mobile`.
+
+**Quand ça ne marche pas.** Si `link` ne quitte jamais *connecting*, l'adresse ou le port est faux (un UberSDR utilise son port web normal). Le texte après une erreur vient de l'autre récepteur : un serveur plein, une session refusée, ou un récepteur qui n'accepte pas de clients extérieurs ; certains KiwiSDR demandent un mot de passe. Si le son arrive mais ne s'aligne jamais, les deux récepteurs n'entendent pas la même chose : essayez une station de radiodiffusion forte. La diversité n'est pas cohérente (ni mise en phase ni annulation), ne fonctionne qu'avec deux récepteurs, et dans un mode stéréo comme C-QUAM le son passe sans être touché.
+
 Chapitre complet : [Réception en diversité](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RECEIVE_DIVERSITY.md)
 
 ### Logiciels KiwiSDR
 
 Avec `[kiwi_emulation] enabled = true` dans la configuration du récepteur, les logiciels écrits pour KiwiSDR (AetherSDR, kiwiclient, kiwirecorder et d'autres) se connectent directement à la station, sur le même port, avec un vrai changement de fréquence, la cascade, le S-mètre et l'IQ. C'est désactivé tant que vous ne l'activez pas.
+
+Donnez au client la même adresse et le même port que ceux des auditeurs, sans chemin. Par exemple avec kiwirecorder :
+
+```bash
+python3 kiwirecorder.py -s your.receiver.example -p 9000 -f 7100 -m lsb --tlimit=30
+python3 kiwirecorder.py -s your.receiver.example -p 9000 -f 6030 -m iq --tlimit=30
+```
+
+Un client Kiwi sonne plus maigre que la page web, parce que la page reconstruit le son dans le navigateur (graves, présence, compresseur et curseur de volume). `audio_gain = 55.0` sous `[kiwi_emulation]` comble l'écart pour les seuls clients Kiwi ; commencez à 55 à 60 dB et choisissez à l'oreille. Le S-mètre Kiwi reproduit étape par étape l'instrument de la page, de sorte qu'un client et la page montrent le même signal avec la même force.
 
 Chapitre complet : [Émulation de client KiwiSDR](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/Aether_config.md)
 
@@ -836,6 +1168,33 @@ Gardez votre propre transceiver et un récepteur sur la même fréquence, le mê
 - **Desktop PhantomSDR+**, l'application de bureau pour Linux et Windows, avec son menu **Rig** : prise en charge intégrée des postes Icom, Yaesu, Kenwood, Elecraft, FlexRadio et QRP Labs, plus de 300 postes via Hamlib, rigctld ou flrig, et Icom LAN/WiFi. La version 7.0 pilote aussi 24 postes Icom, Kenwood et Yaesu plus anciens par un câble CI-V ou CAT, et montre la cascade et le S-mètre du poste lui-même quand il les envoie.
 - Le bouton **TCI-CAT** de la page du récepteur : **TCI** pour ExpertSDR, AetherSDR, Thetis ou tout poste Hamlib via le pont fourni, ou **Direct USB** directement vers le poste par son câble USB (Chrome, Edge, Opera ou Firefox 151+, sur une page https://), avec **CAT Sync**, **Split** et **Mute on TX**.
 - Le **CATsync Tool**, un programme Windows séparé qui synchronise fréquence et mode.
+
+Sur la page du récepteur, **Direct USB** peut aussi allumer et éteindre le poste, et avec un Icom qui envoie son scope (l'IC-7300 et d'autres) un interrupteur **Rig scope** affiche ce scope en bande de cascade sous celle du récepteur, sur les mêmes fréquences. **Split** laisse le poste où il est pendant que vous accordez la page, et **Mute on TX** coupe la page pendant que vous émettez. La largeur de filtre et la coupure en émission fonctionnent aussi sur les récepteurs KiwiSDR, WebSDR et UberSDR, et sur tout récepteur PhantomSDR-Plus depuis la version 4.1.0 ; sur un PhantomSDR-Plus plus ancien, la fréquence et le mode suivent toujours, le filtre non.
+
+### Direct USB en détail
+
+**Direct USB** parle au poste par son câble USB, via le Web Serial du navigateur ; rien d'autre ne tourne sur votre ordinateur. Il faut Chrome, Edge, Opera ou Firefox 151 ou plus récent sur un ordinateur de bureau (Safari et les navigateurs de téléphone n'ont pas Web Serial), et une page `https://`, ou `http://localhost` sur l'ordinateur de la station ; sur une simple adresse `http://` le bouton est grisé avec la raison. Sous Linux votre utilisateur doit faire partie du groupe `dialout`.
+
+1. Ouvrez **TCI-CAT** et choisissez **Connection: Direct USB**.
+2. Choisissez le **Rig** (54 modèles par fabricant, ou *Other CI-V rig* / *Other Kenwood-compatible rig*). Son **Baud** habituel et, sur un Icom, son adresse **CI-V** (`94` pour l'IC-7300) sont remplis ; faites-les correspondre au menu du poste.
+3. Cliquez sur **Choose port…** et choisissez le port du poste ; le navigateur le retient pour ce récepteur.
+4. Activez **CAT Sync** : le port s'ouvre et la page va sur la fréquence, le mode et le filtre du poste.
+
+| Quoi | Comment ça suit |
+|---|---|
+| Poste → page : fréquence | seul le cadran bouge ; le zoom et la luminosité restent, et la cascade ne défile que si la fréquence sort de l'écran |
+| Poste → page : mode et filtre | USB, LSB, CW, AM, FM (modes de données en USB ou LSB) ; la bande passante prend la largeur de filtre du poste. Un décodeur en marche garde les siens |
+| Page → poste | saisir une fréquence, un signet, un clic sur la cascade, un glissement de la bande passante et chaque changement de mode déplacent le poste ; sur un Icom le plus proche de FIL1/FIL2/FIL3 est sélectionné, les largeurs propres du poste ne sont jamais changées |
+| Non géré | VFO B, RIT/XIT et décalages de transverter ; **Split** empêche seulement la page de déplacer le poste |
+
+**DTR** et **RTS** restent désactivés : sur de nombreux câbles CAT ils mettent l'émetteur en marche ou réinitialisent le poste. Le port ne s'ouvre de lui-même que tant que CAT Sync est actif, donc ouvrir la fenêtre ne retire jamais le poste à WSJT-X ou à un logiciel de log ; **Disconnect** le libère pour eux. Débrancher le câble affiche *Link lost*, et le rebrancher reconnecte. Avec un IC-705 ou IC-905 choisissez *Serial Port A (CI-V)*, avec un IC-7610 ou IC-9700 le port *Enhanced* ; si le port choisi ne répond pas, la page essaie l'autre. Sous Windows la page n'ouvre pas d'IC-705, car le pilote d'Icom fige le navigateur ; utilisez-y TCI avec le pont Hamlib ou Desktop PhantomSDR+. Les postes Yaesu et les Icom qui n'envoient pas de scope affichent une barre **Rig S-meter** à la place de la bande du scope.
+
+| Message | Que faire |
+|---|---|
+| *Could not open the port* | fermez l'autre programme qui le tient ; sous Linux `sudo usermod -aG dialout $USER`, puis déconnectez-vous et reconnectez-vous |
+| *The rig did not answer at any usual speed* | le poste est éteint, ou le **CI-V** ou le type est faux ; **⏻ Power on** s'il est éteint |
+| *The rig answers only at 19200 baud* | réglez le CI-V USB Baud Rate du poste sur 115200, pour que son scope tourne à pleine vitesse |
+| Le cadran saute d'avant en arrière | un autre programme (Desktop PhantomSDR+, un logiciel de log) synchronise aussi le poste ; n'en utilisez qu'un à la fois |
 
 Chapitre complet : [Contrôle du transceiver](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/RIG_CONTROL.md)
 
@@ -862,6 +1221,12 @@ Tout est désactivé tant que vous ne le réglez pas ; trois auditeurs par adres
 
 Les blocages du panneau, d'adresses isolées et de réseaux entiers, s'y ajoutent.
 
+**Ce que voit un auditeur refusé.** Une connexion audio qui tombe met fin à la session ; rien ne se reconnecte tout seul, c'est voulu. Un auditeur refusé par une limite (code de fermeture 4003) voit *This receiver refused the connection*, la raison, et la remarque que tous ceux qui partagent une connexion internet comptent pour une adresse. Un kick (code de fermeture 4001) met simplement fin à la session sans message : c'est le sysop qui termine une session, pas une punition, et un rechargement ramène l'auditeur. Un **ban** est le même kick avec un refus de 8, 16 ou 24 heures.
+
+**Le voir agir.** `grep Refused spectrumserver.log` liste les adresses refusées, au plus une ligne par adresse toutes les cinq secondes, pour qu'un flot ne remplisse pas le disque. `sudo ./setup-firewall.sh --status` montre les règles de la couche noyau, et le `counter packets` de chaque règle est le nombre qu'elle a réellement rejeté ; tout à zéro signifie que rien n'a été bloqué.
+
+**Choisir les nombres.** Rappelez-vous qu'un club, une école, un bureau ou un réseau mobile apparaît comme une seule adresse, et que tous ceux qui sont derrière partagent un même quota. Si un auditeur signale qu'il ne peut pas se connecter, vérifiez d'abord `grep Refused`.
+
 Chapitre complet : [Limites de connexion](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/CONNECTION_LIMITS.md)
 
 ### Protection thermique
@@ -876,6 +1241,20 @@ Un WebSDR occupe le processeur toute la journée. La protection thermique lit la
 | `stop+restart` | ✓ | ✓ | ✓ | ✓ |
 
 Elle est livrée en mode `log`, qui n'écrit dans `crash.log` que ce qu'elle aurait fait : rien n'est protégé tant que vous ne choisissez pas un mode. Vérifiez d'abord avec `python3 thermal_guard.py --once`, laissez-la en `log` quelques jours, puis armez-la : panneau → **Settings** → **THERMAL GUARD** → **MODE** → `stop+restart`, le mode recommandé pour une station publique sans surveillance. Après deux arrêts thermiques en une heure, elle ne redémarre plus d'elle-même et laisse le serveur arrêté pour que vous regardiez.
+
+**Comment elle décide.** La protection ne fait confiance qu'aux vrais capteurs de CPU (`coretemp` sur Intel, `k10temp` ou `zenpower` sur AMD, `cpu_thermal` sur un Raspberry Pi). Chaque seuil est placé sous la température critique que publie votre propre CPU :
+
+| Votre CPU indique | warn (−12 °C) | throttle (−8 °C) | stop (−5 °C) | resume (−25 °C) |
+|---|---|---|---|---|
+| Intel, critique 100 °C | 88 | 92 | 95 | 75 |
+| AMD Ryzen, critique 95 °C | 83 | 87 | 90 | 70 |
+| Raspberry Pi, critique 85 °C | 73 | 77 | 80 | 60 |
+
+Rien ne se passe sur une seule mesure chaude : warn et throttle doivent tenir 30 secondes, stop 60 secondes, et un redémarrage attend 5 minutes sous la température resume.
+
+**La tester.** N'attendez pas une canicule pour savoir si votre script d'arrêt fonctionne. Dans **Settings → THERMAL GUARD → TEST TEMPERATURE**, saisissez une valeur au-dessus de votre seuil d'arrêt (par exemple 97 sur un Intel), enregistrez, et observez la carte thermique du Dashboard et l'onglet CRASH. En mode `log` cela montre toute l'échelle sans aucun risque ; en mode `stop+restart` le serveur s'arrête vraiment et revient environ cinq minutes après que vous avez vidé le champ, faites-le donc quand personne n'écoute. **Videz le champ ensuite**, sinon la protection continue de lire votre nombre au lieu du capteur.
+
+**Le savoir après coup.** La protection agit sans demander, et c'est tout l'intérêt sur une station sans surveillance. Chaque action est écrite dans `crash.log` (onglet CRASH) ; la carte du Dashboard montre la température, l'étape et les arrêts de la dernière heure, la page Graphs la forme de l'événement, et une alerte peut vous prévenir aussitôt. `grep THERMAL crash.log` quand vous vous connectez : vide signifie qu'il n'y a rien à savoir.
 
 Chapitre complet : [Thermal Guard](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/THERMAL_GUARD.md)
 
@@ -915,6 +1294,42 @@ Chapitre complet : [Serveur de statistiques](https://github.com/sv1btl/PhantomSD
 | https ne fonctionne pas | `bash setup-https.sh --status` ; ports 443 et 80 redirigés, le nom DNS pointe vers votre adresse. |
 | Quelque chose ne va pas après une mise à jour | `./update.sh --restore LAST`, ou **⬆ SOFTWARE UPDATE… → Go Back…** sur le Dashboard. |
 | La compilation s'arrête après une mise à jour | Une ancienne installation a besoin de bibliothèques plus récentes : relancez `./install.sh`. |
+
+### Plus pour les auditeurs
+
+| Problème | Essayez |
+|---|---|
+| **AI** pulse et rien ne change | Il charge son module (environ 1,3 Mo) la première fois ; attendez quelques secondes. |
+| La parole sonne « mouillée » avec AI | Baissez le curseur AI ; sur les stations très faibles une force moindre garde une parole naturelle. |
+| Le début des mots est coupé en FM | Baissez le seuil SQ, ou désactivez SQ pendant l'écoute d'une station faible. |
+| Le bouton **3D** ou le globe de propagation manque | Votre navigateur n'a pas WebGL2 ; mettez-le à jour, ou activez l'accélération matérielle. |
+| Il n'y a pas de bouton **IQ** | La station a désactivé l'IQ pour les auditeurs. |
+| L'IQ reste à 12 kHz | Toutes les places pour l'IQ plus large sont prises ; la page redemande toutes les 30 secondes. |
+| L'indication **QUAM** ne passe pas au vert | La station est en AM simple, ou le signal subit un fading ou est partagé avec une autre station ; la stéréo commence environ 2 secondes après l'accord. |
+| Le texte RTTY est illisible | Essayez **Invert mark / space** ; le RTTY amateur et le Maritime FSK le laissent décoché, Weather et Naval RTTY le veulent coché. |
+| Pas de marques d'activité | Activez-les dans le coin du spectre et zoomez à 3,5 MHz ou moins ; une station plus ancienne n'en a pas. |
+| La voix numérique est muette | Voir *Quand la voix numérique reste muette* au chapitre 11. |
+| FT8, FT4 ou WSPR ne décodent rien | Synchronisez l'horloge de votre ordinateur avec l'heure d'internet. |
+
+### Plus pour les sysops
+
+| Problème | Vérifiez |
+|---|---|
+| Fedora ou openSUSE : le panneau ou le proxy ne démarre pas au boot | SELinux interdit à systemd d'ouvrir des journaux dans votre dossier personnel : `./setup_admin.sh --selinux`, puis redémarrez les deux services. |
+| Fedora ou openSUSE : personne de l'extérieur ne peut se connecter | firewalld rejette le port public : `./setup_admin.sh --firewall`. |
+| Le panneau reste *activating*, le journal dit *address already in use* | Une copie lancée à la main tient le port : `./manage_admin.sh stop`, puis `sudo systemctl restart phantomsdr-admin phantomsdr-proxy`. |
+| La cascade est vide à travers le proxy | `sdr_host` dans `admin_config.json` doit être `127.0.0.1` ; redémarrez le panneau après la modification. |
+| **Kick** dit *no connections* | `sudo setcap cap_net_admin+ep $(which ss)` |
+| L'état affiche toujours OFFLINE | Settings → SDR Process Name doit correspondre au nom que montre `ps`. |
+| L'envoi des spots ne démarre pas | Lisez `autorun.log` : d'habitude le lien `autorun/node_modules` manquant (`ln -sfn ../frontend/node_modules autorun/node_modules`) ou un `taskset` manquant (paquet util-linux). |
+| L'envoi des spots tourne mais ne décode rien (`504`, `tap closed 1006`) | La prise audio n'atteint pas le récepteur ; fixez-la dans `autorun.json` avec `"server": { "host": "127.0.0.1", "port": <votre port> }`, puis Stop et Start. |
+| Test Telegram : *Forbidden* | Ouvrez d'abord votre bot et appuyez sur **Start** ; utilisez votre propre Id obtenu auprès de @userinfobot, pas celui du bot. |
+| Test e-mail : *Sender address rejected* | Mettez une adresse complète dans **FROM**, ou faites de **USER** une adresse complète. |
+| Aucune alerte quand un récepteur s'est arrêté | Il faut environ une minute (deux vérifications), une alerte se répète au plus toutes les 5 minutes, et la case de l'événement doit être cochée. |
+| Voyant RADE rouge pour tous les auditeurs | `ps aux | grep rade_helper` ; redémarrez le récepteur avec son script de démarrage, qui démarre aussi l'assistant ; System Health montre si V1 et V2 sont prêts. |
+| `lpcnet_demo: No such file or directory` | La construction de RADE V1 n'a pas abouti : relancez `./install_rade.sh`. |
+| Un nouveau thème n'apparaît pas dans le panneau | Redémarrez le panneau, puis rechargez la page avec **Ctrl+F5**. |
+| La page Visitors est vide | Elle lit `logs/users_*.jsonl` ; vérifiez que ces fichiers existent pour les jours choisis. |
 
 Chapitres complets : [Guide d'installation](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/INSTALLATION.md), [Guide de l'utilisateur](https://github.com/sv1btl/PhantomSDR-Plus/blob/main/docs/fr/USER_GUIDE.md)
 

@@ -272,6 +272,7 @@ Quand une ligne s'ouvre, `rade.log` écrit `[FreeDV Reporter] listed as SV1ABC, 
 - **Accord.** Accordez-vous sur la fréquence de la station (sur 40 m, 7,177 MHz). Le décodeur trouve une station jusqu'à environ 150 Hz d'écart.
 - **Le panneau** affiche *Decoder OK* quand le décodeur est chargé et *Frame Sync* tant qu'il entend un signal NORA, avec le rapport signal/bruit, l'écart de fréquence et les indicatifs entendus (les cinq derniers, avec locator, SNR et heure UTC). Les lecteurs d'écran disent quand un signal est trouvé ou perdu et lisent chaque indicatif.
 - **Son.** Tant que NORA fonctionne, le seul son est la parole décodée : le son propre du récepteur est coupé, comme avec RADE. De l'antenne à l'oreille, NORA ajoute environ 0,6 s.
+- **Son sans perte.** Chaque décodeur de voix numérique (RADE V1, RADE V2, NORA V2, Mondrian et PACE V1) reçoit du FLAC sans perte, jamais de l'Opus. Tant qu'un décodeur tourne, la page indique au serveur qu'elle ne prend pas l'Opus, et le serveur garde cet auditeur en FLAC, même sur une station dont `audio_compression` vaut `"opus"` ; le C-QUAM ne peut pas le passer en Opus entre-temps. Quand le décodeur s'arrête, l'auditeur revient au réglage de la station. Rien à régler.
 
 ### NORA Map
 
@@ -295,6 +296,7 @@ Comme sur FreeDV Reporter (voir [FreeDV Reporter, réception seule](#freedv-repo
 - **Accord.** Accordez-vous sur la fréquence de la station ; le décodeur trouve une station jusqu'à environ 200 Hz d'écart.
 - **Le panneau** est la fenêtre de NORA, intitulée *Mondrian*, avec les mêmes voyants, rapport signal/bruit, écart et indicatifs entendus. Mondrian, NORA et RADE ne se décodent pas entre eux : les deux côtés doivent utiliser le même mode.
 - **NORA Map et inscription sur la carte.** La liste **NORA Map** montre aussi les stations Mondrian, et un clic sur l'une lance Mondrian. Avec **NORA map (hamdv.rfcake.com), receive only** activé, la station figure aussi pour les auditeurs qui décodent Mondrian, avec le mode **MONDRIAN1**. Mondrian n'est jamais envoyé à FreeDV Reporter.
+- **Porteuses et craquements (1er janvier 2027).** Le décodeur est la version de l'auteur du 1er janvier 2027 : il repère les porteuses fixes posées sur le signal (une station de radiodiffusion, quelqu'un qui accorde) et en retire jusqu'à quatre à la fois, et il limite les craquements d'électricité statique. Dans un essai avec deux porteuses fortes sur un signal Mondrian, l'ancien décodeur ne se calait qu'un cinquième à un tiers du temps et ne lisait aucun indicatif ; le nouveau a gardé toute la parole et l'indicatif. Le signal et les poids sont inchangés, donc anciennes et nouvelles stations fonctionnent ensemble.
 
 ---
 
@@ -306,6 +308,7 @@ Comme sur FreeDV Reporter (voir [FreeDV Reporter, réception seule](#freedv-repo
 - **Accord.** Accordez-vous sur la fréquence de cadran de la station ; le décodeur trouve une station jusqu'à environ 50 Hz d'écart, accordez donc plus soigneusement que pour NORA.
 - **Le panneau** est la fenêtre de NORA, intitulée *PACE V1*, avec les mêmes voyants, SNR, écart et indicatifs entendus (PACE envoie l'indicatif au début et à la fin de chaque passage et dans les pauses). L'auteur mesure environ 0,84 s de la bouche à l'oreille. PACE, NORA, Mondrian et RADE ne se décodent pas entre eux : les deux extrémités doivent utiliser le même mode.
 - **NORA Map et l'inscription sur la carte.** La liste **NORA Map** montre aussi les stations PACE, et un clic sur l'une lance PACE. Avec **NORA map (hamdv.rfcake.com), receive only** activé, la station est aussi inscrite pour les auditeurs qui décodent PACE, avec le mode **PACEV1**. PACE n'est jamais envoyé à FreeDV Reporter.
+- **Version 1.0.4 (1er janvier 2027).** Moins de coupures après du son perdu (une carte son ou un ordinateur occupé qui perd ou ajoute quelques millisecondes), dans les échos forts et quand un filtre de réception entame le signal. L'auteur demande un filtre de réception qui garde au moins 1100 à 1900 Hz ; le bouton **PACE** règle exactement cela, donc si vous rétrécissez la bande passante à la main, ne descendez pas en dessous. Le signal et les poids sont inchangés.
 
 ---
 

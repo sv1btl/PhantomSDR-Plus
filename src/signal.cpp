@@ -1057,9 +1057,13 @@ void AudioClient::set_am_stereo(bool enable) {
             // Use Opus for C-QUAM only when the client can actually decode it
             // (it advertises this via "codec_caps"; defaults true).  A client
             // that disabled Opus stays on the configured default (FLAC).
+            // A client that takes no Opus (it says so while a digital voice
+            // decoder runs) gets FLAC even when the station's default is Opus.
+            const bool opus_ok = client_opus_ok.load();
             const audio_compressor codec =
-                (enable && client_opus_ok.load()) ? AUDIO_OPUS
-                                                  : base_audio_compression;
+                (enable && opus_ok) ? AUDIO_OPUS
+                : (!opus_ok && base_audio_compression == AUDIO_OPUS) ? AUDIO_FLAC
+                                                                      : base_audio_compression;
 #else
             // No Opus available — stay on the configured default (FLAC).
             const audio_compressor codec = base_audio_compression;
@@ -2139,9 +2143,26 @@ void AudioClient::on_codec_caps_message(bool opus_supported) {
     // active when this arrives, re-run the codec selection so a no-Opus client
     // is moved onto FLAC immediately (set_am_stereo is a no-op-safe rebuild).
     const bool changed = client_opus_ok.exchange(opus_supported) != opus_supported;
-    if (changed && am_stereo.load(std::memory_order_relaxed)) {
+    if (!changed) return;
+    if (am_stereo.load(std::memory_order_relaxed)) {
         set_am_stereo(true);
+        return;
     }
+#ifdef HAS_LIBOPUS
+    // The page says "no Opus" while a digital voice decoder (RADE, NORA V2,
+    // Mondrian, PACE V1) runs: those must get the lossless stream. On a
+    // station whose default is Opus, move this mono stream to FLAC now, and
+    // back to Opus when the decoder stops. I/Q is stereo FLAC already, and a
+    // PCM-pinned tap never changes.
+    if (base_audio_compression != AUDIO_OPUS || codec_pinned_pcm.load() ||
+        demodulation.load(std::memory_order_relaxed) == IQ) return;
+    std::scoped_lock lk(encoder_mtx_);
+    if (!encoder) return;
+    const char *want = opus_supported ? "opus" : "flac";
+    if (encoder->codec() == want) return;
+    encoder->finish_encoder();
+    encoder = make_audio_encoder(opus_supported ? AUDIO_OPUS : AUDIO_FLAC, 1);
+#endif
 }
 
 // ============================================================================

@@ -272,6 +272,7 @@ When a row opens, `rade.log` says `[FreeDV Reporter] listed as SV1ABC, receive o
 - **Tuning.** Tune the station's dial frequency (on 40 m, 7.177 MHz). The decoder finds a station up to about 150 Hz off.
 - **The panel** shows *Decoder OK* when the decoder is loaded and *Frame Sync* while it hears a NORA signal, with the SNR, the frequency offset and the callsigns heard (the last five, with locator, SNR and time UTC). Screen readers say when a signal is found or lost and read each callsign.
 - **Sound.** While NORA runs, the only sound is decoded speech: the receiver's own audio is muted, as with RADE. From antenna to ear NORA adds about 0.6 s.
+- **Lossless audio.** Every digital voice decoder (RADE V1, RADE V2, NORA V2, Mondrian and PACE V1) is fed lossless FLAC, never Opus. While one runs, the page tells the server that it takes no Opus, and the server keeps that listener on FLAC, also on a station whose `audio_compression` is `"opus"`; C-QUAM cannot switch it to Opus meanwhile. When the decoder stops, the listener returns to the station's own setting. Nothing to set.
 
 ### NORA Map
 
@@ -295,6 +296,7 @@ As on FreeDV Reporter (see [FreeDV Reporter, receive only](#freedv-reporter-rece
 - **Tuning.** Tune the station's dial frequency; the decoder finds a station up to about 200 Hz off.
 - **The panel** is NORA's window, titled *Mondrian*, with the same lamps, SNR, offset and callsigns heard. Mondrian, NORA and RADE cannot decode each other: both ends must use the same mode.
 - **NORA Map and the map listing.** The **NORA Map** list shows the Mondrian stations as well, and a click on one starts Mondrian. With **NORA map (hamdv.rfcake.com), receive only** on, the station is also listed for the listeners who decode Mondrian, with the mode **MONDRIAN1**. Mondrian is never sent to FreeDV Reporter.
+- **Carriers and static crashes (1 January 2027).** The decoder is the author's version of 1 January 2027: it finds steady carriers on top of the signal (a broadcast station, someone tuning up) and takes out up to four at a time, and it limits static crashes. In a test with two strong carriers on a Mondrian signal, the old decoder locked only a fifth to a third of the time and read no callsign; the new one kept the whole speech and the callsign. The signal and the weights are unchanged, so old and new stations work together.
 
 ---
 
@@ -306,6 +308,7 @@ As on FreeDV Reporter (see [FreeDV Reporter, receive only](#freedv-reporter-rece
 - **Tuning.** Tune the station's dial frequency; the decoder finds a station up to about 50 Hz off, so tune more carefully than for NORA.
 - **The panel** is NORA's window, titled *PACE V1*, with the same lamps, SNR, offset and callsigns heard (PACE sends the callsign at both ends of an over and in pauses). The author measures about 0.84 s from mouth to ear. PACE, NORA, Mondrian and RADE cannot decode each other: both ends must use the same mode.
 - **NORA Map and the map listing.** The **NORA Map** list shows the PACE stations as well, and a click on one starts PACE. With **NORA map (hamdv.rfcake.com), receive only** on, the station is also listed for the listeners who decode PACE, with the mode **PACEV1**. PACE is never sent to FreeDV Reporter.
+- **Version 1.0.4 (1 January 2027).** Fewer dropouts after lost audio (a sound card or a busy computer that drops or adds a few milliseconds), in strong echoes, and when a receive filter cuts into the signal. The author asks for a receive filter that keeps at least 1100 to 1900 Hz; the **PACE** button sets exactly that, so if you narrow the passband by hand, do not go inside it. The signal and the weights are unchanged.
 
 ---
 

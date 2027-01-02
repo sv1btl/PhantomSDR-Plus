@@ -1493,7 +1493,8 @@ async init() {
   this.audioSocket.onopen = () => {
     // Advertise codec capabilities before any mode change can trigger C-QUAM.
     // Older servers ignore unknown commands, so this is backward-compatible.
-    this._safeSend({ cmd: 'codec_caps', opus: OPUS_ENABLED })
+    this._sentOpusOk = undefined
+    this._sendCodecCaps()
     // A new /audio connection starts on the server's Auto AGC; re-apply the
     // listener's Fast/Medium/Slow choice.
     this._sentAgcSpeed = 0   // a new connection starts on Auto
@@ -7761,7 +7762,24 @@ js8Pending() {
    * @param {number}  [version] 1 (default) or 2 — RADE V2 runs on the
    *                            helper's rade_c pipeline; FreeDV 3.0 sends it on USB
    */
+  // Digital voice decoders (RADE, NORA V2, Mondrian, PACE V1) must get the
+  // lossless stream: while one runs the page tells the server it takes no
+  // Opus, and the server keeps this listener on FLAC even on a station whose
+  // audio_compression is "opus" (and C-QUAM cannot turn Opus on meanwhile).
+  _setDvLossless(who, on) {
+    if (!this._dvLossless) this._dvLossless = new Set()
+    if (on) this._dvLossless.add(who); else this._dvLossless.delete(who)
+    this._sendCodecCaps()
+  }
+
+  _sendCodecCaps() {
+    const ok = OPUS_ENABLED && !(this._dvLossless && this._dvLossless.size)
+    if (this._sentOpusOk === ok) return
+    if (this._safeSend({ cmd: 'codec_caps', opus: ok })) this._sentOpusOk = ok
+  }
+
   setRADEDecoding(enabled, sideband, uri, version) {
+    this._setDvLossless('rade', !!enabled);
     if (!enabled) {
       this.decodeRADE = false;
       this._radeReady = false;
@@ -7951,6 +7969,7 @@ js8Pending() {
   /** Start or stop the NORA V2 receiver. */
   setNORADecoding(enabled, kind) {
     enabled = !!enabled;
+    this._setDvLossless('nora', enabled);
     // kind "mondrian" runs Mondrian through this same path, "pace" PACE V1;
     // "nora2" NORA V2.
     const want = kind === 'mondrian' || kind === 'pace' ? kind : kind ? 'nora2' : this._noraKind;

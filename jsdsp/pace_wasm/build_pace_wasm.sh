@@ -13,7 +13,7 @@
 # The weights, frontend/public/decoders/pace.bin, are the author's file
 # weights/pace.bin, unchanged. The sources in ./pace are PACE V1 by
 # Pieter Ibelings (N4IP), MIT licence, from github.com/ibelinp/pace-vocoder
-# commit af21d2c (30 December 2026, version 1.0.2), unchanged.
+# commit 1564ab7 (1 January 2027, version 1.0.4), unchanged.
 
 set -euo pipefail
 cd "$(dirname "$0")"
